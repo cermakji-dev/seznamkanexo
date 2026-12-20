@@ -36,18 +36,18 @@
   --display: 'Jost', 'Hanken Grotesk', system-ui, sans-serif;
   --body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
-/* ---- barevný režim: máslová, inkoustová modrá, korál, slunečnice, máta, blankyt ----
+/* ---- barevný režim: blankytný podklad, inkoustová modrá, korál, slunečnice, máta ----
    Optimistický a hravý přes ploché barvy a vybrané stavy; žádné přechody, záře ani neon. */
 html[data-theme="color"] {
   color-scheme: light;
   --hi: 26 29 78;
-  --lo: 255 246 220;
-  --bg: #fff6dc;
-  --bg2: #fffaee;
+  --lo: 242 246 255;
+  --bg: #f2f6ff;
+  --bg2: #f8faff;
   --panel: rgba(255, 255, 255, 0.92);
   --panel-solid: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ffe7a6;
+  --surface-2: #dfe8fb;
   --line: rgba(26, 29, 78, 0.12);
   --line2: rgba(26, 29, 78, 0.22);
   --rule: rgba(26, 29, 78, .14);
@@ -55,7 +55,7 @@ html[data-theme="color"] {
   --text: #1a1d4e;
   --text-2: #393d70;
   --muted: #5b5f8e;
-  --ink: #fff6dc;
+  --ink: #f2f6ff;
   --paper: #1a1d4e;
   --paper-hover: #2a2e6e;
   --violet: #2f6bff;
@@ -696,11 +696,11 @@ html[data-theme="light"] .dating-app {
 }
 html[data-theme="color"] .dating-app {
   color-scheme: light;
-  --bg: #fff6dc; --bg2: #fffaee; --ink: #fff6dc; --paper: #1a1d4e; --paper-hover: #2a2e6e;
+  --bg: #f2f6ff; --bg2: #f8faff; --ink: #f2f6ff; --paper: #1a1d4e; --paper-hover: #2a2e6e;
   --fg: #12143d; --text: #1a1d4e; --text-2: #393d70; --muted: #5b5f8e;
   --violet: #2f6bff; --purple: #2f6bff; --love: #ff6a5c;
-  --line: #f0dfae; --line2: #e6cf8f; --line-strong: #c9ae66; --panel: #ffffff; --panel-solid: #ffffff;
-  --field: #ffffff; --card: #ffffff; --hover: #fff0c4; --soft: #ffefc2; --soft-2: #ffe49a;
+  --line: #dde5f5; --line2: #cad5ec; --line-strong: #9fb0d6; --panel: #ffffff; --panel-solid: #ffffff;
+  --field: #ffffff; --card: #ffffff; --hover: #e8efff; --soft: #e5ecfc; --soft-2: #d5e0f8;
   --sel-soft: #ffcf3f; --sel-line: #e0a800; --sel-fg-soft: #1a1d4e;
   /* bubliny mých zpráv, odeslat, odznaky: mátová; lajk a match: korál */
   --accent: #2ec4a6; --accent-hover: #4fd6bb; --on-accent: #0b2b35; --accent-ink: #2456d6;

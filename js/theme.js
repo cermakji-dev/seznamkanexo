@@ -7,7 +7,7 @@
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   const stored = () => { try { const v = localStorage.getItem(KEY); return THEMES.includes(v) ? v : null; } catch { return null; } };
   const current = () => stored() || (mq && mq.matches ? 'light' : 'dark');
-  const META = { light: '#f5f2f9', dark: '#07060b', color: '#fff6dc' };
+  const META = { light: '#f5f2f9', dark: '#07060b', color: '#f2f6ff' };
   const svg = (p) => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true">${p}</svg>`;
   const ICON = {
     light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
@@ -17,7 +17,7 @@
     check: '<svg viewBox="0 0 24 24" class="ic tm-check" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   };
   const NAME = { light: 'Světlý', dark: 'Tmavý', color: 'Barevný' };
-  const NOTE = { light: 'Čistý a střídmý', dark: 'Elegantní, na noc', color: 'Slunečný a hravý', system: 'Světlý nebo tmavý podle zařízení' };
+  const NOTE = { light: 'Čistý a střídmý', dark: 'Elegantní, na noc', color: 'Svěží a hravý', system: 'Světlý nebo tmavý podle zařízení' };
 
   function apply(t) {
     document.documentElement.dataset.theme = t;

@@ -141,3 +141,26 @@ body.door-has-result { overflow: hidden; }
 }
 .door .door-seg button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); box-shadow: none; }
 
+
+/* ===== bez posouvání: Vstup vyplní obrazovku, kamera si vezme zbylé místo, seznam hostů se posouvá uvnitř ===== */
+body.door { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+body.door .door-bar { position: relative; flex: none; }
+.door-main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.door-main > * { flex: none; }
+.door-main > .door-body { flex: 1; min-height: 0; }
+.door-body { grid-template-rows: minmax(0, 1fr); }
+.door-scan, .door-list { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.door-cam { flex: 1; min-height: 160px; max-height: none; aspect-ratio: auto; }
+.door-frame { inset: auto; top: 50%; left: 50%; translate: -50% -50%; height: 62%; aspect-ratio: 1; max-width: 78%; }
+.door-cam-stop, .door-code { flex: none; }
+.door-list #guests { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.door-count { padding-block: 8px; }
+.door-count-v { font-size: 32px; }
+@media (min-width: 900px) {
+  .door-body { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .door-body > [data-off] { display: flex; }
+  .door-cam { max-height: none; }
+}
+.door-body { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .door-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.door-code input { min-width: 0; }
