@@ -753,3 +753,9 @@ html[data-theme="color"] .t-plans thead .is-plus { box-shadow: inset 0 3px 0 var
 html[data-theme="color"] .t-plans .is-plus { background: rgba(255, 106, 92, .08); }
 /* seznamka má plné logo bez přechodu ve všech režimech */
 html[data-theme] .dating-app .logo { background-image: none; -webkit-text-fill-color: currentColor; color: var(--fg); }
+
+/* Klidné otevření: obsah, který se dokresluje skriptem, nesmí posouvat patičku ani blikat načítáním. */
+#app:empty { min-height: 100vh; }
+.d-loading { opacity: 0; animation: d-loading-in .2s .4s forwards; }
+@keyframes d-loading-in { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .d-loading { opacity: 1; } }

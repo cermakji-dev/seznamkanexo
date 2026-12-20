@@ -180,6 +180,15 @@
     ['friends', 'Friends', 'users'],
     ['clenstvi', 'Členství', 'gem'],
   ];
+  // Popisek účtu z minula, aby lišta při otevření neposkočila z „Přihlásit“ na jméno.
+  function readChip() {
+    try {
+      const c = JSON.parse(localStorage.getItem('nexo-chip') || 'null');
+      const user = window.NexoStaffNav?.sessionUser?.();
+      return c && user && c.user === user ? c : null;
+    } catch { return null; }
+  }
+  function saveChip(c) { try { localStorage.setItem('nexo-chip', JSON.stringify(c)); } catch {} }
   function renderChrome(route) {
     const href = (r) => (r === 'seznamka' ? 'app/' : `#${r}`);
     $('#nav').innerHTML = NAV.map(([r, l]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${l}</a>`).join('');
@@ -188,15 +197,22 @@
     const c = cartCount();
     $('#cartBtn').innerHTML = `${I('bag')}${c ? `<span class="badge">${c}</span>` : ''}`;
     const chip = $('#planChip');
-    if (!live.session) {
+    const early = !live.booted && !live.session && readChip();
+    if (early) {
+      chip.className = `plan-chip ${early.plan || ''}`;
+      chip.innerHTML = early.plus ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(early.label)}</span>`;
+    } else if (!live.session) {
       chip.className = 'plan-chip';
       chip.setAttribute('href', '#ucet');
       chip.innerHTML = `${I('user')}<span>Přihlásit</span>`;
     } else {
       const a = live.account;
       chip.className = `plan-chip ${curPlan()}`;
-      chip.innerHTML = isPlus() ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(a?.display_name || (a?.email || '').split('@')[0] || 'Účet')}</span>`;
+      const label = a?.display_name || (a?.email || '').split('@')[0] || 'Účet';
+      chip.innerHTML = isPlus() ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(label)}</span>`;
+      if (a) saveChip({ user: live.session.user.id, label, plan: curPlan(), plus: isPlus() });
     }
+    chip.setAttribute('aria-label', chip.textContent.trim() === 'NEXO+' ? 'Účet NEXO+' : (chip.textContent.trim() || 'Účet'));
   }
 
   /* ---------- Stránky ---------- */
@@ -913,10 +929,11 @@
 
   async function boot() {
     render();
-    if (!sb) { live.events = []; live.eventsErr = true; render(); return; }
+    if (!sb) { live.booted = true; live.events = []; live.eventsErr = true; render(); return; }
     const { data } = await sb.auth.getSession();
     live.session = data.session;
     await Promise.all([loadAccount(), loadEvents(), loadContent()]);
+    live.booted = true;
     render();
     sb.auth.onAuthStateChange((event, session) => {
       const changed = (session?.user?.id || null) !== (live.session?.user?.id || null);

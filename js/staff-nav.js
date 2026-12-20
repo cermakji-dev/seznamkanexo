@@ -9,10 +9,39 @@
       door: ['admin','tester','door'].some((role) => roles.has(role)),
     };
   }
+  // Poslední známá práva přihlášeného uživatele: lišta je hned na místě a po načtení účtu neposkočí.
+  const KEY = 'nexo-staff';
+  function sessionUser() {
+    try {
+      for (const key of Object.keys(localStorage)) {
+        if (!/^sb-.+-auth-token$/.test(key)) continue;
+        const value = JSON.parse(localStorage.getItem(key));
+        return value?.user?.id || value?.currentSession?.user?.id || null;
+      }
+    } catch {}
+    return null;
+  }
+  function remember(account, permissions) {
+    try {
+      const user = account?.user_id || sessionUser();
+      if (account && user) localStorage.setItem(KEY, JSON.stringify({ user, ...permissions }));
+      else localStorage.removeItem(KEY);
+    } catch {}
+  }
+  function cached() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY) || 'null');
+      return c && c.user && c.user === sessionUser() ? c : null;
+    } catch { return null; }
+  }
   function update(account) {
+    const permissions = access(account);
+    remember(account, permissions);
+    paint(permissions);
+  }
+  function paint(permissions) {
     const nav = document.getElementById('staffNav');
     if (!nav) return;
-    const permissions = access(account);
     nav.querySelectorAll('[data-staff-role]').forEach((link) => {
       link.hidden = !permissions[link.dataset.staffRole];
       const icon = link.querySelector('.staff-icon');
@@ -20,5 +49,7 @@
     });
     nav.hidden = !permissions.admin && !permissions.door;
   }
-  window.NexoStaffNav = Object.freeze({access,update});
+  const early = cached();
+  if (early) paint(early);
+  window.NexoStaffNav = Object.freeze({access,update,sessionUser});
 })();
