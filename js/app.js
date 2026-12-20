@@ -88,16 +88,7 @@
   const skyline = `<svg class="skyline" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="currentColor" d="M0 120V92h18v-8h10v8h14V78h8l4-14 4 14h8v14h20V70h6V52l5-18 5 18v18h6v22h18V60l7-26 7 26v32h10V80h12v-6h6l3-10 3 10h6v18h14V66l4-6V40l4-22 4 22v20l4 6v26h16V74h8l6-18 6 18h8v18h20V84h12V62l5-14 5 14v30h22V78h14v14h18V86h14v34Z"/></svg>`;
 
   function avatar(p, big = false) {
-    const h = p.hue;
-    return `<div class="avatar ${big ? 'avatar-big' : ''}" style="--h:${h}">
-      <svg viewBox="0 0 200 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs><radialGradient id="ag${p.id}${big ? 'b' : ''}" cx="50%" cy="35%" r="75%"><stop offset="0" stop-color="hsl(${h} 70% 62%)"/><stop offset=".55" stop-color="hsl(${h + 25} 60% 28%)"/><stop offset="1" stop-color="hsl(${h + 40} 50% 8%)"/></radialGradient></defs>
-        <rect width="200" height="240" fill="url(#ag${p.id}${big ? 'b' : ''})"/>
-        <circle cx="100" cy="98" r="44" fill="hsl(${h} 30% 12% / .55)"/>
-        <path d="M18 240c6-52 40-82 82-82s76 30 82 82Z" fill="hsl(${h} 30% 10% / .6)"/>
-      </svg>
-      <span class="avatar-initial">${p.name[0]}</span>
-    </div>`;
+    return `<div class="avatar ${big ? 'avatar-big' : ''}">${window.NexoPortrait ? window.NexoPortrait(p.id + (p.name || '')) : ''}</div>`;
   }
 
   function art(kind) {

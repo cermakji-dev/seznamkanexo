@@ -94,8 +94,7 @@
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
     if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /></div>`;
-    const h = hue(p.id || p.other || 'x');
-    return `<div class="d-av ${cls}" style="background:radial-gradient(circle at 50% 35%, hsl(${h} 65% 55%), hsl(${h + 30} 55% 22%) 60%, hsl(${h + 40} 40% 8%))"><span>${esc((p.display_name || '?')[0])}</span></div>`;
+    return `<div class="d-av ${cls}">${window.NexoPortrait ? window.NexoPortrait(p.id || p.other || 'x') : ''}</div>`;
   }
 
   /* Zmenšení fotky + odstranění EXIF (včetně GPS) přes canvas */
@@ -248,7 +247,7 @@
     return `<div class="d-auth">
       <div class="d-auth-card glass">
         <div class="logo">NEXO</div>
-        <p class="eyebrow center" style="margin-top:8px">Seznamka</p>
+        <p class="d-tagline">Lidé, místa a noci v Praze.</p>
         <h2 class="center">${signup ? 'Vytvoř si účet' : st.authMode === 'reset' ? 'Obnova hesla' : 'Přihlášení'}</h2>
         <form id="dAuth" class="d-form">
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
@@ -329,7 +328,7 @@
           ${p.position ? `<span class="d-tile-pos">${esc(label('position', p.position).replace(/ \(.*\)/, ''))}</span>` : ''}
           <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b><small>${fmtDist(p.distance_m)}</small></span>
         </button>`).join('')}</div>`
-      : `<div class="empty glass">${I('users')}<h3>Nikdo neodpovídá filtrům</h3><p class="muted">Zkus filtry uvolnit.</p><button class="btn btn-ghost" data-d="f-reset">Zrušit filtry</button></div>`);
+      : `<div class="empty glass">${I('users')}<h3>Nikdo takový teď poblíž není</h3><p class="muted">Uber z filtrů, nebo se vrať večer, kdy je v Praze online nejvíc lidí.</p><button class="btn btn-ghost" data-d="f-reset">Zrušit filtry</button></div>`);
   }
 
   function filtersModal() {
@@ -363,7 +362,7 @@
     return `<div class="d-swipe">
       <div class="seg d-seg">${modes.map(([k, l]) => `<button class="${st.deckMode === k ? 'on' : ''}" data-d="deck-mode" data-k="${k ?? ''}">${l}</button>`).join('')}</div>
       <div class="deck">${top ? st.deck.slice(0, 3).reverse().map((p, i, a) => swipeCard(p, i === a.length - 1)).join('')
-        : `<div class="deck-empty glass">${I('sparkle')}<h3>Prošel jsi všechny</h3><p class="muted">Noví lidé přibývají každý den. Mezitím mrkni do Okolí.</p><button class="btn btn-ghost" data-d="view" data-v="grid">Do Okolí</button></div>`}</div>
+        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž.</p><button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button></div>`}</div>
       ${top ? `<div class="swipe-btns">
         <button class="round round-lg" data-d="swipe" data-l="0" aria-label="Přeskočit">${I('x')}</button>
         <button class="round" data-d="open-profile" data-id="${top.id}" aria-label="Detail profilu">${I('user')}</button>
@@ -402,7 +401,7 @@
           <span class="muted small">${c.last_from_me ? 'Ty: ' : ''}${c.last_has_image && !c.last_body ? '📷 Fotka' : esc(c.last_body)}</span></div>
           <div class="d-thread-r"><small class="muted">${c.last_at ? time(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
         </button>`).join('')}</div>`
-      : `<p class="muted">Zatím žádné zprávy. Napiš někomu z Okolí nebo pošli tap.</p>`}</section>
+      : `<p class="muted">Zatím ticho. Napiš někomu z Okolí, nebo mu pošli tap. Na začátek stačí 👋</p>`}</section>
     </div>`;
   }
 
@@ -487,7 +486,7 @@
         <div class="tags">${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
         ${facts(p)}
-        ${(p.tags || []).length ? `<div><p class="eyebrow">Zájmy</p><div class="tags">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>` : ''}
+        ${(p.tags || []).length ? `<div class="tags d-interests">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
         <div class="d-actions">
           <button class="btn btn-grad" data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button>
           <button class="btn btn-ghost" data-d="like" data-id="${p.id}">${I('heart')} Líbí se mi</button>
@@ -500,9 +499,9 @@
 
   function matchModal(p) {
     modal(`<div class="match-modal d-match">
-      <p class="eyebrow">It's a match</p>
-      <div class="match-avatars">${avatar({ ...st.me, id: uid() }, 'd-av-round')}${avatar(p, 'd-av-round')}</div>
-      <h2>Ty a ${esc(p.display_name)} se líbíte!</h2>
+      <div class="match-avatars"><div class="m-l">${avatar({ ...st.me, id: uid() }, 'd-av-round')}</div><span class="m-spark" aria-hidden="true">${I('heart')}</span><div class="m-r">${avatar(p, 'd-av-round')}</div></div>
+      <h2>Je to vzájemné</h2>
+      <p class="muted">Ty a ${esc(p.display_name)} jste si dali like. Teď už stačí napsat.</p>
       <div class="btn-row"><button class="btn btn-grad" data-d="chat" data-id="${p.id}">${I('chat')} Napsat zprávu</button><button class="btn btn-ghost" data-act="close-modal">Pokračovat</button></div>
     </div>`);
   }
@@ -546,7 +545,7 @@
         ${m.image_path ? `<img class="msg-img" src="${esc(photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}
         <small class="msg-time">${time(m.created_at)}</small></div>
         ${m === lastMine && m.read_at ? '<div class="msg-read">Přečteno</div>' : ''}`).join('')
-      : `<p class="center muted small">Začni konverzaci 👋${st.chat.p.is_demo ? '<br/>(Ukázkový profil odpoví automaticky.)' : ''}</p>`;
+      : `<p class="center muted small">Napiš první zprávu. Inspiraci najdeš v jeho profilu.${st.chat.p.is_demo ? '<br/>(Ukázkový profil odpoví automaticky.)' : ''}</p>`;
     b.scrollTop = b.scrollHeight;
   }
   async function sendMessage(body, image_path = null) {

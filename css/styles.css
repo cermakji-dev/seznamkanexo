@@ -15,8 +15,8 @@
   --grad-warm: linear-gradient(90deg, #ff79c6, #ffb86b);
   --radius: 18px;
   --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-  --display: 'Jost', 'Inter', system-ui, sans-serif;
-  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Jost', 'Hanken Grotesk', system-ui, sans-serif;
+  --body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 * { box-sizing: border-box; }

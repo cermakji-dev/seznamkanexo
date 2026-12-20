@@ -208,3 +208,42 @@
 .d-facts dt { color: var(--muted); }
 .d-facts dd { margin: 0; }
 @media (min-width: 721px) { .d-tabs .d-badge { position: static; margin-left: 2px; } }
+
+/* ---------- Duše: portréty, zrnění, typografie ---------- */
+.d-av .portrait { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* filmové zrnění přes celou aplikaci — noc, ne render */
+body.dating-app::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 300; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* jména v písmu loga — tenká, prostorná */
+.d-tile-info b, .pcard-info h2, .d-profile-body h2, .d-thread b, .chat-head b, .d-mini small {
+  font-family: var(--display); font-weight: 300; letter-spacing: .03em;
+}
+.d-tile-info b { font-size: 15px; }
+.pcard-info h2 { font-size: 34px; font-weight: 200; letter-spacing: .04em; }
+.d-swipe .pcard-info h2 { font-size: 30px; }
+.d-profile-body h2 { font-size: 30px; font-weight: 200; }
+.d-tagline { text-align: center; color: #b9a6ff; margin: 2px 0 6px; font-size: 14px; }
+.d-interests span { background: rgba(255, 255, 255, .06); border: 1px solid var(--line); }
+
+/* dlaždice: jemné světlo pod jménem místo šedého přechodu */
+.d-tile-info { background: linear-gradient(transparent, rgba(5, 3, 9, .88)); }
+.d-tile:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
+
+/* match: dvě siluety k sobě, mezi nimi záblesk */
+.d-match { padding-top: 6px; }
+.d-match .match-avatars { position: relative; align-items: center; margin: 10px 0 18px; }
+.d-match .match-avatars .d-av { width: 120px; height: 120px; border: 0; box-shadow: none; }
+.d-match .m-l, .d-match .m-r { border-radius: 50%; position: relative; z-index: 1; }
+.d-match .m-l { animation: m-in-l .6s cubic-bezier(.2, .9, .25, 1.15) both; box-shadow: 0 0 0 2px var(--purple), 0 0 40px rgba(143, 125, 255, .45); }
+.d-match .m-r { margin-left: -18px; animation: m-in-r .6s cubic-bezier(.2, .9, .25, 1.15) both; box-shadow: 0 0 0 2px var(--pink), 0 0 40px rgba(255, 121, 198, .45); }
+.d-match .m-spark { position: absolute; left: 50%; top: 50%; z-index: 2; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--grad); box-shadow: 0 0 30px rgba(255, 121, 198, .8); animation: m-spark .5s .45s cubic-bezier(.2, .9, .3, 1.4) both; }
+.d-match .m-spark .ic { width: 22px; height: 22px; fill: #fff; }
+.d-match h2 { font-size: 30px; font-weight: 300; letter-spacing: .02em; }
+@keyframes m-in-l { from { transform: translateX(-70px) rotate(-8deg); opacity: 0; } }
+@keyframes m-in-r { from { transform: translateX(70px) rotate(8deg); opacity: 0; } }
+@keyframes m-spark { from { transform: scale(0); opacity: 0; } }
