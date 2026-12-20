@@ -40,7 +40,9 @@
 
   function portrait(id) {
     const r = rng(hash(id));
-    const uid = (hash(id) % 1e7).toString(36);
+    // id přechodů musí být na stránce unikátní: stejný člověk bývá vykreslený víckrát (panel zpráv + seznam)
+    // a odkaz do skryté kopie by prohlížeč vykreslil černě.
+    const uid = (hash(id) % 1e7).toString(36) + '-' + (++portrait.n).toString(36);
     const [hA, hB] = LIGHTS[Math.floor(r() * LIGHTS.length)];
     const flip = r() < 0.5;
     const L = flip ? hB : hA, R = flip ? hA : hB;
@@ -81,5 +83,6 @@
 </svg>`;
   }
 
+  portrait.n = 0;
   window.NexoPortrait = portrait;
 })();
