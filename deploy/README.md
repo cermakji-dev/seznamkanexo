@@ -10,6 +10,16 @@ curl -fsSL https://raw.githubusercontent.com/cermakji-dev/seznamkanexo/main/depl
 
 Na internet pak přes Cloudflare Tunnel (bez otevírání portů, HTTPS automaticky).
 
+### Vlastní Supabase na stejném serveru
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cermakji-dev/seznamkanexo/main/deploy/setup-supabase.sh | sudo EXPORT_TOKEN=xxx bash
+```
+
+Nainstaluje Docker + oficiální self-hosted Supabase do `/opt/nexo-supabase`, jednorázově přenese schéma a data z cloudu
+a nginx na portu 8080 začne posílat `/auth`, `/rest`, `/realtime`, `/storage` na lokální Supabase.
+Web pak dostane klíč z `/etc/nexo/config.js` (přepíše `js/config.js` z repa). Studio (správa DB) je jen v místní síti na portu 8000.
+
 ## B) Veřejná VPS (push přes GitHub Actions)
 
 Web je statický (HTML/CSS/JS), seznamka běží na Supabase. Na serveru stačí nginx — žádný Node, PHP ani databáze.
