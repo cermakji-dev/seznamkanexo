@@ -16,10 +16,14 @@
   <link rel="stylesheet" href="../css/styles.css" />
   <link rel="stylesheet" href="../css/site.css" />
   <link rel="stylesheet" href="../css/door.css?v=2" />
+  <link rel="stylesheet" href="../css/staff-back.css?v=1" />
 </head>
 <body class="site door">
   <header class="topbar app-bar door-bar">
-    <a href="./" class="app-brand"><span class="logo">NEXO</span><span class="app-name">Vstup</span></a>
+    <div class="staff-heading">
+      <a href="../" class="staff-back" data-staff-back aria-label="Zpět" title="Zpět na předchozí stránku"><span aria-hidden="true">←</span><span class="staff-back-label">Zpět</span></a>
+      <a href="./" class="app-brand"><span class="logo">NEXO</span><span class="app-name">Vstup</span></a>
+    </div>
     <div class="door-bar-r" id="bar"></div>
   </header>
   <main class="door-main" id="app"></main>
@@ -32,5 +36,6 @@
   <script src="../js/icons.js"></script>
   <script src="../js/vendor/jsQR.js"></script>
   <script src="../js/door.js?v=3"></script>
+  <script src="../js/staff-back.js?v=1"></script>
 </body>
 </html>
