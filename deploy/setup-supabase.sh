@@ -276,6 +276,7 @@ server {
 NGINX
 nginx -t -q || die "Konfigurace nginx neprošla (viz výše)."
 systemctl reload nginx
+sleep 3  # reload je asynchronní, ať kontrola nemluví se starou konfigurací
 
 # ---------- 4. Kontrola ----------
 say "Kontrola"
