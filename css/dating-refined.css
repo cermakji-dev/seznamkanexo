@@ -386,3 +386,57 @@ body.dating-app { max-width: 100%; }
   .dating-app .d-pro-av { width: 64px; height: 64px; }
   .dating-app .d-pro-preview { grid-column: 1/-1; justify-self: start; }
 }
+
+/* Conversation tools and preview, kept compact inside the existing chat. */
+.d-grid-more { display: grid; justify-items: center; padding: 22px 0; }
+.d-profile-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.d-profile-nav .icon-btn { width: 30px; height: 30px; background: transparent; }
+.d-profile-nav .icon-btn:disabled { opacity: .35; cursor: default; }
+.dating-app .d-profile-footer .is-liked { color: #e5b3cf; opacity: 1; }
+.dating-app .d-profile-footer .is-liked .ic { fill: currentColor; }
+.dating-app .d-profile-media .d-gallery { scroll-behavior: smooth; overscroll-behavior-x: contain; }
+.dating-app .d-profile-media .d-gallery img { user-select: none; -webkit-user-drag: none; touch-action: pan-x pan-y; }
+.dating-app .modal-chat .chat { position: relative; }
+.dating-app .modal-chat .chat.is-file-drag::after { content: 'Přetáhni fotku sem'; position: absolute; inset: 5px; z-index: 20; border: 2px dashed var(--violet); border-radius: 12px; background: #19191de8; color: var(--paper); display: grid; place-items: center; font-weight: 650; pointer-events: none; }
+.d-compose-preview { flex: none; display: grid; gap: 5px; padding: 8px 14px 0; background: #19191d; }
+.d-compose-preview[hidden] { display: none; }
+.d-compose-photo, .d-compose-reply { display: flex; gap: 10px; align-items: center; min-width: 0; padding: 7px 10px; border-radius: 8px; background: #27262c; }
+.d-compose-reply { border-left: 3px solid var(--violet); }
+.d-compose-photo img { width: 64px; height: 64px; object-fit: cover; border-radius: 5px; }
+.d-compose-photo > div, .d-compose-reply > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.d-compose-preview b { font-size: 13px; font-weight: 650; }
+.d-compose-preview small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.d-compose-preview .icon-btn { width: 32px; height: 32px; flex: none; background: transparent; }
+.msg-wrap { position: relative; }
+.msg-tools { display: flex; position: absolute; left: calc(100% + 5px); top: 0; gap: 2px; opacity: 0; transition: opacity .12s; }
+.is-mine .msg-tools { left: auto; right: calc(100% + 5px); }
+.msg-line:hover .msg-tools, .msg-wrap:focus-within .msg-tools { opacity: 1; }
+.msg-tools .icon-btn { border: 0; background: #222226; color: var(--muted); width: 28px; height: 28px; font-size: 19px; line-height: 1; }
+.msg-tools .icon-btn:hover { background: #36343d; color: var(--paper); }
+.msg-quote { display: grid; text-align: left; width: 100%; gap: 2px; min-width: 0; border: none; border-left: 3px solid currentColor; border-radius: 5px; padding: 5px 8px; margin-bottom: 6px; background: #0002; color: inherit; font: inherit; font-size: 12px; }
+.msg-quote b, .msg-quote span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 280px; }
+.msg-quote b { font-weight: 700; }
+.msg-sticker .msg-quote { background: #29292e; color: var(--paper); }
+.msg-reactions, .msg-reaction-picker { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; max-width: 100%; }
+.msg-reactions { margin: 3px 0 0; }
+.msg-reactions button, .msg-reaction-picker button { background: #25252a; border: 1px solid #39373e; border-radius: 14px; padding: 2px 6px; font: inherit; font-size: 12px; }
+.msg-reactions button[aria-pressed=true], .msg-reaction-picker button[aria-pressed=true] { border-color: var(--violet); background: #3a3047; }
+.msg-reaction-picker { padding: 4px; background: #26252b; border: 1px solid #3a3940; border-radius: 16px; margin-top: 5px; }
+.msg-reaction-picker button { font-size: 18px; border-color: transparent; padding: 3px 5px; }
+.msg-reaction-picker button:hover { background: #45414b; }
+.msg-receipt.is-read { color: var(--violet); }
+.msg-pending { color: var(--muted); }
+.msg-failed { color: #f0a3ab; display: inline-flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.msg-failed button { border: none; background: transparent; color: inherit; padding: 0 3px; text-decoration: underline; font: inherit; }
+.msg-line.is-quoted .msg { outline: 2px solid var(--violet); outline-offset: 3px; }
+@media (hover: none), (max-width: 720px) {
+  .msg-tools { position: static; opacity: 1; align-self: flex-end; gap: 2px; }
+  .msg-tools .icon-btn { background: transparent; width: 30px; height: 28px; }
+  .msg-line:not(.is-last) .msg-tools { margin-top: -1px; }
+  .msg-quote b, .msg-quote span { max-width: 155px; }
+  .d-compose-preview { padding-inline: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dating-app .d-profile-media .d-gallery { scroll-behavior: auto; }
+  .msg-tools { transition: none; }
+}
