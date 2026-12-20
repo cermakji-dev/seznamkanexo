@@ -103,7 +103,7 @@
   }
   function modal(html, cls = '') {
     const m = $('#modal');
-    m.innerHTML = `<div class="modal-backdrop" data-act="close-modal"></div><div class="modal ${cls}" role="dialog" aria-modal="true"><button class="modal-x" data-act="close-modal" aria-label="Zavřít">${I('x')}</button>${html}</div>`;
+    m.innerHTML = `<div class="modal-backdrop" data-act="close-modal"></div><div class="modal ${cls}" role="dialog" aria-modal="true"${cls === 'modal-chat' ? ' aria-label="Chat"' : cls === 'modal-profile' ? ' aria-label="Detail profilu"' : ''}><button class="modal-x" data-act="close-modal" aria-label="Zavřít">${I('x')}</button>${html}</div>`;
     m.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
@@ -827,34 +827,58 @@
     add('Jazyky', (p.languages || []).map(esc).join(', '));
     return rows.length ? `<dl class="d-facts">${rows.join('')}</dl>` : '';
   }
+  const profileName = (p) => esc(p.display_name) + (p.age != null && Number.isFinite(Number(p.age)) ? ', ' + Number(p.age) : '');
+  function profileDetail(p, self) {
+    const ph = p.photos || [];
+    const detailFacts = facts(p);
+    return `<div class="d-profile d-profile-detail">
+      <header class="d-profile-top">
+        <div class="d-profile-title"><h2>${profileName(p)} ${verBadge(p)}</h2>
+          ${self ? '' : `<button class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${esc(p.id)}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="Oblíbené">${I('star')}</button>`}</div>
+        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+      </header>
+      <div class="d-profile-layout">
+        <section class="d-profile-media" aria-label="Fotografie">
+          ${ph.length ? `<div class="d-gallery" id="dProfileGallery">${ph.map((x, i) => `<img src="${esc(photoUrl(x))}" alt="Fotografie ${i + 1}" loading="${i ? 'lazy' : 'eager'}" />`).join('')}</div>
+            ${ph.length > 1 ? `<div class="d-gallery-controls"><button class="icon-btn" data-d="gallery-step" data-step="-1" aria-label="Předchozí fotografie" disabled>${I('arrowLeft')}</button><span id="dGalleryCounter" aria-live="polite">1 / ${ph.length}</span><button class="icon-btn" data-d="gallery-step" data-step="1" aria-label="Další fotografie">${I('arrowRight')}</button></div>` : ''}` : `<div class="d-profile-no-photo">${I('user')}<span>Bez profilové fotografie</span></div>`}
+        </section>
+        <section class="d-profile-body">
+          ${(p.looking_for || []).length ? `<div class="d-profile-section"><h3>Hledám</h3><div class="tags">${p.looking_for.map((k) => `<span class="lf">${esc(LOOKING[k] || k)}</span>`).join('')}</div></div>` : ''}
+          ${p.bio ? `<div class="d-profile-section"><h3>O mně</h3><p class="d-profile-bio">${esc(p.bio)}</p></div>` : ''}
+          ${detailFacts ? `<div class="d-profile-section"><h3>Informace</h3>${detailFacts}</div>` : ''}
+          ${(p.tags || []).length ? `<div class="d-profile-section"><h3>Zájmy</h3><div class="tags d-interests">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div></div>` : ''}
+          ${!self && p.has_album ? (p.album_shared_with_me
+            ? `<button class="d-albumcta" data-d="album-open" data-id="${esc(p.id)}">${I('lock')}<span><b>Soukromé album</b><small class="muted">Sdílí ho s tebou. Otevřít</small></span></button>`
+            : `<div class="d-albumcta is-locked">${I('lock')}<span><b>Má soukromé album</b><small class="muted">Uvidíš ho, až ti ho v chatu nasdílí.</small></span></div>`) : ''}
+          ${self ? '<p class="muted small">Takhle tvůj profil vidí ostatní.</p>' : `<div class="d-danger"><button class="link" data-d="block" data-id="${esc(p.id)}">Blokovat</button><button class="link" data-d="report" data-id="${esc(p.id)}">Nahlásit</button></div>`}
+        </section>
+      </div>
+      ${self ? '' : `<footer class="d-profile-footer">
+        <div class="d-tapbar">${SEND_TAPS.map((k) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${esc(p.id)}" data-k="${k}">${TAPS[k][0]} ${TAPS[k][1]}</button>`).join('')}</div>
+        <div class="d-actions">
+          <button class="btn btn-grad" data-d="chat" data-id="${esc(p.id)}">${I('chat')} Napsat</button>
+          ${p.is_match ? `<span class="d-matched">${I('heart')} Match</span>` : `<button class="btn btn-ghost" data-d="like" data-id="${esc(p.id)}">${I('heart')} Líbí se mi</button>`}
+        </div></footer>`}
+    </div>`;
+  }
   async function openProfile(id) {
     const self = id === uid();
     const p = self ? { ...st.me, id: uid(), age: ageOf(st.me.birthdate) } : await person(id, true);
     if (!p) return toast('Profil není dostupný');
     if (!self) sb.rpc('view_profile', { p_target: id });
-    const ph = p.photos || [];
-    modal(`<div class="d-profile">
-      <div class="d-gallery">${ph.length ? ph.map((x) => `<img src="${esc(photoUrl(x))}" alt="" />`).join('') : avatar(p, 'd-av-card')}</div>
-      <div class="d-profile-body">
-        <div class="d-profile-title"><h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
-          ${self ? '' : `<button class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${p.id}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="${p.favorite ? 'V oblíbených' : 'Přidat do oblíbených'}">${I('star')}</button>`}</div>
-        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore ? '' : ' od tebe'}</span>` : ''}<span class="${p.online ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
-        <div class="tags">${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
-        ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-        ${facts(p)}
-        ${(p.tags || []).length ? `<div class="tags d-interests">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
-        ${!self && p.has_album ? (p.album_shared_with_me
-          ? `<button class="d-albumcta" data-d="album-open" data-id="${p.id}">${I('lock')}<span><b>Soukromé album</b><small class="muted">Sdílí ho s tebou. Otevřít</small></span></button>`
-          : `<div class="d-albumcta is-locked">${I('lock')}<span><b>Má soukromé album</b><small class="muted">Uvidíš ho, až ti ho v chatu nasdílí.</small></span></div>`) : ''}
-        ${self ? `<p class="muted small">Takhle tvůj profil vidí ostatní.</p>` : `
-        <div class="d-actions">
-          <button class="btn btn-grad" data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button>
-          ${p.is_match ? `<span class="d-matched">${I('heart')} Match</span>` : `<button class="btn btn-ghost" data-d="like" data-id="${p.id}">${I('heart')} Líbí se mi</button>`}
-        </div>
-        <div class="d-tapbar">${SEND_TAPS.map((k) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${p.id}" data-k="${k}">${TAPS[k][0]} ${TAPS[k][1]}</button>`).join('')}</div>
-        <div class="d-danger"><button class="link" data-d="block" data-id="${p.id}">Blokovat</button><button class="link" data-d="report" data-id="${p.id}">Nahlásit</button></div>`}
-      </div>
-    </div>`, 'modal-profile');
+    if (st.chat) { closeTyping(); st.chat = null; }
+    modal(profileDetail(p, self), 'modal-profile');
+    const gallery = $('#dProfileGallery');
+    if (gallery) gallery.addEventListener('scroll', () => syncGallery(gallery), { passive: true });
+  }
+  function syncGallery(gallery) {
+    const total = gallery.children.length;
+    const i = Math.max(0, Math.min(total - 1, Math.round(gallery.scrollLeft / (gallery.clientWidth || 1))));
+    const counter = $('#dGalleryCounter');
+    if (counter) counter.textContent = `${i + 1} / ${total}`;
+    const prev = $('[data-d="gallery-step"][data-step="-1"]'), next = $('[data-d="gallery-step"][data-step="1"]');
+    if (prev) prev.disabled = i === 0;
+    if (next) next.disabled = i >= total - 1;
   }
 
   function matchModal(p) {
@@ -869,8 +893,9 @@
   /* ---------- Chat ---------- */
   const pairKey = (a, b) => [a, b].sort().join(':');
   function chatHead(p) {
-    return `${avatar(p, 'd-av-round')}<div class="grow"><b>${esc(p.display_name)}, ${p.age} ${verBadge(p)}</b><div class="muted small" id="chatStatus">${p.online ? 'online' : ago(p.last_active)}</div></div>
-      <button class="icon-btn" data-d="open-profile" data-id="${p.id}" aria-label="Profil">${I('user')}</button>
+    return `<button class="d-chat-person" data-d="open-profile" data-id="${esc(p.id)}" aria-label="Otevřít profil: ${esc(p.display_name)}">
+      <span class="d-chat-avatar">${avatar(p, 'd-av-round')}${p.online ? '<i class="dot" title="Online"></i>' : ''}</span>
+      <span class="d-chat-name"><b>${profileName(p)} ${verBadge(p)}</b><span class="muted small" id="chatStatus" aria-live="polite">${p.online ? 'Online' : ago(p.last_active)}</span></span></button>
       <div class="d-menu"><button class="icon-btn" data-d="chat-menu" aria-label="Další možnosti" aria-haspopup="true">${I('more')}</button>
         <div class="d-menu-pop" id="chatMenu" hidden>
           ${p.i_shared_album ? `<button data-d="album-revoke" data-id="${p.id}">${I('lock')} Zrušit sdílení alba</button>` : `<button data-d="album-share" data-id="${p.id}">${I('lock')} Sdílet soukromé album</button>`}
@@ -886,7 +911,7 @@
     st.chat = null;
     modal(`<div class="chat">
       <div class="chat-head" id="chatHead">${chatHead(p)}</div>
-      <div class="chat-body" id="chatBody"><div class="d-loading"><span class="spin"></span></div></div>
+      <div class="chat-body" id="chatBody" role="log" aria-label="Konverzace" aria-live="polite"><div class="d-loading" role="status"><span class="spin"></span></div></div>
       <div class="chat-quick" id="chatQuick" hidden>${quickReplies().map((q, i) => `<button type="button" class="chip" data-d="quick" data-i="${i}">${esc(q)}</button>`).join('')}</div>
       <form class="chat-form" id="dChatForm">
         <div class="d-menu d-attach-wrap"><button type="button" class="round" data-d="attach" aria-label="Přiložit" aria-haspopup="true">${I('plus')}</button>
@@ -895,22 +920,20 @@
             <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
           </div></div>
-        <button type="button" class="round round-ghost" data-d="quick-toggle" aria-label="Rychlé odpovědi" title="Rychlé odpovědi">${I('bolt')}</button>
-        <input id="dChatInput" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" />
-        <button class="round" aria-label="Odeslat">${I('send')}</button>
+        <button type="button" class="round round-ghost" data-d="quick-toggle" aria-label="Rychlé odpovědi" aria-expanded="false" title="Rychlé odpovědi">${I('bolt')}</button>
+        <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div>`, 'modal-chat');
-    st.chat = { other, p, msgs: [], typing: false };
+    st.chat = { other, p, msgs: [], typing: false, historyError: false };
     openTyping(other);
     const me = uid();
     const { data, error } = await sb.from('messages').select('*')
       .or(`and(sender.eq.${me},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${me})`)
       .order('created_at', { ascending: true }).limit(300);
     if (!st.chat || st.chat.other !== other) return;
-    if (error) toast(esc(errText(error)));
+    if (error) { st.chat.historyError = true; toast(esc(errText(error))); }
     st.chat.msgs = data || [];
-    drawChatBody();
-    $('#dChatInput')?.focus();
+    drawChatBody(true);
     await sb.rpc('mark_read', { p_other: other });
     loadConvos();
   }
@@ -936,7 +959,7 @@
     const el = $('#chatStatus');
     if (!el || !st.chat) return;
     const p = st.chat.p;
-    el.innerHTML = st.chat.typing ? '<span class="d-typing">píše<i></i><i></i><i></i></span>' : p.online ? 'online' : ago(p.last_active);
+    el.innerHTML = st.chat.typing ? '<span class="d-typing">píše<i></i><i></i><i></i></span>' : p.online ? 'Online' : ago(p.last_active);
   }
 
   const dayLabel = (ts) => {
@@ -958,24 +981,39 @@
     }
     return `${m.image_path ? `<img class="msg-img" src="${esc(photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}`;
   }
-  function drawChatBody() {
+  function drawChatBody(forceScroll = false) {
     const b = $('#chatBody');
     if (!b || !st.chat) return;
-    const me = uid();
-    const msgs = st.chat.msgs;
+    const me = uid(), msgs = st.chat.msgs;
+    const scrollTop = b.scrollTop;
+    const atBottom = b.scrollHeight - b.clientHeight - scrollTop < 90;
     const lastMine = [...msgs].reverse().find((m) => m.sender === me);
+    const grouped = (a, c) => a && c && a.sender === c.sender && new Date(a.created_at).toDateString() === new Date(c.created_at).toDateString() && Math.abs(new Date(a.created_at) - new Date(c.created_at)) < 120000;
     let lastDay = '';
-    b.innerHTML = msgs.length ? msgs.map((m) => {
+    b.innerHTML = msgs.length ? msgs.map((m, i) => {
       const day = new Date(m.created_at).toDateString();
       const sep = day !== lastDay ? `<div class="msg-day">${dayLabel(m.created_at)}</div>` : '';
       lastDay = day;
-      const mine = m.sender === me;
-      return `${sep}<div class="msg ${mine ? 'me' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}">${msgBody(m, mine)}<small class="msg-time">${time(m.created_at)}</small></div>
-        ${m === lastMine ? `<div class="msg-read">${m.read_at ? `Přečteno ${time(m.read_at)}` : 'Odesláno'}</div>` : ''}`;
+      const mine = m.sender === me, first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
+      return `${sep}<div class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
+        ${mine ? '' : `<div class="msg-face">${first ? avatar(st.chat.p, 'd-av-round') : ''}</div>`}
+        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${msgBody(m, mine)}</div></div>
+        ${last || m === lastMine ? `<small class="msg-time">${time(m.created_at)}${m === lastMine ? ` <span aria-label="${m.read_at ? 'Přečteno' : 'Odesláno'}" title="${m.read_at ? 'Přečteno ' + time(m.read_at) : 'Odesláno'}">${I(m.read_at ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}</small>` : ''}</div></div>`;
     }).join('')
-      : `<div class="chat-empty"><p class="muted small">Napiš první zprávu. ${st.chat.p.tags?.length ? `Má rád ${esc(st.chat.p.tags.slice(0, 3).join(', '))}, třeba se zeptej na to.` : 'Inspiraci najdeš v jeho profilu.'}${st.chat.p.is_demo ? '<br/>(Ukázkový profil odpoví automaticky.)' : ''}</p>
+      : st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`
+      : `<div class="chat-empty"><div class="d-chat-empty-avatar">${avatar(st.chat.p, 'd-av-round')}</div>
+        <h3>${profileName(st.chat.p)}</h3>
+        ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
+        ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
         <div class="chat-starters">${['👋 Ahoj!', 'Ahoj, jak se máš?', 'Co dnes večer?'].map((q) => `<button type="button" class="chip" data-d="starter" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
-    b.scrollTop = b.scrollHeight;
+    b.scrollTop = forceScroll || atBottom ? b.scrollHeight : scrollTop;
+  }
+  function syncComposer() {
+    const input = $('#dChatInput'), submit = $('#dChatForm .d-send');
+    if (!input || !submit) return;
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+    submit.disabled = !!st.chat?.sending || !input.value.trim();
   }
   const distM = (a1, o1, a2, o2) => {
     const r = (x) => (x * Math.PI) / 180;
@@ -983,12 +1021,13 @@
     return 2 * 6371000 * Math.asin(Math.sqrt(h));
   };
   async function sendMessage(body, image_path = null, extra = {}) {
-    if (!st.chat) return;
+    if (!st.chat) return false;
     const row = { sender: uid(), recipient: st.chat.other, body, image_path, kind: image_path ? 'image' : 'text', ...extra };
     const { data, error } = await sb.from('messages').insert(row).select().single();
-    if (error) return toast(esc(errText(error)));
-    if (st.chat?.other === row.recipient) { st.chat.msgs.push(data); drawChatBody(); }
+    if (error) { toast(esc(errText(error))); return false; }
+    if (st.chat?.other === row.recipient) { st.chat.msgs.push(data); drawChatBody(true); }
     loadConvos();
+    return true;
   }
 
   /* ---------- Swipe ---------- */
@@ -1189,10 +1228,15 @@
         st.album = st.album.filter((a) => a !== row); draw();
         break;
       }
+      case 'gallery-step': {
+        const g = $('#dProfileGallery');
+        if (g) { const i = Math.round(g.scrollLeft / (g.clientWidth || 1)); g.scrollTo({ left: Math.max(0, Math.min(g.children.length - 1, i + Number(el.dataset.step))) * g.clientWidth, behavior: 'smooth' }); }
+        break;
+      }
       case 'chat-menu': { const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
       case 'attach': { const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
-      case 'quick-toggle': { const q = $('#chatQuick'); q.hidden = !q.hidden; el.classList.toggle('on', !q.hidden); break; }
-      case 'quick': { const t = quickReplies()[Number(el.dataset.i)]; if (t) { $('#chatQuick').hidden = true; await sendMessage(t); } break; }
+      case 'quick-toggle': { const q = $('#chatQuick'); q.hidden = !q.hidden; el.classList.toggle('on', !q.hidden); el.setAttribute('aria-expanded', String(!q.hidden)); break; }
+      case 'quick': { const t = quickReplies()[Number(el.dataset.i)]; if (t) { $('#chatQuick').hidden = true; const toggle = $('[data-d=quick-toggle]'); toggle?.classList.remove('on'); toggle?.setAttribute('aria-expanded', 'false'); await sendMessage(t); } break; }
       case 'starter': await sendMessage(el.dataset.t); break;
       case 'send-location': {
         $('#attachMenu')?.setAttribute('hidden', '');
@@ -1362,9 +1406,13 @@
     if (f.id === 'dChatForm') {
       const inp = $('#dChatInput');
       const t = inp.value.trim();
-      if (!t) return;
-      inp.value = '';
-      await sendMessage(t);
+      const chat = st.chat, original = inp.value;
+      if (!t || !chat || chat.sending) return;
+      chat.sending = true; syncComposer();
+      try {
+        if (await sendMessage(t) && st.chat === chat && inp.value === original) inp.value = '';
+      } catch (error) { toast(esc(errText(error))); }
+      finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
       return;
     }
     if (f.id === 'dAuth') {
@@ -1459,13 +1507,14 @@
 
   document.addEventListener('input', (ev) => {
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
-    if (ev.target.id === 'dChatInput' && ev.target.value) sendTyping();
+    if (ev.target.id === 'dChatInput') { syncComposer(); if (ev.target.value) sendTyping(); }
     if (ev.target.closest && ev.target.closest('#dProfile')) {
       const h = $('#dSaveHint'); if (h) { h.textContent = 'Máš neuložené změny'; h.classList.add('is-dirty'); }
     }
   });
 
   document.addEventListener('keydown', (ev) => {
+    if (ev.target.id === 'dChatInput' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && window.matchMedia('(pointer: fine)').matches) { ev.preventDefault(); $('#dChatForm')?.requestSubmit(); return; }
     if (ev.key === 'Escape' && $('#modal.open')) closeModal();
     if (!st.mounted || st.view !== 'swipe' || $('#modal.open') || ev.target.matches('input,textarea,select')) return;
     if (ev.key === 'ArrowLeft') doSwipe(false);
