@@ -28,6 +28,16 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - 8 ukázkových profilů (`is_demo = true`) — lajkují zpět a v chatu automaticky odpoví. Smazání: `delete from auth.users where email like 'demo.%@nexo.invalid';`
 - Schéma je v migracích projektu (Supabase Dashboard → Database → Migrations).
 
+## Seznamka `/app/` (naostro)
+
+- **Okolí**: mřížka podle vzdálenosti, filtry (věk, vzdálenost, výška, váha, pozice, kmeny…), oblíbení, štítek „Nový“, **prozkoumat čtvrť** (16 pražských čtvrtí, vzdálenosti od zvoleného místa).
+- **Swipe**: like/další, matche; s NEXO+ **vrátit poslední swipe** a **super like** (5 denně, druhý ho uvidí hned jako tap).
+- **Zájem**: kdo mě lajkl (lajkni zpátky = match), kdo si prohlédl profil (30 dní), tapy, oblíbení.
+- **Zprávy**: realtime chat, „píše…“ (broadcast, nic se neukládá), Přečteno/Odesláno, oddělovače dnů, fotky, **poloha** (odkaz do Mapy.cz), **soukromé album**, **rychlé odpovědi**, **zrušit match** (konverzace zmizí oběma), blokovat, nahlásit.
+- **Profil**: skóre vyplnění s odkazy na chybějící části, 6 veřejných fotek, **soukromé album** (12 fotek v neveřejném bucketu `albums`, čte jen majitel a ti, komu ho sdílí), **inkognito** (mimo Okolí a Swipe, bez stop v návštěvách), skrytí vzdálenosti, pravidla komunity.
+- **Registrace** ve 3 krocích (o tobě + 18+ a pravidla, fotky, co hledáš) s vysvětlením polohy předem.
+- Logika je v databázi: `nearby`, `profile_cards`, `interest`, `view_profile`, `swipe(p_super)`, `undo_swipe`, `unmatch`, `share_album`, `unshare_album` (migrace `0004_dating_social.sql`). Skrytí profilu moderátorem (`show_in_grid`) uživatel sám změnit nemůže.
+
 ## Akce, vstupenky a administrace (naostro)
 
 - **Jeden účet** pro web i seznamku (Supabase Auth). Tabulka `members`: číslo člena, tarif (`free`/`adfree`/`plus`, volitelně do data), příznak admina.

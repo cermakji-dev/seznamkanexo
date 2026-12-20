@@ -23,15 +23,34 @@
   const INTERESTS = ['Hudba', 'Party', 'Tanec', 'Fitness', 'Běh', 'Cyklistika', 'Lezení', 'Jóga', 'Plavání', 'Cestování', 'Příroda', 'Film', 'Seriály', 'Divadlo', 'Umění', 'Design', 'Móda', 'Fotografie', 'Knihy', 'Gaming', 'Technologie', 'Věda', 'Vaření', 'Káva', 'Pivo', 'Víno', 'Zvířata', 'Drag', 'Jazyky', 'Architektura'];
   const LANGS = ['Čeština', 'Slovenština', 'Angličtina', 'Němčina', 'Polština', 'Ukrajinština', 'Ruština', 'Francouzština', 'Španělština', 'Italština'];
   const FILTER_KEY = 'nexo-dating-filters';
-  const emptyFilters = () => ({ online: false, has_photo: false, verified: false, min_age: 18, max_age: 99, max_km: null, min_height: null, max_height: null, min_weight: null, max_weight: null,
+  const emptyFilters = () => ({ online: false, has_photo: false, verified: false, favorites: false, min_age: 18, max_age: 99, max_km: null, min_height: null, max_height: null, min_weight: null, max_weight: null,
     looking: [], positions: [], body_types: [], tribes: [], relationship: [], meet_at: [], nsfw: [], gender: [] });
   const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY) || '{}') }; } catch { return emptyFilters(); } };
   const saveFilters = () => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(st.filters)); } catch { /* bez úložiště */ } };
-  const activeFilters = (f) => ['online', 'has_photo', 'verified'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
+  const activeFilters = (f) => ['online', 'has_photo', 'verified', 'favorites'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
     + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null).length
     + ['looking', 'positions', 'body_types', 'tribes', 'relationship', 'meet_at', 'nsfw', 'gender'].reduce((a, k) => a + f[k].length, 0);
   const label = (cat, v) => OPT[cat]?.[v] || v;
-  const TAPS = { hi: ['👋', 'Ahoj'], flame: ['🔥', 'Líbíš se mi'], wink: ['😉', 'Mrk'] };
+  const TAPS = { hi: ['👋', 'Ahoj'], flame: ['🔥', 'Líbíš se mi'], wink: ['😉', 'Mrk'], super: ['⭐', 'Super like'] };
+  const SEND_TAPS = ['hi', 'flame', 'wink'];
+  // Prozkoumat jinou čtvrť: střed čtvrti
+  const DISTRICTS = [
+    ['Staré Město', 50.0875, 14.4213], ['Nové Město', 50.0785, 14.4250], ['Malá Strana', 50.0880, 14.4040], ['Vinohrady', 50.0755, 14.4475],
+    ['Žižkov', 50.0840, 14.4510], ['Karlín', 50.0925, 14.4510], ['Holešovice', 50.1030, 14.4380], ['Letná', 50.0990, 14.4230],
+    ['Smíchov', 50.0700, 14.4030], ['Dejvice', 50.1010, 14.3920], ['Vršovice', 50.0700, 14.4600], ['Nusle', 50.0620, 14.4370],
+    ['Libeň', 50.1050, 14.4750], ['Pankrác', 50.0520, 14.4380], ['Chodov', 50.0310, 14.4910], ['Stodůlky', 50.0460, 14.3320],
+  ];
+  const QUICK_DEFAULT = ['Ahoj, jak se máš?', 'Co dnes večer?', 'Pošleš další fotku?', 'Kde jsi teď?', 'Dáme kafe?', 'Musím běžet, napíšu později 🙂'];
+  const RULES = [
+    ['Jen 18+', 'NEXO je pro dospělé. Profil, který vypadá na nezletilého, hned nahlas.'],
+    ['Souhlas je základ', 'Ne znamená ne, i v chatu. Nevyžádané intimní fotky posílej jen tomu, kdo o ně stojí.'],
+    ['Respekt', 'Bez rasismu, body shamingu a urážek kvůli HIV statusu, věku nebo vzhledu. „Žádní…“ do profilu nepatří.'],
+    ['Pravdivý profil', 'Vlastní fotky a skutečný věk. Cizí fotky, prodej a reklama vedou ke smazání účtu.'],
+    ['Bezpečné setkání', 'Poprvé se potkej na veřejném místě a řekni kamarádovi, kde budeš. Polohu sdílej, až když chceš.'],
+  ];
+  const QUICK_KEY = 'nexo-dating-quick', EXPLORE_KEY = 'nexo-dating-explore', SEEN_KEY = 'nexo-dating-seen';
+  const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez úložiště */ } };
   const REASONS = { fake: 'Falešný profil', spam: 'Spam / reklama', harassment: 'Obtěžování', underage: 'Pravděpodobně nezletilý', inappropriate: 'Nevhodný obsah', other: 'Jiné' };
 
   let sb = null;
@@ -42,7 +61,11 @@
     filters: null,
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
+    plan: 'free', interest: null, interestTab: 'likes', explore: null, seen: 0,
+    album: null, albumShares: null, ob: null, quick: null, total: null,
   };
+  const isPlus = () => st.plan === 'plus';
+  const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí NEXO+. <a class="link" href="../#clenstvi">Tarify</a>`);
 
   /* ---------- Pomocné ---------- */
   const uid = () => st.session?.user?.id;
@@ -88,7 +111,7 @@
     $('#modal').classList.remove('open');
     $('#modal').innerHTML = '';
     document.body.style.overflow = '';
-    st.chat = null;
+    if (st.chat) { closeTyping(); st.chat = null; }
   }
 
   const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
@@ -156,8 +179,8 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'taps', filter: `to_id=eq.${me}` }, async ({ new: t }) => {
         const p = await person(t.from_id);
         st.taps.unshift({ ...t, p });
-        toast(`${TAPS[t.kind][0]} ${esc(p?.display_name || 'Někdo')} ti poslal tap`);
-        if (st.view === 'chats') draw(); else drawBadge();
+        toast(t.kind === 'super' ? `⭐ ${esc(p?.display_name || 'Někdo')} ti dal super like` : `${TAPS[t.kind][0]} ${esc(p?.display_name || 'Někdo')} ti poslal tap`);
+        if (st.view === 'interest') draw(); else drawBadge();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches' }, async ({ new: m }) => {
         const other = m.user_a === me ? m.user_b : m.user_a;
@@ -170,6 +193,8 @@
     st.hb = setInterval(() => heartbeat(), 60000);
     loadConvos(false);
     loadTaps();
+    loadAccount();
+    loadInterest(false);
   }
   function stopLive() {
     if (st.live) sb.removeChannel(st.live);
@@ -185,29 +210,39 @@
     } else {
       st.unreadMsgs++;
       const p = await person(m.sender);
-      toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(m.body ? m.body.slice(0, 60) : '📷 Fotka')}`);
+      const what = m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
+      toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
     st.convos = null;
     if (st.view === 'chats' && !st.chat) loadConvos();
   }
 
-  async function person(id) {
-    if (st.people[id]) return st.people[id];
-    const { data } = await sb.from('profiles').select('*').eq('id', id).maybeSingle();
-    if (data) { data.age = ageOf(data.birthdate); st.people[id] = { ...data, online: (Date.now() - new Date(data.last_active)) < 300000 }; }
+  async function person(id, fresh = false) {
+    if (st.people[id] && !fresh) return st.people[id];
+    const { data } = await sb.rpc('profile_cards', { p_ids: [id] });
+    if (data?.[0]) st.people[id] = { ...st.people[id], ...data[0] };
     return st.people[id];
+  }
+  async function people(ids) {
+    const need = [...new Set(ids)].filter((x) => !st.people[x]);
+    if (need.length) {
+      const { data } = await sb.rpc('profile_cards', { p_ids: need });
+      (data || []).forEach((p) => (st.people[p.id] = p));
+    }
+    return ids.map((x) => st.people[x]).filter(Boolean);
   }
 
   /* ---------- Načítání dat ---------- */
+  const withExplore = (f) => (st.explore ? { ...f, at: { lat: st.explore.lat, lng: st.explore.lng } } : f);
   async function loadGrid() {
-    const { data, error } = await sb.rpc('nearby', { p_filters: st.filters, p_limit: 150 });
+    const { data, error } = await sb.rpc('nearby', { p_filters: withExplore(st.filters), p_limit: 150 });
     if (error) { toast(esc(errText(error))); st.grid = []; } else st.grid = data;
     (st.grid || []).forEach((p) => (st.people[p.id] = p));
     if (st.view === 'grid') draw();
   }
   async function loadDeck() {
-    const f = { ...st.filters, looking: st.deckMode ? [st.deckMode] : st.filters.looking };
+    const f = withExplore({ ...st.filters, looking: st.deckMode ? [st.deckMode] : st.filters.looking });
     const { data, error } = await sb.rpc('nearby', { p_filters: f, p_limit: 40, p_exclude_swiped: true });
     if (error) { toast(esc(errText(error))); st.deck = []; } else st.deck = data;
     st.deck.forEach((p) => (st.people[p.id] = p));
@@ -219,11 +254,27 @@
     st.unreadMsgs = st.convos.reduce((a, c) => a + (c.unread || 0), 0);
     if (redraw && st.view === 'chats') draw(); else drawBadge();
   }
+  async function loadInterest(redraw = true) {
+    const { data, error } = await sb.rpc('interest');
+    if (error) { toast(esc(errText(error))); st.interest = { likes: [], views: [], favorites: [] }; }
+    else {
+      const all = [...data.likes, ...data.views, ...data.favorites].map((x) => x.id);
+      await people(all);
+      st.interest = data;
+    }
+    drawBadge();
+    if (redraw && st.view === 'interest') draw();
+  }
+  const newSince = (list) => (list || []).filter((x) => new Date(x.at || x.created_at).getTime() > st.seen).length;
+  const interestNew = () => (st.interest ? newSince(st.interest.likes) + newSince(st.interest.views) : 0) + st.taps.filter((t) => !t.seen).length;
+  async function loadAccount() {
+    const { data } = await sb.rpc('my_account');
+    st.plan = (Array.isArray(data) ? data[0] : data)?.plan || 'free';
+  }
   async function loadTaps() {
-    const { data } = await sb.from('taps').select('*').eq('to_id', uid()).order('created_at', { ascending: false }).limit(30);
-    st.taps = [];
-    for (const t of data || []) st.taps.push({ ...t, p: await person(t.from_id) });
-    st.taps = st.taps.filter((t) => t.p);
+    const { data } = await sb.from('taps').select('*').eq('to_id', uid()).order('created_at', { ascending: false }).limit(40);
+    await people((data || []).map((t) => t.from_id));
+    st.taps = (data || []).map((t) => ({ ...t, p: st.people[t.from_id] })).filter((t) => t.p);
     drawBadge();
   }
 
@@ -238,9 +289,12 @@
     if (st.view === 'swipe') bindDrag();
   }
   function drawBadge() {
-    const n = st.unreadMsgs + st.taps.filter((t) => !t.seen).length;
-    const b = $('#dBadge');
+    const n = st.unreadMsgs, k = interestNew();
+    const b = $('#dBadge'), c = $('#dBadgeI');
     if (b) { b.textContent = n; b.hidden = !n; }
+    if (c) { c.textContent = k; c.hidden = !k; }
+    const base = 'NEXO Seznamka';
+    document.title = n + k ? `(${n + k}) ${base}` : base;
   }
 
   function authView() {
@@ -277,32 +331,62 @@
   }
   const sec = (title, body, open = true) => `<details class="d-sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="d-sec-body">${body}</div></details>`;
 
+  /* Registrace profilu ve třech krocích. Data drží st.ob, do databáze se uloží až na konci. */
   function onboardingView() {
+    const ob = st.ob || (st.ob = { step: 1, name: '', birthdate: '', bio: '', looking: ['date'], position: '', tribes: [], files: [], previews: [] });
     const maxDate = new Date(); maxDate.setFullYear(maxDate.getFullYear() - 18);
-    return `<div class="d-auth"><form id="dOnboard" class="d-auth-card glass d-form">
-      <p class="eyebrow">Krok 1 / 1</p><h2>Vytvoř si profil</h2>
-      <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" /></label>
-      <label class="field"><span>Datum narození <small class="muted">(nelze později změnit)</small></span><input name="birthdate" type="date" required max="${maxDate.toISOString().slice(0, 10)}" /></label>
-      <div class="field"><span>Hledám</span>${lookingChecks()}</div>
-      <label class="field"><span>O mně</span><textarea name="bio" maxlength="500" rows="3" placeholder="Pár slov o sobě…"></textarea></label>
-      <label class="field"><span>Fotky <small class="muted">(až 6, z fotek odstraníme polohu)</small></span><input name="photos" type="file" accept="image/*" multiple /></label>
-      <p class="muted small">Postavu, pozici, kmeny, zájmy a další kategorie doplníš potom v záložce Profil.</p>
-      <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Ukládám…' : 'Pokračovat'}</button>
-      <button type="button" class="link center" data-d="logout">Odhlásit</button>
+    const steps = ['O tobě', 'Fotky', 'Co hledáš'];
+    const head = `<ol class="d-steps">${steps.map((t, i) => `<li class="${ob.step === i + 1 ? 'on' : ob.step > i + 1 ? 'done' : ''}"><span>${ob.step > i + 1 ? I('check') : i + 1}</span>${t}</li>`).join('')}</ol>`;
+    let body = '';
+    if (ob.step === 1) body = `
+      <h2>Vítej v NEXO</h2>
+      <p class="muted small">Profil zabere dvě minuty. Všechno kromě data narození můžeš později změnit.</p>
+      <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(ob.name)}" autocomplete="nickname" /></label>
+      <label class="field"><span>Datum narození <small class="muted">(ostatní uvidí jen věk, později nejde změnit)</small></span><input name="birthdate" type="date" required max="${maxDate.toISOString().slice(0, 10)}" value="${esc(ob.birthdate)}" /></label>
+      <div class="d-rules-mini"><b>${I('shield')} Pravidla komunity</b><ul>${RULES.map(([h]) => `<li>${h}</li>`).join('')}</ul><button type="button" class="link small" data-d="rules-ob">Přečíst celá pravidla</button></div>
+      <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> Je mi 18 nebo víc a souhlasím s pravidly</label>`;
+    if (ob.step === 2) body = `
+      <h2>Ukaž se</h2>
+      <p class="muted small">Profily s fotkou dostávají mnohem víc zpráv. Hlavní fotka by měla ukazovat tvůj obličej. Z fotek před nahráním odstraníme polohu.</p>
+      <div class="d-photos d-ob-photos">${Array.from({ length: 6 }, (_, i) => ob.previews[i]
+        ? `<div class="d-photo"><img src="${ob.previews[i]}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : ''}<button type="button" class="d-ph-del" data-d="ob-photo-del" data-i="${i}" aria-label="Odebrat">${I('x')}</button></div>`
+        : `<label class="d-photo d-photo-add ${i === ob.previews.length ? 'next' : ''}">${I('plus')}${i === ob.previews.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="ob-photo" hidden /></label>`).join('')}</div>
+      <label class="field"><span>O mně <small class="muted">(nepovinné)</small></span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(ob.bio)}</textarea></label>`;
+    if (ob.step === 3) body = `
+      <h2>Co hledáš</h2>
+      <div class="field"><span>Hledám</span>${chips('looking', LOOKING, ob.looking)}</div>
+      <label class="field"><span>Pozice <small class="muted">(nepovinné)</small></span>${pick('position', 'position', ob.position)}</label>
+      <div class="field"><span>Kmeny <small class="muted">(nepovinné)</small></span>${chips('tribes', OPT.tribes, ob.tribes)}</div>
+      <p class="d-ob-loc">${I('pin')}<span>Po dokončení se tě prohlížeč zeptá na polohu. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.</span></p>`;
+    return `<div class="d-auth d-ob"><form id="dOnboard" class="d-auth-card glass d-form" data-step="${ob.step}">
+      ${head}${body}
+      <div class="d-ob-actions">
+        ${ob.step > 1 ? `<button type="button" class="btn btn-ghost" data-d="ob-back">Zpět</button>` : `<button type="button" class="link" data-d="logout">Odhlásit</button>`}
+        <button class="btn btn-grad" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Ukládám…' : ob.step === 3 ? 'Hotovo, ukaž mi okolí' : ob.step === 2 && !ob.previews.length ? 'Přeskočit' : 'Pokračovat'}</button>
+      </div>
     </form></div>`;
+  }
+  function obCollect(f) {
+    const ob = st.ob, fd = new FormData(f);
+    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.birthdate = fd.get('birthdate') || ''; ob.rules = !!fd.get('rules'); }
+    if (ob.step === 2) ob.bio = String(fd.get('bio') || '').trim();
+    if (ob.step === 3) { ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
   }
 
   function shell() {
-    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
+    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
     let body = '';
     if (st.view === 'grid') body = gridView();
     if (st.view === 'swipe') body = swipeView();
+    if (st.view === 'interest') body = interestView();
     if (st.view === 'chats') body = chatsView();
     if (st.view === 'me') body = meView();
-    const n = st.unreadMsgs + st.taps.filter((t) => !t.seen).length;
+    const n = st.unreadMsgs, k = interestNew();
+    const badge = (key) => (key === 'chats' ? `<b id="dBadge" class="d-badge" ${n ? '' : 'hidden'}>${n}</b>` : key === 'interest' ? `<b id="dBadgeI" class="d-badge" ${k ? '' : 'hidden'}>${k}</b>` : '');
     return `<div class="d-shell">
-      <div class="d-tabs" role="tablist">${tabs.map(([k, l, ic]) => `<button role="tab" class="${st.view === k ? 'on' : ''}" data-d="view" data-v="${k}">${I(ic)}<span>${l}</span>${k === 'chats' ? `<b id="dBadge" class="d-badge" ${n ? '' : 'hidden'}>${n}</b>` : ''}</button>`).join('')}</div>
-      ${st.geo === 'denied' || st.geo === 'unsupported' ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti a ostatní neuvidí tebe podle vzdálenosti. Povol polohu v prohlížeči a <button class="link" data-d="locate">zkus znovu</button>.</span></div>` : ''}
+      <div class="d-tabs" role="tablist">${tabs.map(([key, l, ic]) => `<button role="tab" class="${st.view === key ? 'on' : ''}" data-d="view" data-v="${key}">${I(ic)}<span>${l}</span>${badge(key)}</button>`).join('')}</div>
+      ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti a ostatní tě nenajdou podle vzdálenosti. Povol polohu v prohlížeči a <button class="link" data-d="locate">zkus znovu</button>, nebo si <button class="link" data-d="explore">vyber čtvrť</button>.</span></div>` : ''}
+      ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
       ${body}
     </div>`;
   }
@@ -311,22 +395,43 @@
     const f = st.filters, n = activeFilters(f);
     return `<div class="d-filters">
         <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+        <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
         <button class="chip ${f.online ? 'on' : ''}" data-d="f-toggle" data-k="online"><i class="dot"></i> Online</button>
+        <button class="chip ${f.favorites ? 'on' : ''}" data-d="f-toggle" data-k="favorites">${I('star')} Oblíbení</button>
         <button class="chip ${f.has_photo ? 'on' : ''}" data-d="f-toggle" data-k="has_photo">S fotkou</button>
         <button class="chip ${f.verified ? 'on' : ''}" data-d="f-toggle" data-k="verified">${I('check')} Ověření</button>
         <span class="d-fsep"></span>
         ${Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}">${l}</button>`).join('')}
       </div>`;
   }
+  function tile(p, note = '') {
+    return `<button class="d-tile" data-d="open-profile" data-id="${p.id}">
+      ${avatar(p)}
+      <span class="d-tile-top">${p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
+      ${p.position && !note ? `<span class="d-tile-pos">${esc(label('position', p.position).replace(/ \(.*\)/, ''))}</span>` : ''}
+      <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b>${verBadge(p)}<small>${note || fmtDist(p.distance_m)}</small></span>
+    </button>`;
+  }
   function gridView() {
     if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading"><span class="spin"></span></div>`; }
-    return filterBar() + (st.grid.length ? `<div class="d-grid">${st.grid.map((p) => `
-        <button class="d-tile" data-d="open-profile" data-id="${p.id}">
-          ${avatar(p)}
-          ${p.position ? `<span class="d-tile-pos">${esc(label('position', p.position).replace(/ \(.*\)/, ''))}</span>` : ''}
-          <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b>${verBadge(p)}<small>${fmtDist(p.distance_m)}</small></span>
-        </button>`).join('')}</div>`
-      : `<div class="empty glass">${I('users')}<h3>Nikdo takový teď poblíž není</h3><p class="muted">Uber z filtrů, nebo se vrať večer, kdy je v Praze online nejvíc lidí.</p><button class="btn btn-ghost" data-d="f-reset">Zrušit filtry</button></div>`);
+    const online = st.grid.filter((p) => p.online).length;
+    const where = st.explore ? `kolem čtvrti ${esc(st.explore.name)}` : 'v okolí';
+    const head = st.grid.length ? `<div class="d-gridhead"><span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}${online ? `, <b>${online}</b> online` : ''}</span><button class="icon-btn" data-d="reload" aria-label="Obnovit">${I('refresh')}</button></div>` : '';
+    return filterBar() + head + (st.grid.length ? `<div class="d-grid">${st.grid.map((p) => tile(p)).join('')}</div>` : emptyGrid());
+  }
+  function emptyGrid() {
+    const n = activeFilters(st.filters);
+    if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné čtvrti.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`;
+    if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat čtvrť</button></div></div>`;
+    return `<div class="d-empty">${I('sparkle')}<h3>Jsi tu mezi prvními</h3><p class="muted">NEXO se teprve rozjíždí a v okolí zatím nikdo není. Pozvi kamarády, čím víc lidí, tím víc se toho děje. Večer bývá v Praze online nejvíc lidí.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`;
+  }
+  function exploreModal() {
+    modal(`<div class="d-explore"><h2>${I('compass')} Prozkoumat čtvrť</h2>
+      <p class="muted small">Uvidíš, kdo je kolem vybraného místa, třeba než tam večer vyrazíš. Tvoje poloha pro ostatní zůstává stejná.</p>
+      <div class="d-explore-list">
+        <button class="d-explore-me ${st.explore ? '' : 'on'}" data-d="explore-set" data-i="-1">${I('pin')} Moje poloha</button>
+        ${DISTRICTS.map(([n], i) => `<button class="${st.explore?.name === n ? 'on' : ''}" data-d="explore-set" data-i="${i}">${esc(n)}</button>`).join('')}
+      </div></div>`, 'modal-explore');
   }
 
   const KM_STEPS = [1, 2, 3, 5, 10, 15, 25, 50, 100, null];
@@ -377,7 +482,7 @@
         ${slider2('Výška', 'height', 150, 210, f.min_height ?? 150, f.max_height ?? 210, ' cm')}
         ${slider2('Váha', 'weight', 45, 140, f.min_weight ?? 45, f.max_weight ?? 140, ' kg')}
       </div>
-      <div class="d-chipset"><label class="d-chk"><input type="checkbox" name="online" ${f.online ? 'checked' : ''} /><span>Jen online</span></label><label class="d-chk"><input type="checkbox" name="has_photo" ${f.has_photo ? 'checked' : ''} /><span>Jen s fotkou</span></label><label class="d-chk"><input type="checkbox" name="verified" ${f.verified ? 'checked' : ''} /><span>Jen ověření</span></label></div>
+      <div class="d-chipset"><label class="d-chk"><input type="checkbox" name="online" ${f.online ? 'checked' : ''} /><span>Jen online</span></label><label class="d-chk"><input type="checkbox" name="has_photo" ${f.has_photo ? 'checked' : ''} /><span>Jen s fotkou</span></label><label class="d-chk"><input type="checkbox" name="verified" ${f.verified ? 'checked' : ''} /><span>Jen ověření</span></label><label class="d-chk"><input type="checkbox" name="favorites" ${f.favorites ? 'checked' : ''} /><span>Jen oblíbení</span></label></div>
       ${sec('Hledá', chips('looking', OPT.looking, f.looking))}
       ${sec('Pozice', chips('positions', OPT.position, f.positions))}
       ${sec('Kmeny', chips('tribes', OPT.tribes, f.tribes))}
@@ -398,12 +503,15 @@
     return `<div class="d-swipe">
       <div class="seg d-seg">${modes.map(([k, l]) => `<button class="${st.deckMode === k ? 'on' : ''}" data-d="deck-mode" data-k="${k ?? ''}">${l}</button>`).join('')}</div>
       <div class="deck">${top ? st.deck.slice(0, 3).reverse().map((p, i, a) => swipeCard(p, i === a.length - 1)).join('')
-        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž.</p><button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button></div>`}</div>
+        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou čtvrť.'}</p>
+          <div class="btn-row">${st.interest?.likes?.length ? `<button class="btn btn-grad" data-d="view" data-v="interest">${I('heart')} Kdo mě lajkl</button>` : ''}<button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`}</div>
       ${top ? `<div class="swipe-btns">
+        <button class="round round-sm ${isPlus() ? '' : 'is-locked'}" data-d="undo" aria-label="Vrátit poslední swipe" title="Vrátit poslední swipe (NEXO+)">${I('undo')}</button>
         <button class="round round-lg" data-d="swipe" data-l="0" aria-label="Přeskočit">${I('x')}</button>
-        <button class="round" data-d="open-profile" data-id="${top.id}" aria-label="Detail profilu">${I('user')}</button>
+        <button class="round round-sm round-super ${isPlus() ? '' : 'is-locked'}" data-d="super" aria-label="Super like" title="Super like (NEXO+)">${I('star')}</button>
         <button class="round round-lg round-like" data-d="swipe" data-l="1" aria-label="Líbí se mi">${I('heart')}</button>
-      </div><p class="center small muted d-hint">Tip: táhni kartu nebo použij šipky ← →</p>` : ''}
+        <button class="round round-sm" data-d="open-profile" data-id="${top.id}" aria-label="Detail profilu">${I('user')}</button>
+      </div><p class="center small muted d-hint">Táhni kartu nebo použij šipky ← →. Super like uvidí hned.</p>` : `${isPlus() ? `<div class="center"><button class="btn btn-ghost btn-sm" data-d="undo">${I('undo')} Vrátit poslední swipe</button></div>` : ''}`}
     </div>`;
   }
   function swipeCard(p, isTop) {
@@ -420,30 +528,99 @@
     </article>`;
   }
 
+  function interestView() {
+    if (!st.interest) { loadInterest(); return `<div class="d-loading"><span class="spin"></span></div>`; }
+    const it = st.interest;
+    const tabs = [['likes', 'Lajky', it.likes.length], ['views', 'Návštěvy', it.views.length], ['taps', 'Tapy', st.taps.length], ['favorites', 'Oblíbení', it.favorites.length]];
+    const t = st.interestTab;
+    const since = (x) => (new Date(x.at || x.created_at).getTime() > st.seen ? ' is-fresh' : '');
+    let body = '';
+    if (t === 'likes') {
+      body = it.likes.length ? `<p class="muted small d-int-lead">Tihle lidé ti dali like a ty jsi je ještě neswipnul. Lajkni zpátky a je z toho match.</p>
+        <div class="d-grid d-grid-int">${it.likes.map((x) => { const p = st.people[x.id]; return p ? `<div class="d-int${since(x)}">${tile(p, x.super ? '⭐ Super like' : ago(x.at))}
+          <div class="d-int-act"><button class="round round-xs" data-d="int-swipe" data-id="${p.id}" data-l="0" aria-label="Přeskočit">${I('x')}</button><button class="round round-xs round-like" data-d="int-swipe" data-id="${p.id}" data-l="1" aria-label="Líbí se mi zpátky">${I('heart')}</button></div></div>` : ''; }).join('')}</div>`
+        : emptyInt('heart', 'Zatím žádné nové lajky', 'Lajky přibývají s dobrými fotkami a vyplněným profilem.', profileScore().pct < 100 ? `<button class="btn btn-ghost" data-d="view" data-v="me">Doplnit profil</button>` : `<button class="btn btn-ghost" data-d="view" data-v="swipe">Jít swipovat</button>`);
+    }
+    if (t === 'views') {
+      body = it.views.length ? `<p class="muted small d-int-lead">Kdo si tě za posledních 30 dní prohlédl. Lidé v inkognitu stopu nezanechají${st.me.incognito ? ', a ty teď taky ne' : ''}.</p>
+        <div class="d-grid d-grid-int">${it.views.map((x) => { const p = st.people[x.id]; return p ? `<div class="d-int${since(x)}">${tile(p, ago(x.at))}</div>` : ''; }).join('')}</div>`
+        : emptyInt('eye', 'Zatím tě nikdo neviděl', 'Jakmile si někdo otevře tvůj profil, uvidíš ho tady.', `<button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button>`);
+    }
+    if (t === 'taps') {
+      body = st.taps.length ? `<div class="d-grid d-grid-int">${st.taps.map((x) => `<div class="d-int${x.seen ? '' : ' is-fresh'}">${tile(x.p, `${TAPS[x.kind][0]} ${TAPS[x.kind][1]}, ${ago(x.created_at)}`)}</div>`).join('')}</div>`
+        : emptyInt('sparkle', 'Žádné tapy', 'Tap je nejrychlejší způsob, jak dát najevo zájem. Pošli ho z detailu profilu.', '');
+    }
+    if (t === 'favorites') {
+      body = it.favorites.length ? `<div class="d-grid d-grid-int">${it.favorites.map((x) => { const p = st.people[x.id]; return p ? `<div class="d-int">${tile(p, p.online ? 'online' : ago(p.last_active))}</div>` : ''; }).join('')}</div>`
+        : emptyInt('star', 'Nikoho nemáš v oblíbených', 'V detailu profilu klikni na hvězdičku a člověk se ti uloží sem. Ví o tom jen ty.', '');
+    }
+    return `<div class="d-interest">
+      <div class="seg d-seg d-seg-int">${tabs.map(([k, l, c]) => `<button class="${t === k ? 'on' : ''}" data-d="int-tab" data-k="${k}">${l}${c ? ` <small>${c}</small>` : ''}</button>`).join('')}</div>
+      ${body}
+    </div>`;
+  }
+  const emptyInt = (ic, h, p, btn) => `<div class="d-empty">${I(ic)}<h3>${h}</h3><p class="muted">${p}</p>${btn ? `<div class="btn-row">${btn}</div>` : ''}</div>`;
+
+  const preview = (c) => {
+    if (c.last_kind === 'location') return `${I('pin', 'ic-xs')} Poloha`;
+    if (c.last_kind === 'album') return `${I('lock', 'ic-xs')} Soukromé album`;
+    if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Fotka`;
+    return esc(c.last_body);
+  };
   function chatsView() {
     if (!st.convos) { loadConvos(); return `<div class="d-loading"><span class="spin"></span></div>`; }
-    const newMatches = st.convos.filter((c) => c.is_match && !c.last_body && !c.last_has_image);
-    const threads = st.convos.filter((c) => c.last_body || c.last_has_image);
+    const newMatches = st.convos.filter((c) => c.is_match && !c.last_body && !c.last_has_image && !c.last_kind);
+    const threads = st.convos.filter((c) => c.last_kind || c.last_body || c.last_has_image);
+    const suggest = (st.grid || []).filter((p) => p.online && !st.convos.some((c) => c.other === p.id)).slice(0, 8);
     return `<div class="d-chats">
-      ${st.taps.length ? `<section><h3 class="col-title">${I('sparkle')} Tapy</h3><div class="d-row">${st.taps.slice(0, 20).map((t) => `
-        <button class="d-mini ${t.seen ? '' : 'unseen'}" data-d="open-profile" data-id="${t.from_id}">${avatar(t.p)}<span class="d-mini-emoji">${TAPS[t.kind][0]}</span><small>${esc(t.p.display_name)}</small></button>`).join('')}</div></section>` : ''}
-      ${newMatches.length ? `<section><h3 class="col-title">${I('heart')} Nové matche</h3><div class="d-row">${newMatches.map((c) => `
+      ${newMatches.length ? `<section><h3 class="col-title">${I('heart')} Nové matche <small class="muted">napiš jako první</small></h3><div class="d-row">${newMatches.map((c) => `
         <button class="d-mini unseen" data-d="chat" data-id="${c.other}">${avatar({ ...c, id: c.other })}<small>${esc(c.display_name)}</small></button>`).join('')}</div></section>` : ''}
       <section><h3 class="col-title">${I('chat')} Konverzace</h3>
       ${threads.length ? `<div class="d-threads">${threads.map((c) => `
         <button class="d-thread ${c.unread ? 'unread' : ''}" data-d="chat" data-id="${c.other}">
           ${avatar({ ...c, id: c.other })}
           <div class="grow"><b>${esc(c.display_name)} ${c.online ? '<i class="dot"></i>' : ''} ${c.is_match ? I('heart', 'ic-xs ic-match') : ''}</b>
-          <span class="muted small">${c.last_from_me ? 'Ty: ' : ''}${c.last_has_image && !c.last_body ? '📷 Fotka' : esc(c.last_body)}</span></div>
-          <div class="d-thread-r"><small class="muted">${c.last_at ? time(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
+          <span class="muted small d-prev">${c.last_from_me ? `<span class="d-tick ${c.last_read ? 'is-read' : ''}" title="${c.last_read ? 'Přečteno' : 'Odesláno'}">${I(c.last_read ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}${preview(c)}</span></div>
+          <div class="d-thread-r"><small class="muted">${c.last_at ? when(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
         </button>`).join('')}</div>`
-      : `<p class="muted">Zatím ticho. Napiš někomu z Okolí, nebo mu pošli tap. Na začátek stačí 👋</p>`}</section>
+      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Zatím ticho</h3><p class="muted">Napiš někomu z Okolí nebo mu pošli tap. Na začátek stačí 👋</p>
+        ${suggest.length ? `<div class="d-row d-suggest">${suggest.map((p) => `<button class="d-mini" data-d="chat" data-id="${p.id}">${avatar(p)}<small>${esc(p.display_name)}</small></button>`).join('')}</div>` : `<div class="btn-row"><button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button></div>`}</div>`}</section>
     </div>`;
   }
+  // čas zprávy: dnes jen hodina, jinak den
+  const when = (ts) => {
+    const d = new Date(ts), n = new Date();
+    if (d.toDateString() === n.toDateString()) return time(ts);
+    const y = new Date(n); y.setDate(n.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return 'včera';
+    return d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' });
+  };
+
+  function profileScore(m = st.me) {
+    const items = [
+      [25, (m.photos || []).length > 0, 'fotku', 'photos'],
+      [15, (m.bio || '').trim().length >= 20, 'pár vět o sobě', 'basic'],
+      [10, !!m.position, 'pozici', 'body'],
+      [10, !!(m.height_cm || m.body_type), 'výšku nebo postavu', 'body'],
+      [10, (m.tribes || []).length > 0, 'kmen', 'tribes'],
+      [10, (m.tags || []).length >= 3, 'aspoň 3 zájmy', 'tags'],
+      [5, (m.photos || []).length >= 3, 'další fotky', 'photos'],
+      [5, !!m.relationship, 'vztah', 'meet'],
+      [5, (m.meet_at || []).length > 0, 'kde se setkat', 'meet'],
+      [5, (m.languages || []).length > 0, 'jazyky', 'id'],
+    ];
+    const pct = items.reduce((a, [w, ok]) => a + (ok ? w : 0), 0);
+    return { pct, missing: items.filter(([, ok]) => !ok).map(([, , l, sec]) => [l, sec]) };
+  }
+  function quickReplies() { return st.quick || (st.quick = lsGet(QUICK_KEY, QUICK_DEFAULT)); }
 
   function meView() {
     const m = st.me;
     const slots = Array.from({ length: 6 }, (_, i) => m.photos[i]);
+    const sc = profileScore();
+    if (st.album === null) loadAlbum();
+    const album = st.album || [];
+    const shares = st.albumShares || [];
     return `<div class="d-me">
       <div class="d-me-side">
         <div class="glass d-me-card d-preview">
@@ -451,22 +628,50 @@
           <div class="d-preview-txt">
             <b>${esc(m.display_name)}, ${ageOf(m.birthdate)}</b>
             <div class="tags">${(m.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
-            <p class="muted small">Takhle tě uvidí ostatní.${m.photos.length ? '' : ' S fotkou tě lidé najdou snáz.'}</p>
+            <button class="link small" data-d="open-profile" data-id="${uid()}">Zobrazit, jak mě vidí ostatní</button>
           </div>
         </div>
+        ${sc.pct < 100 ? `<div class="glass d-me-card d-score">
+          <div class="d-score-head"><h3>Profil vyplněný na ${sc.pct} %</h3></div>
+          <div class="d-meter" style="--p:${sc.pct}%"><i></i></div>
+          <p class="muted small">Vyplněné profily dostávají víc lajků a zpráv. Doplň: ${sc.missing.slice(0, 4).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}.</p>
+        </div>` : ''}
         <div class="glass d-me-card">
           <h3>Fotky <small class="muted">${m.photos.length} z 6</small></h3>
-          <div class="d-photos">
+          <div class="d-photos" id="sec-photos">
             ${slots.map((ph, i) => ph
               ? `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
               : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
           </div>
-          <p class="muted small">Z fotek před nahráním odstraníme polohu a další údaje z fotoaparátu.</p>
+          <p class="muted small">Veřejné fotky vidí všichni. Z fotek před nahráním odstraníme polohu a údaje z fotoaparátu.</p>
+        </div>
+        <div class="glass d-me-card">
+          <h3>${I('lock')} Soukromé album <small class="muted">${album.length} z 12</small></h3>
+          <p class="muted small">Fotky, které uvidí jen ten, komu album v chatu sdílíš. Sdílení můžeš kdykoli vzít zpět.</p>
+          <div class="d-photos d-photos-album">
+            ${album.map((a) => `<div class="d-photo"><img src="${esc(a.url || '')}" alt="" /><button class="d-ph-del" data-d="album-del" data-id="${a.id}" aria-label="Smazat z alba">${I('x')}</button></div>`).join('')}
+            ${album.length < 12 ? `<label class="d-photo d-photo-add next">${I('plus')}<span>Přidat</span><input type="file" accept="image/*" multiple data-d="album-add" hidden /></label>` : ''}
+          </div>
+          ${shares.length ? `<div class="d-shares"><span class="muted small">Sdíleno s:</span>${shares.map((x) => `<span class="d-share">${esc(st.people[x.viewer]?.display_name || 'Někdo')}<button class="d-share-x" data-d="album-revoke" data-id="${x.viewer}" aria-label="Zrušit sdílení">${I('x')}</button></span>`).join('')}</div>` : ''}
+        </div>
+        <div class="glass d-me-card d-privacy">
+          <h3>Soukromí</h3>
+          <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
+            <span><b>Inkognito</b><small class="muted">Nebudeš v Okolí ani ve Swipu a po prohlížení profilů nezůstane stopa. Komu jsi napsal, ten tě dál vidí.</small></span></label>
+          <label class="d-switch"><input type="checkbox" data-d="hide-distance-toggle" ${m.hide_distance ? 'checked' : ''} /><span class="d-switch-ui"></span>
+            <span><b>Skrýt vzdálenost</b><small class="muted">Ostatní neuvidí, jak daleko od nich jsi. V Okolí budeš dál řazený podle vzdálenosti.</small></span></label>
+        </div>
+        <div class="glass d-me-card">
+          <h3>Rychlé odpovědi</h3>
+          <p class="muted small">Fráze, které v chatu pošleš jedním klepnutím. Jedna na řádek, nejvýš 8.</p>
+          <form id="dQuick" class="d-form"><textarea name="q" rows="5" maxlength="800">${esc(quickReplies().join('\n'))}</textarea><button class="btn btn-ghost btn-sm">Uložit</button></form>
         </div>
         <div class="glass d-me-card">
           <h3>Účet</h3>
-          <p class="muted small">${esc(st.session.user.email)}</p>
+          <p class="muted small">${esc(st.session.user.email)}${isPlus() ? ', NEXO+' : ''}</p>
           <div class="btn-row" style="justify-content:flex-start">
+            <button class="btn btn-ghost btn-sm" data-d="rules">${I('shield')} Pravidla a bezpečí</button>
+            ${isPlus() ? '' : `<a class="btn btn-ghost btn-sm" href="../#clenstvi">${I('gem')} NEXO+</a>`}
             <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
             <button class="btn btn-ghost btn-sm" data-d="delete-account">${I('trash')} Smazat účet</button>
           </div>
@@ -477,33 +682,65 @@
         ${sec('Základ', `
           <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(m.display_name)}" /></label>
           <div class="field"><span>Věk</span><b>${ageOf(m.birthdate)}</b></div>
-          <label class="field"><span>O mně</span><textarea name="bio" maxlength="500" rows="3">${esc(m.bio)}</textarea></label>
+          <label class="field" id="sec-basic"><span>O mně</span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(m.bio)}</textarea></label>
           <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>`)}
         ${sec('Tělo a pozice', `
-          <div class="d-two"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
+          <div class="d-two" id="sec-body"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
           <label class="field"><span>Váha (kg)</span><input name="weight" type="number" min="35" max="250" value="${m.weight_kg ?? ''}" /></label>
           <label class="field"><span>Postava</span>${pick('body_type', 'body_type', m.body_type)}</label>
           <label class="field"><span>Pozice</span>${pick('position', 'position', m.position)}</label></div>`)}
-        ${sec('Kmeny <small class="muted">(jak se vidíš)</small>', chips('tribes', OPT.tribes, m.tribes || []))}
-        ${sec('Zájmy', chips('tags', [...new Set([...INTERESTS, ...(m.tags || [])])], m.tags || []))}
+        ${sec('Kmeny <small class="muted">(jak se vidíš)</small>', `<div id="sec-tribes">${chips('tribes', OPT.tribes, m.tribes || [])}</div>`)}
+        ${sec('Zájmy', `<div id="sec-tags">${chips('tags', [...new Set([...INTERESTS, ...(m.tags || [])])], m.tags || [])}</div>`)}
         ${sec('Vztah a setkání', `
-          <div class="d-two"><label class="field"><span>Vztah</span>${pick('relationship', 'relationship', m.relationship)}</label>
+          <div class="d-two" id="sec-meet"><label class="field"><span>Vztah</span>${pick('relationship', 'relationship', m.relationship)}</label>
           <label class="field"><span>NSFW fotky</span>${pick('nsfw', 'nsfw', m.nsfw)}</label></div>
           <div class="field"><span>Kde se setkat</span>${chips('meet_at', OPT.meet_at, m.meet_at || [])}</div>`, false)}
         ${sec('Identita a jazyky', `
-          <div class="d-two"><label class="field"><span>Identita</span>${pick('gender', 'gender', m.gender)}</label>
+          <div class="d-two" id="sec-id"><label class="field"><span>Identita</span>${pick('gender', 'gender', m.gender)}</label>
           <label class="field"><span>Zájmena</span><input name="pronouns" maxlength="20" placeholder="např. on/jeho" value="${esc(m.pronouns || '')}" /></label>
           <label class="field"><span>Kouření</span>${pick('smoking', 'smoking', m.smoking)}</label></div>
           <div class="field"><span>Jazyky</span>${chips('languages', LANGS, m.languages || [])}</div>`, false)}
         ${sec('Zdraví <small class="muted">(nepovinné, vidí ostatní)</small>', `
           <div class="d-two"><label class="field"><span>HIV status</span>${pick('hiv_status', 'hiv_status', m.hiv_status)}</label>
           <label class="field"><span>Poslední test</span><input name="last_tested" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${m.last_tested || ''}" /></label></div>`, false)}
-        ${sec('Soukromí', `
-          <label class="check"><input type="checkbox" name="show" ${m.show_in_grid ? 'checked' : ''} /> Zobrazovat mě v Okolí a ve Swipu</label>
-          <label class="check"><input type="checkbox" name="hide" ${m.hide_distance ? 'checked' : ''} /> Skrýt moji vzdálenost</label>`, false)}
         <button class="btn btn-grad btn-block">Uložit profil</button>
       </form>
     </div>`;
+  }
+
+  /* ---------- Soukromé album ---------- */
+  async function signAlbum(rows) {
+    if (!rows.length) return rows;
+    const { data } = await sb.storage.from('albums').createSignedUrls(rows.map((r) => r.path), 3600);
+    const map = Object.fromEntries((data || []).map((d) => [d.path, d.signedUrl]));
+    return rows.map((r) => ({ ...r, url: map[r.path] }));
+  }
+  async function loadAlbum() {
+    st.album = [];
+    const [{ data: rows }, { data: shares }] = await Promise.all([
+      sb.from('album_photos').select('*').eq('owner', uid()).order('created_at'),
+      sb.from('album_shares').select('*').eq('owner', uid()),
+    ]);
+    st.album = await signAlbum(rows || []);
+    st.albumShares = shares || [];
+    await people(st.albumShares.map((x) => x.viewer));
+    if (st.view === 'me' && !$('#modal.open')) draw();
+  }
+  async function openAlbum(owner) {
+    const p = await person(owner);
+    const { data: rows, error } = await sb.from('album_photos').select('*').eq('owner', owner).order('created_at');
+    if (error || !rows?.length) return toast('Album už není sdílené nebo je prázdné.');
+    const list = await signAlbum(rows);
+    modal(`<div class="d-album-view"><h2>${I('lock')} Soukromé album: ${esc(p?.display_name || '')}</h2>
+      <div class="d-album-grid">${list.map((r) => `<a href="${esc(r.url)}" target="_blank" rel="noopener"><img src="${esc(r.url)}" alt="" /></a>`).join('')}</div>
+      <p class="muted small">Album vidíš, dokud ti ho ${esc(p?.display_name || 'on')} nezruší. Prosím, nesdílej ho dál.</p></div>`, 'modal-album');
+  }
+
+  function rulesModal(onboarding = false) {
+    modal(`<div class="d-rules"><h2>${I('shield')} Pravidla a bezpečí</h2>
+      <ol class="d-rules-list">${RULES.map(([h, t]) => `<li><b>${h}</b><span class="muted">${t}</span></li>`).join('')}</ol>
+      <p class="muted small">Porušení pravidel nahlas přes „Nahlásit“ v profilu nebo v chatu. Hlášení čte moderátor, nahlášený se nedozví, kdo ho nahlásil.</p>
+      ${onboarding ? '' : '<button class="btn btn-ghost btn-block" data-act="close-modal">Rozumím</button>'}</div>`, 'modal-rules');
   }
 
   /* ---------- Detail profilu ---------- */
@@ -524,24 +761,31 @@
     return rows.length ? `<dl class="d-facts">${rows.join('')}</dl>` : '';
   }
   async function openProfile(id) {
-    const p = st.people[id] || (await person(id));
+    const self = id === uid();
+    const p = self ? { ...st.me, id: uid(), age: ageOf(st.me.birthdate) } : await person(id, true);
     if (!p) return toast('Profil není dostupný');
+    if (!self) sb.rpc('view_profile', { p_target: id });
     const ph = p.photos || [];
     modal(`<div class="d-profile">
       <div class="d-gallery">${ph.length ? ph.map((x) => `<img src="${esc(photoUrl(x))}" alt="" />`).join('') : avatar(p, 'd-av-card')}</div>
       <div class="d-profile-body">
-        <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
-        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)} od tebe</span>` : ''}<span class="${p.online ? 'is-on' : ''}">${p.online ? 'Online' : ago(p.last_active)}</span>${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+        <div class="d-profile-title"><h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
+          ${self ? '' : `<button class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${p.id}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="${p.favorite ? 'V oblíbených' : 'Přidat do oblíbených'}">${I('star')}</button>`}</div>
+        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore ? '' : ' od tebe'}</span>` : ''}<span class="${p.online ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
         <div class="tags">${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
         ${facts(p)}
         ${(p.tags || []).length ? `<div class="tags d-interests">${p.tags.map((t) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+        ${!self && p.has_album ? (p.album_shared_with_me
+          ? `<button class="d-albumcta" data-d="album-open" data-id="${p.id}">${I('lock')}<span><b>Soukromé album</b><small class="muted">Sdílí ho s tebou. Otevřít</small></span></button>`
+          : `<div class="d-albumcta is-locked">${I('lock')}<span><b>Má soukromé album</b><small class="muted">Uvidíš ho, až ti ho v chatu nasdílí.</small></span></div>`) : ''}
+        ${self ? `<p class="muted small">Takhle tvůj profil vidí ostatní.</p>` : `
         <div class="d-actions">
           <button class="btn btn-grad" data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button>
-          <button class="btn btn-ghost" data-d="like" data-id="${p.id}">${I('heart')} Líbí se mi</button>
+          ${p.is_match ? `<span class="d-matched">${I('heart')} Match</span>` : `<button class="btn btn-ghost" data-d="like" data-id="${p.id}">${I('heart')} Líbí se mi</button>`}
         </div>
-        <div class="d-tapbar">${Object.entries(TAPS).map(([k, [e, l]]) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${p.id}" data-k="${k}">${e} ${l}</button>`).join('')}</div>
-        <div class="d-danger"><button class="link" data-d="block" data-id="${p.id}">Blokovat</button><button class="link" data-d="report" data-id="${p.id}">Nahlásit</button></div>
+        <div class="d-tapbar">${SEND_TAPS.map((k) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${p.id}" data-k="${k}">${TAPS[k][0]} ${TAPS[k][1]}</button>`).join('')}</div>
+        <div class="d-danger"><button class="link" data-d="block" data-id="${p.id}">Blokovat</button><button class="link" data-d="report" data-id="${p.id}">Nahlásit</button></div>`}
       </div>
     </div>`, 'modal-profile');
   }
@@ -556,21 +800,41 @@
   }
 
   /* ---------- Chat ---------- */
+  const pairKey = (a, b) => [a, b].sort().join(':');
+  function chatHead(p) {
+    return `${avatar(p, 'd-av-round')}<div class="grow"><b>${esc(p.display_name)}, ${p.age} ${verBadge(p)}</b><div class="muted small" id="chatStatus">${p.online ? 'online' : ago(p.last_active)}</div></div>
+      <button class="icon-btn" data-d="open-profile" data-id="${p.id}" aria-label="Profil">${I('user')}</button>
+      <div class="d-menu"><button class="icon-btn" data-d="chat-menu" aria-label="Další možnosti" aria-haspopup="true">${I('more')}</button>
+        <div class="d-menu-pop" id="chatMenu" hidden>
+          ${p.i_shared_album ? `<button data-d="album-revoke" data-id="${p.id}">${I('lock')} Zrušit sdílení alba</button>` : `<button data-d="album-share" data-id="${p.id}">${I('lock')} Sdílet soukromé album</button>`}
+          ${p.is_match ? `<button data-d="unmatch" data-id="${p.id}">${I('heart')} Zrušit match</button>` : ''}
+          <button data-d="block" data-id="${p.id}">${I('x')} Blokovat</button>
+          <button data-d="report" data-id="${p.id}">${I('shield')} Nahlásit</button>
+        </div></div>`;
+  }
   async function openChat(other) {
-    const p = st.people[other] || (await person(other));
+    const p = await person(other, true);
     if (!p) return toast('Profil není dostupný');
+    closeTyping();
     st.chat = null;
     modal(`<div class="chat">
-      <div class="chat-head">${avatar(p, 'd-av-round')}<div class="grow"><b>${esc(p.display_name)}, ${p.age}</b><div class="muted small">${p.online ? 'online' : ago(p.last_active)}</div></div>
-        <button class="icon-btn" data-d="open-profile" data-id="${p.id}" aria-label="Profil">${I('user')}</button></div>
+      <div class="chat-head" id="chatHead">${chatHead(p)}</div>
       <div class="chat-body" id="chatBody"><div class="d-loading"><span class="spin"></span></div></div>
+      <div class="chat-quick" id="chatQuick" hidden>${quickReplies().map((q, i) => `<button type="button" class="chip" data-d="quick" data-i="${i}">${esc(q)}</button>`).join('')}</div>
       <form class="chat-form" id="dChatForm">
-        <label class="round d-attach" aria-label="Poslat fotku">${I('plus')}<input type="file" accept="image/*" data-d="chat-photo" hidden /></label>
+        <div class="d-menu d-attach-wrap"><button type="button" class="round" data-d="attach" aria-label="Přiložit" aria-haspopup="true">${I('plus')}</button>
+          <div class="d-menu-pop d-menu-up" id="attachMenu" hidden>
+            <label>${I('image')} Fotka<input type="file" accept="image/*" data-d="chat-photo" hidden /></label>
+            <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
+            <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
+          </div></div>
+        <button type="button" class="round round-ghost" data-d="quick-toggle" aria-label="Rychlé odpovědi" title="Rychlé odpovědi">${I('bolt')}</button>
         <input id="dChatInput" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" />
         <button class="round" aria-label="Odeslat">${I('send')}</button>
       </form>
     </div>`, 'modal-chat');
-    st.chat = { other, p, msgs: [] };
+    st.chat = { other, p, msgs: [], typing: false };
+    openTyping(other);
     const me = uid();
     const { data, error } = await sb.from('messages').select('*')
       .or(`and(sender.eq.${me},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${me})`)
@@ -584,22 +848,78 @@
     st.convos = null;
     loadConvos(false);
   }
+
+  /* Píše…: broadcast kanál dvojice, nic se neukládá */
+  function openTyping(other) {
+    const ch = sb.channel('typing:' + pairKey(uid(), other), { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'typing' }, ({ payload }) => {
+      if (!st.chat || payload?.from !== other) return;
+      st.chat.typing = true; drawStatus();
+      clearTimeout(st.chat.typingT);
+      st.chat.typingT = setTimeout(() => { if (st.chat) { st.chat.typing = false; drawStatus(); } }, 4000);
+    }).subscribe();
+    st.typingCh = ch; st.typingSent = 0;
+  }
+  function closeTyping() { if (st.typingCh) { sb.removeChannel(st.typingCh); st.typingCh = null; } }
+  function sendTyping() {
+    if (!st.typingCh || Date.now() - st.typingSent < 2500) return;
+    st.typingSent = Date.now();
+    st.typingCh.send({ type: 'broadcast', event: 'typing', payload: { from: uid() } });
+  }
+  function drawStatus() {
+    const el = $('#chatStatus');
+    if (!el || !st.chat) return;
+    const p = st.chat.p;
+    el.innerHTML = st.chat.typing ? '<span class="d-typing">píše<i></i><i></i><i></i></span>' : p.online ? 'online' : ago(p.last_active);
+  }
+
+  const dayLabel = (ts) => {
+    const d = new Date(ts), n = new Date();
+    if (d.toDateString() === n.toDateString()) return 'Dnes';
+    const y = new Date(n); y.setDate(n.getDate() - 1);
+    if (d.toDateString() === y.toDateString()) return 'Včera';
+    return d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  function msgBody(m, mine) {
+    if (m.kind === 'location') {
+      const dist = st.coords ? fmtDist(Math.round(distM(st.coords.lat, st.coords.lng, m.lat, m.lng) / 10) * 10) : '';
+      return `<a class="msg-loc" href="https://mapy.cz/zakladni?x=${m.lng}&y=${m.lat}&z=17&source=coor&id=${m.lng}%2C${m.lat}" target="_blank" rel="noopener">${I('map')}<span><b>${mine ? 'Poslal jsi polohu' : 'Poloha'}</b><small>${dist && !mine ? `${dist} od tebe, ` : ''}otevřít v Mapy.cz</small></span></a>`;
+    }
+    if (m.kind === 'album') {
+      return mine
+        ? `<span class="msg-album">${I('lock')}<span><b>Sdílel jsi soukromé album</b><small>Zrušit můžeš v menu chatu</small></span></span>`
+        : `<button class="msg-album" data-d="album-open" data-id="${m.sender}">${I('lock')}<span><b>Sdílí s tebou soukromé album</b><small>Otevřít</small></span></button>`;
+    }
+    return `${m.image_path ? `<img class="msg-img" src="${esc(photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}`;
+  }
   function drawChatBody() {
     const b = $('#chatBody');
     if (!b || !st.chat) return;
     const me = uid();
     const msgs = st.chat.msgs;
     const lastMine = [...msgs].reverse().find((m) => m.sender === me);
-    b.innerHTML = msgs.length ? msgs.map((m) => `<div class="msg ${m.sender === me ? 'me' : ''}">
-        ${m.image_path ? `<img class="msg-img" src="${esc(photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}
-        <small class="msg-time">${time(m.created_at)}</small></div>
-        ${m === lastMine && m.read_at ? '<div class="msg-read">Přečteno</div>' : ''}`).join('')
-      : `<p class="center muted small">Napiš první zprávu. Inspiraci najdeš v jeho profilu.${st.chat.p.is_demo ? '<br/>(Ukázkový profil odpoví automaticky.)' : ''}</p>`;
+    let lastDay = '';
+    b.innerHTML = msgs.length ? msgs.map((m) => {
+      const day = new Date(m.created_at).toDateString();
+      const sep = day !== lastDay ? `<div class="msg-day">${dayLabel(m.created_at)}</div>` : '';
+      lastDay = day;
+      const mine = m.sender === me;
+      return `${sep}<div class="msg ${mine ? 'me' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}">${msgBody(m, mine)}<small class="msg-time">${time(m.created_at)}</small></div>
+        ${m === lastMine ? `<div class="msg-read">${m.read_at ? `Přečteno ${time(m.read_at)}` : 'Odesláno'}</div>` : ''}`;
+    }).join('')
+      : `<div class="chat-empty"><p class="muted small">Napiš první zprávu. ${st.chat.p.tags?.length ? `Má rád ${esc(st.chat.p.tags.slice(0, 3).join(', '))}, třeba se zeptej na to.` : 'Inspiraci najdeš v jeho profilu.'}${st.chat.p.is_demo ? '<br/>(Ukázkový profil odpoví automaticky.)' : ''}</p>
+        <div class="chat-starters">${['👋 Ahoj!', 'Ahoj, jak se máš?', 'Co dnes večer?'].map((q) => `<button type="button" class="chip" data-d="starter" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
     b.scrollTop = b.scrollHeight;
   }
-  async function sendMessage(body, image_path = null) {
+  const distM = (a1, o1, a2, o2) => {
+    const r = (x) => (x * Math.PI) / 180;
+    const h = Math.sin(r(a2 - a1) / 2) ** 2 + Math.cos(r(a1)) * Math.cos(r(a2)) * Math.sin(r(o2 - o1) / 2) ** 2;
+    return 2 * 6371000 * Math.asin(Math.sqrt(h));
+  };
+  async function sendMessage(body, image_path = null, extra = {}) {
     if (!st.chat) return;
-    const { data, error } = await sb.from('messages').insert({ sender: uid(), recipient: st.chat.other, body, image_path }).select().single();
+    const row = { sender: uid(), recipient: st.chat.other, body, image_path, kind: image_path ? 'image' : 'text', ...extra };
+    const { data, error } = await sb.from('messages').insert(row).select().single();
     if (error) return toast(esc(errText(error)));
     st.chat.msgs.push(data);
     drawChatBody();
@@ -607,7 +927,7 @@
   }
 
   /* ---------- Swipe ---------- */
-  async function doSwipe(liked, id) {
+  async function doSwipe(liked, id, superLike = false) {
     const target = id || st.deck?.[0]?.id;
     if (!target) return;
     const card = st.view === 'swipe' && !id ? $('.pcard.top') : null;
@@ -617,11 +937,13 @@
       card.style.opacity = '0';
     }
     if (st.deck) st.deck = st.deck.filter((p) => p.id !== target);
-    const { data: matched, error } = await sb.rpc('swipe', { p_target: target, p_liked: liked });
+    const { data: matched, error } = await sb.rpc('swipe', superLike ? { p_target: target, p_liked: true, p_super: true } : { p_target: target, p_liked: liked });
     if (error) toast(esc(errText(error)));
+    else { st.lastSwipe = target; if (st.interest) st.interest.likes = st.interest.likes.filter((x) => x.id !== target); }
     setTimeout(() => { if (st.view === 'swipe' && !$('#modal.open')) draw(); }, card ? 260 : 0);
     if (matched) { st.convos = null; const p = await person(target); if (p) matchModal(p); }
-    else if (id && liked) toast(`${I('heart')} Like odeslán`);
+    else if (superLike && !error) toast('⭐ Super like odeslán. Uvidí ho hned.');
+    else if (id && liked && !error) toast(`${I('heart')} Like odeslán`);
     if (st.deck && st.deck.length < 5 && st.view === 'swipe') setTimeout(loadDeck, 400);
   }
   function bindDrag() {
@@ -665,6 +987,19 @@
   }
 
   /* ---------- Akce ---------- */
+  async function setPrivacy(patch) {
+    if (await saveMe(patch)) {
+      st.grid = null; st.deck = null;
+      if ('incognito' in patch) toast(patch.incognito ? `${I('eyeOff')} Inkognito zapnuto` : `${I('eye')} Inkognito vypnuto, ostatní tě zase vidí`);
+      if ('hide_distance' in patch) toast(patch.hide_distance ? 'Vzdálenost skryta' : 'Vzdálenost se zase zobrazuje');
+      draw();
+    }
+  }
+  function markInterestSeen() {
+    st.seen = Date.now(); lsSet(SEEN_KEY + ':' + uid(), st.seen);
+    if (st.taps.some((t) => !t.seen)) sb.rpc('mark_taps_seen').then(() => { st.taps.forEach((t) => (t.seen = true)); drawBadge(); });
+    drawBadge();
+  }
   async function saveMe(patch) {
     const { data, error } = await sb.from('profiles').update(patch).eq('id', uid()).select().single();
     if (error) { toast(esc(errText(error))); return false; }
@@ -672,6 +1007,9 @@
     return true;
   }
 
+  document.addEventListener('click', (ev) => {
+    if (!ev.target.closest('.d-menu')) document.querySelectorAll('.d-menu-pop:not([hidden])').forEach((m) => (m.hidden = true));
+  }, true);
   document.addEventListener('click', async (ev) => {
     const closer = ev.target.closest('[data-act="close-modal"]');
     if (closer) { closeModal(); return; }
@@ -682,11 +1020,136 @@
       case 'auth-mode': st.authMode = el.dataset.m; draw(); break;
       case 'view':
         closeModal();
+        if (st.view === 'interest' && el.dataset.v !== 'interest') markInterestSeen();
         st.view = el.dataset.v;
-        if (st.view === 'chats') { st.convos = null; sb.rpc('mark_taps_seen').then(() => { st.taps.forEach((t) => (t.seen = true)); drawBadge(); }); }
+        if (st.view === 'chats') st.convos = null;
+        if (st.view === 'interest') { loadInterest(); loadTaps(); }
         if (st.view === 'grid') st.grid = null;
-        draw(); break;
-      case 'reload': st.grid = null; await heartbeat(); draw(); break;
+        if (st.view === 'me') st.album = null;
+        draw(); window.scrollTo(0, 0); break;
+      case 'reload': st.grid = null; draw(); await heartbeat(); st.grid = null; draw(); break;
+      case 'int-tab': st.interestTab = el.dataset.k; draw(); break;
+      case 'int-swipe': {
+        el.closest('.d-int')?.classList.add('is-gone');
+        await doSwipe(el.dataset.l === '1', id);
+        if (st.view === 'interest') draw();
+        break;
+      }
+      case 'explore': exploreModal(); break;
+      case 'explore-set': {
+        const i = Number(el.dataset.i);
+        st.explore = i < 0 ? null : { name: DISTRICTS[i][0], lat: DISTRICTS[i][1], lng: DISTRICTS[i][2] };
+        lsSet(EXPLORE_KEY, st.explore);
+        closeModal(); st.grid = null; st.deck = null; draw();
+        toast(st.explore ? `${I('compass')} Díváš se kolem čtvrti ${esc(st.explore.name)}` : `${I('pin')} Zpátky u tebe`);
+        break;
+      }
+      case 'invite': {
+        const url = location.origin + location.pathname;
+        const text = 'Pojď na NEXO, seznamku pro kluky z Prahy.';
+        try {
+          if (navigator.share) await navigator.share({ title: 'NEXO', text, url });
+          else { await navigator.clipboard.writeText(`${text} ${url}`); toast(`${I('check')} Odkaz zkopírován`); }
+        } catch { /* zrušeno */ }
+        break;
+      }
+      case 'super':
+        if (!isPlus()) { plusNeeded('Super like'); break; }
+        doSwipe(true, null, true); break;
+      case 'undo': {
+        if (!isPlus()) { plusNeeded('Vrácení swipu'); break; }
+        const { data: back, error } = await sb.rpc('undo_swipe');
+        if (error) { toast(esc(errText(error))); break; }
+        const p = await person(back, true);
+        if (p && st.deck) st.deck = [p, ...st.deck.filter((x) => x.id !== back)];
+        st.convos = null; draw(); toast(`${I('undo')} Vráceno: ${esc(p?.display_name || '')}`);
+        break;
+      }
+      case 'fav': {
+        const on = !el.classList.contains('on');
+        const q = on ? sb.from('favorites').insert({ user_id: uid(), target: id }) : sb.from('favorites').delete().eq('user_id', uid()).eq('target', id);
+        const { error } = await q;
+        if (error) { toast(esc(errText(error))); break; }
+        el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
+        if (st.people[id]) st.people[id].favorite = on;
+        (st.grid || []).forEach((p) => { if (p.id === id) p.favorite = on; });
+        st.interest = null;
+        toast(on ? `${I('star')} Přidáno do oblíbených` : 'Odebráno z oblíbených');
+        break;
+      }
+      case 'album-open': openAlbum(id); break;
+      case 'album-share': {
+        $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', '');
+        const { error } = await sb.rpc('share_album', { p_viewer: id });
+        if (error) { toast(esc(errText(error))); break; }
+        if (st.people[id]) st.people[id].i_shared_album = true;
+        if (st.chat?.other === id) {
+          st.chat.p.i_shared_album = true; $('#chatHead').innerHTML = chatHead(st.chat.p);
+          const { data } = await sb.from('messages').select('*').eq('sender', uid()).eq('recipient', id).eq('kind', 'album').order('created_at', { ascending: false }).limit(1);
+          if (data?.[0]) { st.chat.msgs.push(data[0]); drawChatBody(); }
+        }
+        st.albumShares = null; st.album = null;
+        toast(`${I('lock')} Album sdíleno`);
+        break;
+      }
+      case 'album-revoke': {
+        $('#chatMenu')?.setAttribute('hidden', '');
+        const { error } = await sb.rpc('unshare_album', { p_viewer: id });
+        if (error) { toast(esc(errText(error))); break; }
+        if (st.people[id]) st.people[id].i_shared_album = false;
+        if (st.chat?.other === id) { st.chat.p.i_shared_album = false; $('#chatHead').innerHTML = chatHead(st.chat.p); }
+        if (st.albumShares) st.albumShares = st.albumShares.filter((x) => x.viewer !== id);
+        if (st.view === 'me' && !$('#modal.open')) draw();
+        toast('Sdílení alba zrušeno');
+        break;
+      }
+      case 'album-del': {
+        const row = (st.album || []).find((a) => String(a.id) === id);
+        if (!row) break;
+        const { error } = await sb.from('album_photos').delete().eq('id', row.id);
+        if (error) { toast(esc(errText(error))); break; }
+        sb.storage.from('albums').remove([row.path]);
+        st.album = st.album.filter((a) => a !== row); draw();
+        break;
+      }
+      case 'chat-menu': { const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
+      case 'attach': { const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
+      case 'quick-toggle': { const q = $('#chatQuick'); q.hidden = !q.hidden; el.classList.toggle('on', !q.hidden); break; }
+      case 'quick': { const t = quickReplies()[Number(el.dataset.i)]; if (t) { $('#chatQuick').hidden = true; await sendMessage(t); } break; }
+      case 'starter': await sendMessage(el.dataset.t); break;
+      case 'send-location': {
+        $('#attachMenu')?.setAttribute('hidden', '');
+        toast(`${I('pin')} Zjišťuji polohu…`);
+        const c = await locate();
+        if (!c) { toast('Polohu se nepodařilo zjistit. Povol ji v prohlížeči.'); break; }
+        await sendMessage('', null, { kind: 'location', lat: Math.round(c.lat * 1e5) / 1e5, lng: Math.round(c.lng * 1e5) / 1e5 });
+        break;
+      }
+      case 'unmatch': {
+        if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.innerHTML = `${I('heart')} Opravdu? Konverzace zmizí oběma`; break; }
+        const { error } = await sb.rpc('unmatch', { p_other: id });
+        if (error) { toast(esc(errText(error))); break; }
+        if (st.people[id]) st.people[id].is_match = false;
+        st.convos = null; closeModal(); if (st.view === 'chats') draw();
+        toast('Match zrušen');
+        break;
+      }
+      case 'incognito': await setPrivacy({ incognito: false }); break;
+      case 'goto-sec': {
+        const t = $(`#sec-${el.dataset.k}`);
+        const d = t?.closest('details'); if (d) d.open = true;
+        t?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      }
+      case 'rules': rulesModal(); break;
+      case 'rules-ob': rulesModal(false); break;
+      case 'ob-back': obCollect(el.closest('form')); st.ob.step--; draw(); break;
+      case 'ob-photo-del': {
+        const i = Number(el.dataset.i);
+        URL.revokeObjectURL(st.ob.previews[i]);
+        st.ob.previews.splice(i, 1); st.ob.files.splice(i, 1);
+        obCollect(el.closest('form')); draw(); break;
+      }
       case 'locate': await heartbeat(); st.grid = null; st.deck = null; draw(); break;
       case 'filters': filtersModal(); break;
       case 'f-toggle': st.filters[el.dataset.k] = !st.filters[el.dataset.k]; saveFilters(); st.grid = null; st.deck = null; draw(); break;
@@ -702,6 +1165,7 @@
       case 'swipe': doSwipe(el.dataset.l === '1'); break;
       case 'like': el.disabled = true; doSwipe(true, id); break;
       case 'tap': {
+        el.disabled = true;
         const { error } = await sb.from('taps').insert({ from_id: uid(), to_id: id, kind: el.dataset.k });
         toast(error ? esc(errText(error)) : `${TAPS[el.dataset.k][0]} Tap odeslán`);
         break;
@@ -746,6 +1210,8 @@
         const { data: chatFiles } = await sb.storage.from('photos').list(uid() + '/chat');
         const paths = [...(files || []).filter((f) => f.id).map((f) => `${uid()}/${f.name}`), ...(chatFiles || []).map((f) => `${uid()}/chat/${f.name}`)];
         if (paths.length) await sb.storage.from('photos').remove(paths);
+        const { data: albumFiles } = await sb.storage.from('albums').list(uid());
+        if (albumFiles?.length) await sb.storage.from('albums').remove(albumFiles.map((f) => `${uid()}/${f.name}`));
         const { error } = await sb.rpc('delete_account');
         if (error) { toast(esc(errText(error))); el.disabled = false; break; }
         stopLive(); await sb.auth.signOut(); toast('Účet byl smazán.');
@@ -768,7 +1234,34 @@
         if (await saveMe({ photos: [...st.me.photos, ...paths] })) { draw(); toast(`${I('check')} Fotky nahrány`); }
       } catch (e) { toast(esc(errText(e))); }
     }
+    if (d === 'ob-photo') {
+      const ob = st.ob;
+      for (const file of [...el.files].slice(0, 6 - ob.files.length)) {
+        if (!/^image\//.test(file.type)) continue;
+        ob.files.push(file); ob.previews.push(URL.createObjectURL(file));
+      }
+      obCollect(el.closest('form')); draw();
+    }
+    if (d === 'album-add') {
+      const files = [...el.files].slice(0, 12 - (st.album || []).length);
+      if (!files.length) return;
+      toast('Nahrávám do alba…');
+      try {
+        for (const f of files) {
+          const blob = await processImage(f);
+          const path = `${uid()}/${crypto.randomUUID()}.jpg`;
+          const up = await sb.storage.from('albums').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+          if (up.error) throw up.error;
+          const ins = await sb.from('album_photos').insert({ owner: uid(), path });
+          if (ins.error) { await sb.storage.from('albums').remove([path]); throw ins.error; }
+        }
+        st.album = null; draw(); toast(`${I('check')} Přidáno do soukromého alba`);
+      } catch (e) { toast(esc(errText(e))); }
+    }
+    if (d === 'incognito-toggle') await setPrivacy({ incognito: el.checked });
+    if (d === 'hide-distance-toggle') await setPrivacy({ hide_distance: el.checked });
     if (d === 'chat-photo' && el.files[0]) {
+      $('#attachMenu')?.setAttribute('hidden', '');
       try { toast('Odesílám fotku…'); const path = await uploadPhoto(el.files[0], 'chat/'); await sendMessage('', path); }
       catch (e) { toast(esc(errText(e))); }
       el.value = '';
@@ -777,9 +1270,16 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
-    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters'].includes(f.id)) return;
+    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dQuick'].includes(f.id)) return;
     ev.preventDefault();
     const fd = new FormData(f);
+    if (f.id === 'dQuick') {
+      st.quick = String(fd.get('q') || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8).map((x) => x.slice(0, 100));
+      if (!st.quick.length) st.quick = [...QUICK_DEFAULT];
+      lsSet(QUICK_KEY, st.quick);
+      toast(`${I('check')} Rychlé odpovědi uloženy`);
+      return;
+    }
     if (f.id === 'dChatForm') {
       const inp = $('#dChatInput');
       const t = inp.value.trim();
@@ -807,21 +1307,26 @@
       return;
     }
     if (f.id === 'dOnboard') {
+      obCollect(f);
+      const ob = st.ob;
+      if (ob.step === 1 && ageOf(ob.birthdate) < 18) { toast('NEXO je pouze pro osoby starší 18 let.'); return; }
+      if (ob.step < 3) { ob.step++; draw(); return; }
       st.busy = true; draw();
       const row = {
-        id: uid(), display_name: String(fd.get('name')).trim(), birthdate: fd.get('birthdate'),
-        bio: String(fd.get('bio') || '').trim(), looking_for: fd.getAll('looking'),
+        id: uid(), display_name: ob.name, birthdate: ob.birthdate, bio: ob.bio,
+        looking_for: ob.looking.length ? ob.looking : ['date'], position: ob.position || null, tribes: ob.tribes,
+        rules_accepted_at: new Date().toISOString(),
       };
-      if (!row.looking_for.length) row.looking_for = ['date'];
-      const files = [...(f.querySelector('[name=photos]').files || [])].slice(0, 6);
       const { data, error } = await sb.from('profiles').insert(row).select().single();
       if (error) { st.busy = false; toast(esc(/18/.test(error.message) ? 'NEXO je pouze pro osoby starší 18 let.' : errText(error))); draw(); return; }
       st.me = data;
       try {
         const paths = [];
-        for (const file of files) paths.push(await uploadPhoto(file));
+        for (const file of ob.files) paths.push(await uploadPhoto(file));
         if (paths.length) await saveMe({ photos: paths });
       } catch (e) { toast('Fotky se nepodařilo nahrát: ' + esc(errText(e))); }
+      ob.previews.forEach((u) => URL.revokeObjectURL(u));
+      st.ob = null;
       st.busy = false;
       startLive();
       st.view = 'grid';
@@ -838,16 +1343,15 @@
         height_cm: n('height'), weight_kg: n('weight'), body_type: v('body_type'), position: v('position'),
         relationship: v('relationship'), nsfw: v('nsfw'), gender: v('gender'), pronouns: v('pronouns')?.trim() || null,
         smoking: v('smoking'), hiv_status: v('hiv_status'), last_tested: v('last_tested'),
-        show_in_grid: !!fd.get('show'), hide_distance: !!fd.get('hide'),
       });
-      if (ok) { toast(`${I('check')} Profil uložen`); st.grid = null; st.deck = null; }
+      if (ok) { toast(`${I('check')} Profil uložen`); st.grid = null; st.deck = null; draw(); }
       return;
     }
     if (f.id === 'dFilters') {
       const n = (k) => (fd.get(k) !== null && fd.get(k) !== '' ? Number(fd.get(k)) : null);
       const edge = (v, bound) => (v === bound ? null : v);  // krajní hodnota = bez omezení
       st.filters = {
-        online: !!fd.get('online'), has_photo: !!fd.get('has_photo'), verified: !!fd.get('verified'),
+        online: !!fd.get('online'), has_photo: !!fd.get('has_photo'), verified: !!fd.get('verified'), favorites: !!fd.get('favorites'),
         min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
         min_height: edge(n('min_height'), 150), max_height: edge(n('max_height'), 210),
         min_weight: edge(n('min_weight'), 45), max_weight: edge(n('max_weight'), 140),
@@ -869,6 +1373,7 @@
 
   document.addEventListener('input', (ev) => {
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
+    if (ev.target.id === 'dChatInput' && ev.target.value) sendTyping();
   });
 
   document.addEventListener('keydown', (ev) => {
@@ -882,6 +1387,7 @@
   async function boot() {
     if (st.booted || !window.supabase) return;
     st.filters = loadFilters();
+    st.explore = lsGet(EXPLORE_KEY, null);
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
     const { data } = await sb.auth.getSession();
     st.session = data.session;
@@ -889,7 +1395,7 @@
     sb.auth.onAuthStateChange((event, session) => {
       const changed = session?.user?.id !== st.session?.user?.id;
       st.session = session;
-      if (event === 'SIGNED_OUT') { stopLive(); st.me = null; st.grid = st.deck = st.convos = null; st.taps = []; st.people = {}; closeModal(); draw(); }
+      if (event === 'SIGNED_OUT') { stopLive(); st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(loadMe, 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });
@@ -901,6 +1407,7 @@
     const { data, error } = await sb.from('profiles').select('*').eq('id', uid()).maybeSingle();
     if (error) toast(esc(errText(error)));
     st.me = data || null;
+    st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
     if (redraw) draw();
   }
