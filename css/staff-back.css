@@ -1,7 +1,7 @@
 .staff-heading { display: flex; align-items: center; gap: 12px; min-width: 0; flex: none; }
 .staff-heading .app-brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 .staff-back { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; border: 1px solid var(--line2); border-radius: 8px; padding: 5px 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; white-space: nowrap; }
-.staff-back:hover { background: rgba(255,255,255,.06); color: var(--text); }
+.staff-back:hover { background: rgb(var(--hi) / .06); color: var(--text); }
 .staff-back > span:first-child { font-size: 19px; line-height: 1; }
 @media (max-width: 600px) {
   .staff-heading { gap: 8px; }

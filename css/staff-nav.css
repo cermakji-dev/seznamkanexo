@@ -1,10 +1,10 @@
 /* Shortcuts for authorized employees; normal member layout remains untouched. */
 .nexo-staff-nav[hidden], .nexo-staff-nav a[hidden] { display: none !important; }
 .nexo-staff-nav { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.nexo-staff-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #554b65; border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 650; color: #e9e4f2; background: #26222e; white-space: nowrap; line-height: 1.2; text-decoration: none; }
-.nexo-staff-nav a[data-staff-role="door"] { background: #ded3f8; border-color: #ded3f8; color: #1b1425; }
-.nexo-staff-nav a:hover { background: #38313f; color: #fff; }
-.nexo-staff-nav a[data-staff-role="door"]:hover { background: #eee7fc; color: #1b1425; }
+.nexo-staff-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line-strong, var(--line2)); border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 650; color: var(--text); background: var(--soft, rgb(var(--hi) / .06)); white-space: nowrap; line-height: 1.2; text-decoration: none; }
+.nexo-staff-nav a[data-staff-role="door"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.nexo-staff-nav a:hover { background: var(--soft-2, rgb(var(--hi) / .1)); color: var(--fg); }
+.nexo-staff-nav a[data-staff-role="door"]:hover { background: var(--paper-hover); color: var(--ink); }
 .nexo-staff-nav .staff-icon { display: grid; place-items: center; }
 .nexo-staff-nav .ic { width: 18px; height: 18px; }
 .dating-app .app-bar .nexo-staff-nav { margin-left: auto; }
