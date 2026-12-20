@@ -23,11 +23,11 @@
   const INTERESTS = ['Hudba', 'Party', 'Tanec', 'Fitness', 'Běh', 'Cyklistika', 'Lezení', 'Jóga', 'Plavání', 'Cestování', 'Příroda', 'Film', 'Seriály', 'Divadlo', 'Umění', 'Design', 'Móda', 'Fotografie', 'Knihy', 'Gaming', 'Technologie', 'Věda', 'Vaření', 'Káva', 'Pivo', 'Víno', 'Zvířata', 'Drag', 'Jazyky', 'Architektura'];
   const LANGS = ['Čeština', 'Slovenština', 'Angličtina', 'Němčina', 'Polština', 'Ukrajinština', 'Ruština', 'Francouzština', 'Španělština', 'Italština'];
   const FILTER_KEY = 'nexo-dating-filters';
-  const emptyFilters = () => ({ online: false, has_photo: false, min_age: 18, max_age: 99, max_km: null, min_height: null, max_height: null, min_weight: null, max_weight: null,
+  const emptyFilters = () => ({ online: false, has_photo: false, verified: false, min_age: 18, max_age: 99, max_km: null, min_height: null, max_height: null, min_weight: null, max_weight: null,
     looking: [], positions: [], body_types: [], tribes: [], relationship: [], meet_at: [], nsfw: [], gender: [] });
   const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY) || '{}') }; } catch { return emptyFilters(); } };
   const saveFilters = () => { try { localStorage.setItem(FILTER_KEY, JSON.stringify(st.filters)); } catch { /* bez úložiště */ } };
-  const activeFilters = (f) => ['online', 'has_photo'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
+  const activeFilters = (f) => ['online', 'has_photo', 'verified'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
     + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null).length
     + ['looking', 'positions', 'body_types', 'tribes', 'relationship', 'meet_at', 'nsfw', 'gender'].reduce((a, k) => a + f[k].length, 0);
   const label = (cat, v) => OPT[cat]?.[v] || v;
@@ -91,6 +91,7 @@
     st.chat = null;
   }
 
+  const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
     if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /></div>`;
@@ -312,6 +313,7 @@
         <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
         <button class="chip ${f.online ? 'on' : ''}" data-d="f-toggle" data-k="online"><i class="dot"></i> Online</button>
         <button class="chip ${f.has_photo ? 'on' : ''}" data-d="f-toggle" data-k="has_photo">S fotkou</button>
+        <button class="chip ${f.verified ? 'on' : ''}" data-d="f-toggle" data-k="verified">${I('check')} Ověření</button>
         <span class="d-fsep"></span>
         ${Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}">${l}</button>`).join('')}
       </div>`;
@@ -322,7 +324,7 @@
         <button class="d-tile" data-d="open-profile" data-id="${p.id}">
           ${avatar(p)}
           ${p.position ? `<span class="d-tile-pos">${esc(label('position', p.position).replace(/ \(.*\)/, ''))}</span>` : ''}
-          <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b><small>${fmtDist(p.distance_m)}</small></span>
+          <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b>${verBadge(p)}<small>${fmtDist(p.distance_m)}</small></span>
         </button>`).join('')}</div>`
       : `<div class="empty glass">${I('users')}<h3>Nikdo takový teď poblíž není</h3><p class="muted">Uber z filtrů, nebo se vrať večer, kdy je v Praze online nejvíc lidí.</p><button class="btn btn-ghost" data-d="f-reset">Zrušit filtry</button></div>`);
   }
@@ -375,7 +377,7 @@
         ${slider2('Výška', 'height', 150, 210, f.min_height ?? 150, f.max_height ?? 210, ' cm')}
         ${slider2('Váha', 'weight', 45, 140, f.min_weight ?? 45, f.max_weight ?? 140, ' kg')}
       </div>
-      <div class="d-chipset"><label class="d-chk"><input type="checkbox" name="online" ${f.online ? 'checked' : ''} /><span>Jen online</span></label><label class="d-chk"><input type="checkbox" name="has_photo" ${f.has_photo ? 'checked' : ''} /><span>Jen s fotkou</span></label></div>
+      <div class="d-chipset"><label class="d-chk"><input type="checkbox" name="online" ${f.online ? 'checked' : ''} /><span>Jen online</span></label><label class="d-chk"><input type="checkbox" name="has_photo" ${f.has_photo ? 'checked' : ''} /><span>Jen s fotkou</span></label><label class="d-chk"><input type="checkbox" name="verified" ${f.verified ? 'checked' : ''} /><span>Jen ověření</span></label></div>
       ${sec('Hledá', chips('looking', OPT.looking, f.looking))}
       ${sec('Pozice', chips('positions', OPT.position, f.positions))}
       ${sec('Kmeny', chips('tribes', OPT.tribes, f.tribes))}
@@ -410,7 +412,7 @@
       ${ph.length ? `<img class="pcard-img" src="${esc(photoUrl(ph[0]))}" alt="" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
       <div class="stamp stamp-like" aria-hidden="true">Líbí</div><div class="stamp stamp-nope" aria-hidden="true">Další</div>
       <div class="pcard-info">
-        <h2>${esc(p.display_name)}, ${p.age} ${p.online ? '<i class="dot"></i>' : ''}</h2>
+        <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
         <div class="pcard-meta">${p.distance_m != null ? `${I('pin')} ${fmtDist(p.distance_m)}` : ''} ${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
         <div class="tags">${p.position ? `<span class="pos">${esc(label('position', p.position))}</span>` : ''}${(p.tribes || []).slice(0, 3).map((t) => `<span class="tr">${esc(label('tribes', t))}</span>`).join('')}${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
@@ -528,7 +530,7 @@
     modal(`<div class="d-profile">
       <div class="d-gallery">${ph.length ? ph.map((x) => `<img src="${esc(photoUrl(x))}" alt="" />`).join('') : avatar(p, 'd-av-card')}</div>
       <div class="d-profile-body">
-        <h2>${esc(p.display_name)}, ${p.age} ${p.online ? '<i class="dot"></i>' : ''}</h2>
+        <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
         <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)} od tebe</span>` : ''}<span class="${p.online ? 'is-on' : ''}">${p.online ? 'Online' : ago(p.last_active)}</span>${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
         <div class="tags">${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
@@ -845,7 +847,7 @@
       const n = (k) => (fd.get(k) !== null && fd.get(k) !== '' ? Number(fd.get(k)) : null);
       const edge = (v, bound) => (v === bound ? null : v);  // krajní hodnota = bez omezení
       st.filters = {
-        online: !!fd.get('online'), has_photo: !!fd.get('has_photo'),
+        online: !!fd.get('online'), has_photo: !!fd.get('has_photo'), verified: !!fd.get('verified'),
         min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
         min_height: edge(n('min_height'), 150), max_height: edge(n('max_height'), 210),
         min_weight: edge(n('min_weight'), 45), max_weight: edge(n('max_weight'), 140),

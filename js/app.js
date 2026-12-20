@@ -29,6 +29,13 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   }) : null;
   const live = { session: null, account: null, events: null, eventsErr: false, tickets: null, busy: false };
+  let C = window.nexoMergeContent ? window.nexoMergeContent([]) : window.NEXO_CONTENT_DEFAULTS;
+  const planPrice = (id) => (id === 'plus' ? Number(C.plans.plus_price) : id === 'adfree' ? Number(C.plans.adfree_price) : 0);
+  async function loadContent() {
+    if (!sb || !window.nexoMergeContent) return;
+    const { data, error } = await sb.from('site_content').select('key,value');
+    if (!error) C = window.nexoMergeContent(data);
+  }
   const curPlan = () => live.account?.plan || 'free';
   const isPlus = () => curPlan() === 'plus';
   const noAds = () => curPlan() !== 'free';
@@ -187,12 +194,12 @@
   }
 
   /* ---------- Stránky ---------- */
-  const places = [
-    { href: 'app/', t: 'Seznamka', lead: 'Lidé v okolí podle vzdálenosti, swipe, když chceš rande, a chat.', go: 'Otevřít' },
-    { href: '#heaven', t: 'Heaven', lead: 'Klub v centru. Pátky a soboty do rána, dva sály, rezidentní DJs.', go: 'Program' },
-    { href: '#pitch', t: 'The Pitch', lead: 'Speed dating, drag a komunitní večery v baru na Vinohradech.', go: 'Program' },
-    { href: '#friends', t: 'Friends', lead: 'Běh ve Stromovce, výlety, deskovky a parta pro nové v Praze.', go: 'Skupiny' },
-    { href: '#shop', t: 'E-shop', lead: 'Péče, intimní zboží a merch. Vždy v neutrálním balení.', go: 'Nakoupit' },
+  const places = () => [
+    { href: 'app/', t: 'Seznamka', lead: C.places.seznamka, go: 'Otevřít' },
+    { href: '#heaven', t: 'Heaven', lead: C.places.heaven, go: 'Program' },
+    { href: '#pitch', t: 'The Pitch', lead: C.places.pitch, go: 'Program' },
+    { href: '#friends', t: 'Friends', lead: C.places.friends, go: 'Skupiny' },
+    { href: '#shop', t: 'E-shop', lead: C.places.shop, go: 'Nakoupit' },
   ];
 
   const PLAN_ROWS = [
@@ -211,12 +218,12 @@
       <thead><tr><th scope="col"><span class="sr">Funkce</span></th>${D.plans.map((p) => `
         <th scope="col" class="${p.id === 'plus' ? 'is-plus' : ''} ${live.session && curPlan() === p.id ? 'is-current' : ''}">
           <span class="t-name">${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</span>
-          <span class="t-price">${p.price ? `${p.price} Kč <small>měsíčně</small>` : 'Zdarma'}</span>
+          <span class="t-price">${planPrice(p.id) ? `${planPrice(p.id)} Kč <small>měsíčně</small>` : 'Zdarma'}</span>
         </th>`).join('')}</tr></thead>
       <tbody>${PLAN_ROWS.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v, i) => `<td class="${i === 2 ? 'is-plus' : ''}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr><td></td>${D.plans.map((p) => `<td class="${p.id === 'plus' ? 'is-plus' : ''}">${live.session && curPlan() === p.id
         ? '<span class="t-current">Tvůj tarif</span>'
-        : `<button class="btn btn-sm ${p.id === 'plus' ? 'btn-plus' : 'btn-ghost'}" data-act="choose-plan" data-plan="${p.id}">${p.price ? 'Vybrat' : 'Přejít na Free'}</button>`}</td>`).join('')}</tr></tfoot>
+        : `<button class="btn btn-sm ${p.id === 'plus' ? 'btn-plus' : 'btn-ghost'}" data-act="choose-plan" data-plan="${p.id}">${planPrice(p.id) ? 'Vybrat' : 'Přejít na Free'}</button>`}</td>`).join('')}</tr></tfoot>
     </table></div>`;
   }
 
@@ -243,8 +250,8 @@
       <section class="container h-hero">
         <div class="h-brand">
           <h1 class="h-mark">NEXO</h1>
-          <p class="h-claim">Lidé, místa a noci v Praze.</p>
-          <p class="h-lead">Seznamka, klub Heaven, akce v The Pitch, komunita a e-shop. Jeden účet a jedno členství pro všechno.</p>
+          <p class="h-claim">${esc(C.home.claim)}</p>
+          <p class="h-lead">${esc(C.home.lead)}</p>
           <div class="hero-cta">
             <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
             <a class="btn btn-ghost" href="#clenstvi">Členství NEXO+</a>
@@ -258,21 +265,21 @@
       </section>
 
       <section class="container h-places" aria-label="Místa a služby NEXO">
-        ${places.map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${p.lead}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
+        ${places().map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
       </section>
 
       <section class="container h-dating">
         <div class="h-mosaic" aria-hidden="true">${['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => `<div class="avatar">${window.NexoPortrait ? window.NexoPortrait('web-' + k) : ''}</div>`).join('')}</div>
         <div class="h-dating-txt">
-          <h2>Kdo je teď poblíž</h2>
-          <p>Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.</p>
+          <h2>${esc(C.home.dating_title)}</h2>
+          <p>${esc(C.home.dating_text)}</p>
           <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
         </div>
       </section>
 
       <section class="container h-plans" id="tarify">
         <h2>Členství</h2>
-        <p class="h-sub">Základ je zdarma. NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.</p>
+        <p class="h-sub">${esc(C.home.plans_text)}</p>
         ${plansTable()}
       </section>`;
     },
@@ -349,14 +356,10 @@
     clenstvi() {
       return `
       <section class="container page">
-        <header class="v-head"><h1 class="v-name">Členství</h1><p class="v-lead">Základ je zdarma. Ad-Free vypne reklamy v seznamce, NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.</p></header>
+        <header class="v-head"><h1 class="v-name">Členství</h1><p class="v-lead">${esc(C.plans.membership_lead)}</p></header>
         ${plansTable()}
         <div class="faq">
-          ${[
-            ['Jak členství funguje offline?', 'V účtu máš digitální členský průkaz s QR kódem. Na baru nebo u vstupu v Heaven a The Pitch ho jen ukážeš a sleva se uplatní automaticky.'],
-            ['Můžu tarif kdykoli změnit?', 'Ano. Změna platí okamžitě, předplatné se účtuje měsíčně a zrušit ho můžeš jedním klikem.'],
-            ['Jsou moje data v bezpečí?', 'Profily ověřujeme, polohu ukazujeme jen přibližně a objednávky z e-shopu posíláme v neutrálním balení bez loga.'],
-          ].map(([q, a]) => `<details><summary>${q}</summary><p class="muted">${a}</p></details>`).join('')}
+          ${(C.faq.items || []).map(({ q, a }) => `<details><summary>${esc(q)}</summary><p class="muted">${esc(a)}</p></details>`).join('')}
         </div>
       </section>`;
     },
@@ -410,7 +413,7 @@
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
               <a href="#clenstvi" class="btn btn-ghost btn-sm">Tarify</a>
-              ${a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
+              ${(a.roles || []).length || a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
               <button class="btn btn-ghost btn-sm" data-act="logout">${I('logout')} Odhlásit</button>
             </div>
           </div>
@@ -544,15 +547,14 @@
   function venuePage(v) {
     const isHeaven = v === 'heaven';
     const evs = (live.events || []).filter((e) => e.venue === v || (!isHeaven && e.venue === 'nexo'));
-    const facts = isHeaven
-      ? [['Otevřeno', 'Pá a So 22:00–06:00'], ['Kde', 'Praha 1'], ['S NEXO+', 'Vstup −20 %, bez fronty, noci jen pro členy']]
-      : [['Otevřeno', 'St–So od 18:00'], ['Kde', 'Praha 2, Vinohrady'], ['S NEXO+', 'Akce −20 %, přednostní registrace']];
+    const V = isHeaven ? C.heaven : C.pitch;
+    const facts = [['Otevřeno', V.hours], ['Kde', V.where], ['S NEXO+', V.plus]];
     return `
       <section class="container page">
         <header class="v-head">
           <h1 class="v-name ${isHeaven ? 'v-heaven' : 'v-pitch'}">${isHeaven ? 'Heaven' : 'The Pitch'}</h1>
-          <p class="v-lead">${isHeaven ? 'Gay klub v centru Prahy. Pátky a soboty do rána, dva sály, rezidentní DJs a světla, kvůli kterým se vyplatí zůstat do zavíračky.' : 'Bar a scéna pro seznamování. Speed dating, drag show a komunitní večery, kde se lidi opravdu potkají.'}</p>
-          <dl class="v-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+          <p class="v-lead">${esc(V.lead)}</p>
+          <dl class="v-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
         </header>
         <h2 class="sec-title">Program</h2>
         ${live.events === null ? `<p class="muted program-state">Načítám program…</p>` : live.eventsErr ? `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`
@@ -756,7 +758,7 @@
         if (!live.session) { authModal('login'); break; }
         const p = D.plans.find((x) => x.id === el.dataset.plan);
         modal(`<div class="center"><h2>${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</h2>
-          <p class="muted">Placené tarify zatím aktivujeme ručně, online platby spustíme brzy. Řekni si o aktivaci u baru v Heaven nebo na akci v The Pitch. Stačí nahlásit číslo člena <b>${live.account?.member_no ? String(live.account.member_no).padStart(6, '0') : ''}</b>.</p>
+          <p class="muted">${esc(C.plans.activation_note)} Stačí nahlásit číslo člena <b>${live.account?.member_no ? String(live.account.member_no).padStart(6, '0') : ''}</b>.</p>
           <button class="btn btn-ghost" data-act="close-modal">Rozumím</button></div>`);
         break;
       }
@@ -897,7 +899,7 @@
     if (!sb) { live.events = []; live.eventsErr = true; render(); return; }
     const { data } = await sb.auth.getSession();
     live.session = data.session;
-    await Promise.all([loadAccount(), loadEvents()]);
+    await Promise.all([loadAccount(), loadEvents(), loadContent()]);
     render();
     sb.auth.onAuthStateChange(async (event, session) => {
       const changed = (session?.user?.id || null) !== (live.session?.user?.id || null);

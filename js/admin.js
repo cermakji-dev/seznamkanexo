@@ -1,42 +1,75 @@
-/* NEXO — administrace: odbavení u vstupu, akce a vstupenky, členové, nahlášení. */
+/* NEXO — administrace. Sekce se zobrazují podle rolí (správce, moderátor, tester);
+   oprávnění navíc hlídá databáze, takže skrytí v UI není jediná ochrana. */
 (() => {
   'use strict';
   const I = window.ICONS;
   const CFG = window.NEXO_CONFIG;
+  const DEF = window.NEXO_CONTENT_DEFAULTS;
   const $ = (s, r = document) => r.querySelector(s);
   const app = $('#app');
   const sb = window.supabase && CFG ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   }) : null;
 
-  const st = { session: null, account: null, tab: (location.hash || '#odbaveni').slice(1), events: null, past: false, members: null, reports: null, q: '' };
+  const st = {
+    session: null, account: null, tab: (location.hash || '').slice(1),
+    stats: null, events: null, past: false, members: null, q: '',
+    profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
+    content: null, testers: null, audit: null, aq: '',
+  };
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', nexo: 'NEXO' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'NEXO+' };
+  const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester' };
   const TSTATUS = { reserved: 'Platba u vstupu', paid: 'Zaplaceno', checked_in: 'Odbaveno', cancelled: 'Zrušeno' };
   const REASONS = { fake: 'Falešný profil', spam: 'Spam', harassment: 'Obtěžování', underage: 'Možná nezletilý', inappropriate: 'Nevhodný obsah', other: 'Jiné' };
-  const TABS = [['odbaveni', 'Odbavení', 'qr'], ['akce', 'Akce', 'calendar'], ['clenove', 'Členové', 'users'], ['nahlaseni', 'Nahlášení', 'shield']];
+  const POSITIONS = { top: 'Aktivní', vers_top: 'Spíš aktivní', versatile: 'Univerzál', vers_bottom: 'Spíš pasivní', bottom: 'Pasivní', side: 'Side' };
+  const LOOKING = { date: 'Rande', friends: 'Přátelé', tonight: 'Dnes večer', chat: 'Chat', relationship: 'Vztah', networking: 'Networking' };
+  const TABS = [
+    ['prehled', 'Přehled', 'home', ['admin', 'moderator', 'tester']],
+    ['odbaveni', 'Odbavení', 'qr', ['admin', 'tester']],
+    ['akce', 'Akce', 'calendar', ['admin']],
+    ['clenove', 'Členové', 'users', ['admin']],
+    ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
+    ['nahlaseni', 'Nahlášení', 'shield', ['admin', 'moderator']],
+    ['obsah', 'Obsah webu', 'sparkle', ['admin']],
+    ['testovani', 'Testování', 'flame', ['admin', 'tester']],
+    ['zaznam', 'Záznam změn', 'clock', ['admin']],
+  ];
 
   /* ---------- Pomocné ---------- */
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const kc = (n) => `${Math.round(n).toLocaleString('cs-CZ')} Kč`;
+  const num = (n) => Number(n || 0).toLocaleString('cs-CZ');
   const dt = (iso) => new Date(iso);
   const day = (iso) => ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][dt(iso).getDay()];
   const dmy = (iso) => `${dt(iso).getDate()}. ${dt(iso).getMonth() + 1}. ${dt(iso).getFullYear()}`;
   const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
   const when = (iso) => (iso ? `${day(iso)} ${dmy(iso)} ${hm(iso)}` : '');
+  const ago = (iso) => {
+    if (!iso) return 'nikdy';
+    const s = (Date.now() - dt(iso)) / 1000;
+    if (s < 300) return 'teď online';
+    if (s < 3600) return `před ${Math.round(s / 60)} min`;
+    if (s < 86400) return `před ${Math.round(s / 3600)} h`;
+    return `před ${Math.round(s / 86400)} dny`;
+  };
   const toLocalInput = (iso) => {
     if (!iso) return '';
     const d = dt(iso);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   };
   const fromLocalInput = (v) => (v ? new Date(v).toISOString() : null);
+  const roles = () => st.account?.roles || (st.account?.is_admin ? ['admin'] : []);
+  const can = (...r) => roles().some((x) => r.includes(x));
   const errText = (e) => {
     const m = e?.message || String(e);
     if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Nepodařilo se spojit se serverem.';
     if (/row-level security/i.test(m)) return 'Na tuhle změnu nemáš oprávnění.';
+    if (/already registered/i.test(m)) return 'Tento e-mail už je registrovaný.';
     return m;
   };
+  const photoUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
   function toast(msg) {
     const t = $('#toast');
     t.innerHTML = msg;
@@ -60,29 +93,38 @@
     if (error) { toast(esc(errText(error))); throw error; }
     return data;
   }
+  const confirmTwice = (el, label) => {
+    if (el.dataset.confirm) return true;
+    el.dataset.confirm = '1';
+    el.textContent = label;
+    return false;
+  };
 
   /* ---------- Vykreslení ---------- */
   function draw() {
     const tabs = $('#tabs');
-    if (!sb) { app.innerHTML = `<div class="a-empty"><h1>Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; tabs.innerHTML = ''; return; }
+    if (!sb) { app.innerHTML = `<div class="a-empty"><h1 class="a-h">Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; tabs.innerHTML = ''; return; }
     if (!st.session) { tabs.innerHTML = ''; app.innerHTML = loginView(); return; }
     if (!st.account) { tabs.innerHTML = ''; app.innerHTML = `<div class="a-empty"><p class="muted">Načítám…</p></div>`; return; }
-    if (!st.account.is_admin) {
+    if (!roles().length) {
       tabs.innerHTML = '';
-      app.innerHTML = `<div class="a-empty"><h1>Sem nemáš přístup</h1>
-        <p class="muted">Účet ${esc(st.account.email)} není administrátor. Správce serveru ti přístup zapne příkazem:</p>
+      app.innerHTML = `<div class="a-empty"><h1 class="a-h">Sem nemáš přístup</h1>
+        <p class="muted">Účet ${esc(st.account.email)} nemá v administraci žádnou roli. Roli ti přidělí správce v sekci Členové, nebo správce serveru příkazem:</p>
         <pre class="a-cmd">sudo bash /var/www/nexo/deploy/make-admin.sh ${esc(st.account.email)}</pre>
         <button class="btn btn-ghost" data-a="logout">Odhlásit</button></div>`;
       return;
     }
-    tabs.innerHTML = TABS.map(([k, l, ic]) => `<a href="#${k}" class="${st.tab === k ? 'on' : ''}">${I(ic)}<span>${l}</span></a>`).join('')
-      + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}">${I('logout')}</button>`;
+    const allowed = TABS.filter((t) => can(...t[3]));
+    if (!allowed.find((t) => t[0] === st.tab)) st.tab = allowed[0][0];
+    tabs.innerHTML = allowed.map(([k, l, ic]) => `<a href="#${k}" class="${st.tab === k ? 'on' : ''}">${I(ic)}<span>${l}</span></a>`).join('')
+      + `<span class="a-who" title="${esc(st.account.email)}">${roles().map((r) => ROLES[r]).join(', ')}</span>`
+      + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
     if (st.tab !== 'odbaveni') stopScan();
-    if (st.tab === 'odbaveni') app.innerHTML = checkinView();
-    else if (st.tab === 'akce') app.innerHTML = eventsView();
-    else if (st.tab === 'clenove') app.innerHTML = membersView();
-    else if (st.tab === 'nahlaseni') app.innerHTML = reportsView();
-    else { st.tab = 'odbaveni'; draw(); }
+    const view = {
+      prehled: overviewView, odbaveni: checkinView, akce: eventsView, clenove: membersView, seznamka: profilesView,
+      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView,
+    }[st.tab];
+    app.innerHTML = view();
   }
 
   function loginView() {
@@ -94,6 +136,43 @@
       <p class="w-err" role="alert" hidden></p>
       <button class="btn btn-grad btn-block">Přihlásit se</button>
     </form>`;
+  }
+
+  /* ================= PŘEHLED ================= */
+  function overviewView() {
+    if (!st.stats) { load('stats', () => rpc('admin_stats')); return `<p class="muted">Načítám přehled…</p>`; }
+    const s = st.stats;
+    const p = s.plans || {};
+    const tile = (label, value, note = '') => `<div class="a-tile"><span class="a-tile-v">${value}</span><span class="a-tile-l">${label}</span>${note ? `<span class="a-tile-n">${note}</span>` : ''}</div>`;
+    const days = s.signups_14d || [];
+    const max = Math.max(1, ...days.map((d) => d.n));
+    return `<section>
+      <div class="a-bar"><h1 class="a-h">Přehled</h1><button class="btn btn-ghost btn-sm" data-a="reload-stats">${I('undo')} Obnovit</button></div>
+      <h2 class="a-sub">Lidé</h2>
+      <div class="a-tiles">
+        ${tile('účtů celkem', num(s.users_total), `+${num(s.users_new_7d)} za 7 dní`)}
+        ${tile('online teď', num(s.online_now))}
+        ${tile('aktivních za 24 h', num(s.active_24h), `${num(s.active_7d)} za 7 dní`)}
+        ${tile('ověřených profilů', num(s.profiles_verified), `${num(s.profiles_hidden)} skrytých`)}
+      </div>
+      <h2 class="a-sub">Seznamka</h2>
+      <div class="a-tiles">
+        ${tile('matchů za 7 dní', num(s.matches_7d), `${num(s.matches_total)} celkem`)}
+        ${tile('zpráv za 24 h', num(s.messages_24h), `${num(s.messages_7d)} za 7 dní`)}
+        ${tile('tapů za 7 dní', num(s.taps_7d))}
+        ${tile('otevřených nahlášení', num(s.reports_open))}
+      </div>
+      <h2 class="a-sub">Akce a členství</h2>
+      <div class="a-tiles">
+        ${tile('vypsaných akcí', num(s.events_upcoming))}
+        ${tile('rezervovaných vstupů', num(s.tickets_upcoming), `${num(s.tickets_unpaid)} platí u vstupu`)}
+        ${tile('odbaveno za 30 dní', num(s.checked_in_30d), kc(s.revenue_30d || 0))}
+        ${tile('členů NEXO+', num(p.plus || 0), `${num(p.adfree || 0)} Ad-Free, ${num(p.free || 0)} Free`)}
+      </div>
+      <h2 class="a-sub">Nové registrace za 14 dní</h2>
+      <ol class="a-days">${days.map((d) => `<li title="${dmy(d.day)}: ${d.n}"><span class="a-day-bar" style="--h:${Math.round((d.n / max) * 100)}%"></span><span class="a-day-n">${d.n}</span><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>
+      <p class="muted small">Ukázkové profily se do počtů nezapočítávají. Lidí s rolí v administraci: ${num(s.staff)}.</p>
+    </section>`;
   }
 
   /* ================= ODBAVENÍ ================= */
@@ -111,7 +190,7 @@
           <video id="aVideo" playsinline muted hidden></video>
           <canvas id="aCanvas" hidden></canvas>
           <button class="btn btn-ghost btn-block" data-a="scan" id="aScanBtn">${I('qr')} ${scan.stream ? 'Vypnout kameru' : 'Skenovat QR kamerou'}</button>
-          <p class="muted small" id="aScanHint">Kamera funguje jen přes HTTPS (doména nebo tunel), ne přes http://192.168…</p>
+          <p class="muted small">Kamera funguje jen přes HTTPS (doména nebo tunel), ne přes http://192.168…</p>
         </div>
       </div>
       <div class="a-result" id="aResult"><p class="muted">Naskenuj QR kód nebo napiš kód z vstupenky.</p></div>
@@ -138,9 +217,9 @@
       case 'cancelled': box.innerHTML = head('bad', 'Vstupenka je zrušená') + info + `<div class="a-res-actions">${next}</div></div>`; break;
       case 'already': box.innerHTML = head('warn', 'Už odbaveno', `v ${hm(r.checked_in_at)} (${dmy(r.checked_in_at)})`) + info + `<div class="a-res-actions">${next}</div></div>`; break;
       case 'unpaid': box.innerHTML = head('warn', `Zaplatit u vstupu: ${kc(r.total_czk)}`, 'Vyber platbu a pak odbav.') + info
-        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}" data-paid="1">Zaplaceno ${kc(r.total_czk)}, odbavit</button>${next}</div></div>`; break;
+        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}">Zaplaceno ${kc(r.total_czk)}, odbavit</button>${next}</div></div>`; break;
       case 'ready': box.innerHTML = head('ok', 'Platná vstupenka') + info
-        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}" data-paid="1">Odbavit ${r.qty}× vstup</button>${next}</div></div>`; break;
+        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}">Odbavit ${r.qty}× vstup</button>${next}</div></div>`; break;
       case 'checked_in': box.innerHTML = head('ok done', `${I('check')} Odbaveno`, `${esc(r.name)}, ${r.qty}× vstup`) + info + `<div class="a-res-actions">${next}</div></div>`;
         if (navigator.vibrate) navigator.vibrate(80);
         break;
@@ -189,7 +268,7 @@
 
   /* ================= AKCE ================= */
   function eventsView() {
-    if (st.events === null) { loadEvents(); return `<p class="muted">Načítám akce…</p>`; }
+    if (st.events === null) { load('events', () => rpc('admin_events', { p_past: st.past })); return `<p class="muted">Načítám akce…</p>`; }
     return `<section>
       <div class="a-bar"><h1 class="a-h">Akce</h1>
         <label class="check"><input type="checkbox" data-a="past" ${st.past ? 'checked' : ''}/> Zobrazit i proběhlé</label>
@@ -212,10 +291,6 @@
         }).join('')}</tbody></table></div>`
         : `<div class="a-empty"><p class="muted">Žádné akce. Přidej první tlačítkem „Nová akce“.</p></div>`}
     </section>`;
-  }
-  async function loadEvents() {
-    try { st.events = await rpc('admin_events', { p_past: st.past }); } catch { st.events = []; }
-    if (st.tab === 'akce') draw();
   }
   function eventForm(e = {}) {
     const isNew = !e.id;
@@ -263,58 +338,208 @@
       : `<p class="muted">Zatím žádné rezervace.</p>`;
   }
 
-  /* ================= ČLENOVÉ ================= */
+  /* ================= ČLENOVÉ A ROLE ================= */
   function membersView() {
-    if (st.members === null) { loadMembers(); return `<p class="muted">Načítám členy…</p>`; }
+    if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return `<p class="muted">Načítám členy…</p>`; }
     return `<section>
       <div class="a-bar"><h1 class="a-h">Členové</h1>
-        <form id="aSearch" class="a-search"><input name="q" value="${esc(st.q)}" placeholder="Jméno, e-mail nebo číslo člena" /><button class="btn btn-ghost">Hledat</button></form></div>
-      <p class="muted small">Tarif a platnost nastav ručně, dokud nejsou spuštěné online platby. Zobrazeno nejvýš 200 nejnovějších.</p>
+        <form id="aSearch" class="a-search"><input name="q" value="${esc(st.q)}" placeholder="Jméno, e-mail nebo číslo člena" aria-label="Hledat člena" /><button class="btn btn-ghost">Hledat</button></form></div>
+      <p class="muted small">Role: <b>Správce</b> vše, <b>Moderátor</b> seznamka a nahlášení, <b>Tester</b> odbavení a testovací nástroje. Tarif nastav ručně, dokud nejsou online platby. Lidé s rolí jsou nahoře.</p>
       <div class="a-table-wrap"><table class="a-table">
-        <thead><tr><th>Č.</th><th>Jméno</th><th>E-mail</th><th>Tarif</th><th>Platí do</th><th>Admin</th><th>Vstupenky</th><th>Nahlášení</th><th></th></tr></thead>
+        <thead><tr><th>Č.</th><th>Jméno</th><th>E-mail</th><th>Tarif</th><th>Platí do</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
         <tbody>${st.members.map((m) => `<tr data-user="${m.user_id}">
           <td>${m.member_no}</td>
-          <td><b>${esc(m.display_name || '–')}</b>${m.is_demo ? ' <span class="a-pill">ukázkový</span>' : ''}</td>
+          <td><b>${esc(m.display_name || '–')}</b>${m.is_demo ? ' <span class="a-pill">ukázkový</span>' : ''}${m.is_test ? ' <span class="a-pill">testovací</span>' : ''}${m.reports ? ` <span class="a-pill bad" title="Otevřená nahlášení">${m.reports}× nahlášen</span>` : ''}</td>
           <td class="small">${esc(m.email)}</td>
           <td><select name="plan" aria-label="Tarif">${Object.entries(PLANS).map(([k, l]) => `<option value="${k}" ${m.plan === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
           <td><input name="plan_until" type="date" value="${m.plan_until ? toLocalInput(m.plan_until).slice(0, 10) : ''}" aria-label="Platnost tarifu" /></td>
-          <td><input name="is_admin" type="checkbox" ${m.is_admin ? 'checked' : ''} aria-label="Administrátor" /></td>
-          <td>${m.tickets}</td>
-          <td>${m.reports ? `<span class="a-pill bad">${m.reports}</span>` : '0'}</td>
+          <td class="a-roles">${Object.entries(ROLES).map(([k, l]) => `<label><input type="checkbox" name="role" value="${k}" ${(m.roles || []).includes(k) ? 'checked' : ''}/> ${l}</label>`).join('')}</td>
+          <td class="small a-nowrap">${ago(m.last_active)}<div class="muted">${m.tickets} vstupenek</div></td>
           <td class="a-actions"><button class="btn btn-sm btn-grad" data-a="save-member">Uložit</button>
             ${m.user_id === st.account.user_id ? '' : `<button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${m.user_id}">Smazat</button>`}</td>
         </tr>`).join('')}</tbody></table></div>
     </section>`;
   }
-  async function loadMembers() {
-    try { st.members = await rpc('admin_members', { p_search: st.q }); } catch { st.members = []; }
-    if (st.tab === 'clenove') draw();
+
+  /* ================= SEZNAMKA (moderace profilů) ================= */
+  const FILTERS = { all: 'Všechny', reported: 'Nahlášené', unverified: 'Neověřené', verified: 'Ověřené', hidden: 'Skryté', photos: 'S fotkami', demo: 'Ukázkové' };
+  function profilesView() {
+    if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return `<p class="muted">Načítám profily…</p>`; }
+    const av = (p) => p.photos?.[0] ? `<img src="${esc(photoUrl(p.photos[0]))}" alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
+    return `<section>
+      <div class="a-bar"><h1 class="a-h">Seznamka</h1>
+        <form id="aPSearch" class="a-search"><input name="q" value="${esc(st.pq)}" placeholder="Jméno nebo e-mail" aria-label="Hledat profil" /><button class="btn btn-ghost">Hledat</button></form></div>
+      <div class="a-chips">${Object.entries(FILTERS).map(([k, l]) => `<button class="chip ${st.pfilter === k ? 'on' : ''}" data-a="pfilter" data-k="${k}">${l}</button>`).join('')}</div>
+      ${st.profiles.length ? `<div class="a-profiles">${st.profiles.map((p) => `
+        <article class="a-prof ${p.hidden ? 'is-off' : ''}">
+          <div class="a-prof-av">${av(p)}</div>
+          <div class="a-prof-body">
+            <h3>${esc(p.display_name)}, ${p.age} ${p.verified ? `<span class="d-ver" title="Ověřený">${I('check')}</span>` : ''}</h3>
+            <p class="small muted">${p.is_demo ? 'ukázkový profil' : esc(p.email)}${p.is_test ? ', testovací' : ''}</p>
+            <div class="a-flags">
+              ${p.open_reports ? `<span class="a-pill bad">${p.open_reports}× nahlášen</span>` : ''}
+              ${p.hidden ? '<span class="a-pill">skrytý</span>' : ''}
+              <span class="a-pill">${ago(p.last_active)}</span>
+              <span class="a-pill">od ${dmy(p.created_at)}</span>
+            </div>
+            ${p.bio ? `<p class="small">${esc(p.bio)}</p>` : ''}
+            ${(p.looking_for || []).length || (p.tags || []).length ? `<p class="small muted">${[...(p.looking_for || []).map((k) => LOOKING[k] || k), ...(p.tags || [])].map(esc).join(', ')}</p>` : ''}
+            ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
+            <div class="a-prof-actions">
+              <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : 'Ověřit'}</button>
+              <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? 'Znovu zobrazit' : 'Skrýt ze seznamky'}</button>
+              <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${p.id}">Smazat účet</button>
+            </div>
+          </div>
+        </article>`).join('')}</div>`
+        : `<div class="a-empty"><p class="muted">Žádný profil neodpovídá.</p></div>`}
+    </section>`;
   }
 
   /* ================= NAHLÁŠENÍ ================= */
   function reportsView() {
-    if (st.reports === null) { loadReports(); return `<p class="muted">Načítám nahlášení…</p>`; }
+    if (st.reports === null) { load('reports', () => rpc('admin_reports', { p_open_only: !st.reportsAll })); return `<p class="muted">Načítám nahlášení…</p>`; }
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Nahlášení</h1></div>
+      <div class="a-bar"><h1 class="a-h">Nahlášení</h1>
+        <label class="check"><input type="checkbox" data-a="reports-all" ${st.reportsAll ? 'checked' : ''}/> Zobrazit i vyřešená</label></div>
       ${st.reports.length ? `<div class="a-table-wrap"><table class="a-table">
         <thead><tr><th>Kdy</th><th>Nahlášený</th><th>Důvod</th><th>Podrobnosti</th><th>Nahlásil</th><th></th></tr></thead>
-        <tbody>${st.reports.map((r) => `<tr>
+        <tbody>${st.reports.map((r) => `<tr class="${r.resolved_at ? 'is-off' : ''}">
           <td class="a-nowrap">${when(r.created_at)}</td>
-          <td><b>${esc(r.reported_name || 'Smazaný účet')}</b><div class="muted small">${esc(r.reported_email || '')}</div>${r.reported_hidden ? '<span class="a-pill">skrytý</span>' : ''}</td>
+          <td><b>${esc(r.reported_name || 'Smazaný účet')}</b><div class="muted small">${esc(r.reported_email || '')}</div>
+            ${r.reported_reports > 1 ? `<span class="a-pill bad">celkem ${r.reported_reports}×</span>` : ''}${r.reported_hidden ? ' <span class="a-pill">skrytý</span>' : ''}</td>
           <td>${r.reason === 'underage' ? '<span class="a-pill bad">Možná nezletilý</span>' : esc(REASONS[r.reason] || r.reason)}</td>
           <td class="small">${esc(r.details) || '<span class="muted">–</span>'}</td>
           <td class="small">${esc(r.reporter_name)}</td>
-          <td class="a-actions">${r.reported_email ? `
-            <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${r.reported}" data-hidden="${r.reported_hidden ? 0 : 1}">${r.reported_hidden ? 'Znovu zobrazit' : 'Skrýt profil'}</button>
-            <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${r.reported}">Smazat účet</button>` : ''}</td>
+          <td class="a-actions">${r.resolved_at ? `<span class="small muted">Vyřešeno ${dmy(r.resolved_at)}${r.resolution ? `: ${esc(r.resolution)}` : ''}</span>` : `
+            <form class="a-resolve" data-id="${r.id}"><input name="note" placeholder="Jak vyřešeno" maxlength="500" aria-label="Poznámka k vyřešení" /><button class="btn btn-sm btn-grad">Vyřešit</button></form>
+            ${r.reported_email ? `<button class="btn btn-sm btn-ghost" data-a="hide" data-id="${r.reported}" data-hidden="${r.reported_hidden ? 0 : 1}">${r.reported_hidden ? 'Znovu zobrazit' : 'Skrýt profil'}</button>
+            <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${r.reported}">Smazat účet</button>` : ''}`}</td>
         </tr>`).join('')}</tbody></table></div>`
-        : `<div class="a-empty"><p class="muted">Žádná nahlášení. Klid.</p></div>`}
+        : `<div class="a-empty"><p class="muted">${st.reportsAll ? 'Žádná nahlášení.' : 'Žádná otevřená nahlášení.'}</p></div>`}
     </section>`;
   }
-  async function loadReports() {
-    try { st.reports = await rpc('admin_reports'); } catch { st.reports = []; }
-    if (st.tab === 'nahlaseni') draw();
+
+  /* ================= OBSAH WEBU ================= */
+  const CONTENT_FORMS = [
+    ['home', 'Úvodní stránka', [['claim', 'Hlavní věta', 'line'], ['lead', 'Podtitul', 'text'], ['dating_title', 'Nadpis sekce seznamky', 'line'], ['dating_text', 'Text sekce seznamky', 'text'], ['plans_text', 'Text u tarifů', 'text']]],
+    ['places', 'Rejstřík míst na úvodu', [['seznamka', 'Seznamka', 'line'], ['heaven', 'Heaven', 'line'], ['pitch', 'The Pitch', 'line'], ['friends', 'Friends', 'line'], ['shop', 'E-shop', 'line']]],
+    ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['where', 'Kde', 'line'], ['plus', 'Výhody NEXO+', 'line']]],
+    ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['where', 'Kde', 'line'], ['plus', 'Výhody NEXO+', 'line']]],
+    ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena NEXO+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
+  ];
+  function contentView() {
+    if (st.content === null) {
+      load('content', async () => { const { data, error } = await sb.from('site_content').select('key,value,updated_at'); if (error) throw error; return data; });
+      return `<p class="muted">Načítám obsah…</p>`;
+    }
+    const cur = window.nexoMergeContent(st.content);
+    const meta = (k) => { const r = st.content.find((x) => x.key === k); return r ? `upraveno ${when(r.updated_at)}` : 'výchozí text'; };
+    const field = (sec, [k, label, type]) => {
+      const v = cur[sec][k];
+      const ph = esc(DEF[sec][k]);
+      if (type === 'text') return `<label class="field"><span>${label}</span><textarea name="${k}" rows="3" placeholder="${ph}">${esc(v)}</textarea></label>`;
+      if (type === 'number') return `<label class="field"><span>${label}</span><input name="${k}" type="number" min="0" max="100000" value="${esc(v)}" /></label>`;
+      return `<label class="field"><span>${label}</span><input name="${k}" maxlength="300" value="${esc(v)}" placeholder="${ph}" /></label>`;
+    };
+    return `<section>
+      <div class="a-bar"><h1 class="a-h">Obsah webu</h1><a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">Otevřít web</a></div>
+      <p class="muted small">Změny se na webu projeví po obnovení stránky. Prázdné pole vrátí výchozí text. Slevy NEXO+ na akce (−20 %, akce NEXO −10 %) jsou zatím pevné.</p>
+      ${CONTENT_FORMS.map(([sec, title, fields]) => `
+        <form class="a-content d-form" data-key="${sec}">
+          <div class="a-content-head"><h2>${title}</h2><span class="muted small">${meta(sec)}</span></div>
+          <div class="a-two">${fields.map((f) => field(sec, f)).join('')}</div>
+          <div class="a-form-actions"><button class="btn btn-grad btn-sm">Uložit</button></div>
+        </form>`).join('')}
+      <form class="a-content d-form" data-key="faq">
+        <div class="a-content-head"><h2>Časté otázky</h2><span class="muted small">${meta('faq')}</span></div>
+        <div class="a-faq">${[...cur.faq.items, { q: '', a: '' }].map((it, i) => `
+          <div class="a-faq-row"><label class="field"><span>Otázka ${i + 1}</span><input name="q" maxlength="200" value="${esc(it.q)}" /></label>
+          <label class="field"><span>Odpověď</span><textarea name="a" rows="2" maxlength="1000">${esc(it.a)}</textarea></label></div>`).join('')}</div>
+        <p class="muted small">Novou otázku přidáš do prázdného řádku. Otázku smažeš tak, že vymažeš její text.</p>
+        <div class="a-form-actions"><button class="btn btn-grad btn-sm">Uložit</button></div>
+      </form>
+    </section>`;
   }
+
+  /* ================= TESTOVÁNÍ ================= */
+  function testingView() {
+    if (st.testers === null) { load('testers', () => rpc('tester_list')); return `<p class="muted">Načítám…</p>`; }
+    const plan = st.account.plan;
+    return `<section>
+      <div class="a-bar"><h1 class="a-h">Testování</h1></div>
+      <div class="a-test-grid">
+        <div class="a-card">
+          <h2>Můj tarif</h2>
+          <p class="muted small">Přepni si tarif a vyzkoušej web i seznamku očima člena. Ostatních se to netýká.</p>
+          <div class="a-seg">${Object.entries(PLANS).map(([k, l]) => `<button class="${plan === k ? 'on' : ''}" data-a="my-plan" data-k="${k}">${l}</button>`).join('')}</div>
+        </div>
+        <div class="a-card">
+          <h2>Vyčistit moje data</h2>
+          <p class="muted small">Smaže tvoje swipy, matche, tapy, zprávy a vstupenky, ať můžeš testovat znovu od začátku. Profil a fotky zůstanou.</p>
+          <button class="btn btn-ghost a-danger" data-a="reset-me">Vyčistit moje data</button>
+        </div>
+        <form class="a-card d-form" id="aTestAcc">
+          <h2>Testovací účet</h2>
+          <p class="muted small">Účet, do kterého se dá přihlásit (např. pro test chatu mezi dvěma lidmi). Dostane profil a polohu v Praze.</p>
+          <div class="a-two">
+            <label class="field"><span>E-mail</span><input name="email" type="email" required placeholder="qa1@nexo.test" /></label>
+            <label class="field"><span>Heslo</span><input name="password" required minlength="8" placeholder="aspoň 8 znaků" /></label>
+            <label class="field"><span>Jméno</span><input name="name" maxlength="30" placeholder="QA jedna" /></label>
+            <label class="field"><span>Věk</span><input name="age" type="number" min="18" max="99" value="28" /></label>
+          </div>
+          <button class="btn btn-grad btn-sm">Vytvořit testovací účet</button>
+        </form>
+        <form class="a-card d-form" id="aDemo">
+          <h2>Ukázkový profil</h2>
+          <p class="muted small">Profil v seznamce, do kterého se přihlásit nejde. Lajkuje zpět a v chatu automaticky odpovídá.</p>
+          <div class="a-two">
+            <label class="field"><span>Jméno</span><input name="name" required maxlength="30" /></label>
+            <label class="field"><span>Věk</span><input name="age" type="number" min="18" max="99" value="30" required /></label>
+            <label class="field"><span>Pozice</span><select name="position"><option value="">Neuvedeno</option>${Object.entries(POSITIONS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+            <label class="field"><span>Hledá</span><select name="looking" multiple size="3">${Object.entries(LOOKING).map(([k, l]) => `<option value="${k}" ${k === 'date' ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          </div>
+          <label class="field"><span>O mně</span><input name="bio" maxlength="300" /></label>
+          <button class="btn btn-grad btn-sm">Vytvořit ukázkový profil</button>
+        </form>
+      </div>
+      <h2 class="a-sub">Ukázkové a testovací účty (${st.testers.length})</h2>
+      ${st.testers.length ? `<div class="a-table-wrap"><table class="a-table">
+        <thead><tr><th>Typ</th><th>Jméno</th><th>E-mail</th><th>Věk</th><th>Vytvořen</th><th></th></tr></thead>
+        <tbody>${st.testers.map((t) => `<tr>
+          <td>${t.kind === 'demo' ? '<span class="a-pill">ukázkový</span>' : '<span class="a-pill plus">testovací</span>'}</td>
+          <td><b>${esc(t.display_name || '–')}</b></td><td class="small">${esc(t.email || '–')}</td><td>${t.age ?? '–'}</td>
+          <td class="small a-nowrap">${dmy(t.created_at)}</td>
+          <td class="a-actions"><button class="btn btn-sm btn-ghost a-danger" data-a="tester-delete" data-id="${t.user_id}">Smazat</button></td>
+        </tr>`).join('')}</tbody></table></div>` : '<p class="muted">Zatím žádné.</p>'}
+    </section>`;
+  }
+
+  /* ================= ZÁZNAM ZMĚN ================= */
+  function auditView() {
+    if (st.audit === null) { load('audit', () => rpc('admin_audit', { p_search: st.aq, p_limit: 300 })); return `<p class="muted">Načítám záznam…</p>`; }
+    return `<section>
+      <div class="a-bar"><h1 class="a-h">Záznam změn</h1>
+        <form id="aASearch" class="a-search"><input name="q" value="${esc(st.aq)}" placeholder="Hledat (osoba, akce, text)" aria-label="Hledat v záznamu" /><button class="btn btn-ghost">Hledat</button></form></div>
+      <p class="muted small">Kdo, kdy a co v administraci změnil. Posledních 300 záznamů.</p>
+      ${st.audit.length ? `<ol class="a-audit">${st.audit.map((a) => `<li>
+        <span class="a-audit-t a-nowrap">${when(a.at)}</span>
+        <span class="a-audit-w small">${esc(a.actor_email || 'systém')}</span>
+        <div class="a-audit-s">${esc(a.summary)}
+          ${a.details && Object.keys(a.details).length ? `<details><summary class="small muted">Podrobnosti</summary><pre>${esc(JSON.stringify(a.details, null, 2))}</pre></details>` : ''}</div>
+      </li>`).join('')}</ol>` : '<p class="muted">Zatím nic.</p>'}
+    </section>`;
+  }
+
+  /* ---------- Načítání ---------- */
+  const loading = {};
+  async function load(key, fn) {
+    if (loading[key]) return;
+    loading[key] = true;
+    try { st[key] = await fn(); } catch { st[key] = key === 'stats' ? {} : []; } finally { loading[key] = false; }
+    draw();
+  }
+  const reload = (...keys) => { keys.forEach((k) => (st[k] = null)); draw(); };
 
   /* ---------- Události ---------- */
   document.addEventListener('click', async (ev) => {
@@ -324,43 +549,78 @@
     switch (a) {
       case 'close': closeModal(); break;
       case 'logout': stopScan(); await sb.auth.signOut(); break;
+      case 'reload-stats': reload('stats'); break;
       case 'scan': if (scan.stream) stopScan(); else startScan(); break;
       case 'next': {
         $('#aResult').innerHTML = `<p class="muted">Naskenuj QR kód nebo napiš kód z vstupenky.</p>`;
         const i = $('#aCodeIn'); if (i) { i.value = ''; i.focus(); }
         break;
       }
-      case 'checkin': el.disabled = true; await verify(el.dataset.code, el.dataset.paid === '1', true); break;
-      case 'past': st.past = el.checked; st.events = null; draw(); break;
+      case 'checkin': el.disabled = true; await verify(el.dataset.code, true, true); break;
+      case 'past': st.past = el.checked; reload('events'); break;
       case 'new-event': eventForm(); break;
       case 'edit-event': eventForm((st.events || []).find((x) => x.id === id)); break;
       case 'tickets': ticketsModal(id); break;
       case 'delete-event': {
         const e = (st.events || []).find((x) => x.id === id);
         const sold = e ? e.reserved + e.paid + e.checked_in : 0;
-        if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.textContent = sold ? `Smazat i ${sold} vstupenek?` : 'Opravdu smazat?'; break; }
+        if (!confirmTwice(el, sold ? `Smazat i ${sold} vstupenek?` : 'Opravdu smazat?')) break;
         const { error } = await sb.from('events').delete().eq('id', id);
         if (error) { toast(esc(errText(error))); break; }
-        closeModal(); toast('Akce smazána'); st.events = null; draw();
+        closeModal(); toast('Akce smazána'); reload('events', 'stats');
         break;
       }
       case 'save-member': {
         const tr = el.closest('tr');
         const until = tr.querySelector('[name=plan_until]').value;
+        const rs = [...tr.querySelectorAll('[name=role]:checked')].map((x) => x.value);
         try {
           await rpc('admin_set_member', { p_user: tr.dataset.user, p_plan: tr.querySelector('[name=plan]').value,
-            p_plan_until: until ? new Date(until + 'T23:59:59').toISOString() : null, p_admin: tr.querySelector('[name=is_admin]').checked });
+            p_plan_until: until ? new Date(until + 'T23:59:59').toISOString() : null, p_roles: rs });
           toast(`${I('check')} Uloženo`);
-        } catch { /* toast už je */ }
+          if (tr.dataset.user === st.account.user_id) await loadAccount();
+          reload('members');
+        } catch { /* toast */ }
         break;
       }
       case 'delete-user': {
-        if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.textContent = 'Opravdu smazat účet?'; break; }
-        try { await rpc('admin_delete_user', { p_user: id }); toast('Účet smazán'); st.members = null; st.reports = null; draw(); } catch { /* toast */ }
+        if (!confirmTwice(el, 'Opravdu smazat účet?')) break;
+        try { await rpc('admin_delete_user', { p_user: id }); toast('Účet smazán'); reload('members', 'reports', 'profiles', 'stats'); } catch { /* toast */ }
         break;
       }
       case 'hide': {
-        try { await rpc('admin_hide_profile', { p_user: id, p_hidden: el.dataset.hidden === '1' }); st.reports = null; draw(); } catch { /* toast */ }
+        try { await rpc('admin_hide_profile', { p_user: id, p_hidden: el.dataset.hidden === '1' }); toast(el.dataset.hidden === '1' ? 'Profil skryt' : 'Profil zobrazen'); reload('reports', 'profiles'); } catch { /* toast */ }
+        break;
+      }
+      case 'verify': {
+        try { await rpc('admin_set_verified', { p_user: id, p_verified: el.dataset.v === '1' }); toast(el.dataset.v === '1' ? `${I('check')} Profil ověřen` : 'Ověření zrušeno'); reload('profiles'); } catch { /* toast */ }
+        break;
+      }
+      case 'remove-photo': {
+        if (!confirmTwice(el, '?')) { el.title = 'Klikni znovu pro odebrání'; break; }
+        const path = el.dataset.path;
+        await sb.storage.from('photos').remove([path]);
+        try { await rpc('admin_remove_photo', { p_user: id, p_path: path }); toast('Fotka odebrána'); reload('profiles'); } catch { /* toast */ }
+        break;
+      }
+      case 'pfilter': st.pfilter = el.dataset.k; reload('profiles'); break;
+      case 'reports-all': st.reportsAll = el.checked; reload('reports'); break;
+      case 'my-plan': {
+        try { await rpc('tester_set_my_plan', { p_plan: el.dataset.k }); await loadAccount(); toast(`Tvůj tarif: ${PLANS[el.dataset.k]}`); draw(); } catch { /* toast */ }
+        break;
+      }
+      case 'reset-me': {
+        if (!confirmTwice(el, 'Opravdu smazat moje swipy, zprávy a vstupenky?')) break;
+        try {
+          const r = await rpc('tester_reset_me');
+          toast(`Vyčištěno: ${r.swipes} swipů, ${r.matches} matchů, ${r.messages} zpráv, ${r.tickets} vstupenek`);
+          el.textContent = 'Vyčistit moje data'; delete el.dataset.confirm;
+        } catch { /* toast */ }
+        break;
+      }
+      case 'tester-delete': {
+        if (!confirmTwice(el, 'Opravdu?')) break;
+        try { await rpc('tester_delete', { p_user: id }); toast('Smazáno'); reload('testers', 'stats'); } catch { /* toast */ }
         break;
       }
     }
@@ -374,27 +634,62 @@
         toast(`${I('check')} ${TSTATUS[el.value]}`);
         el.closest('tr').classList.toggle('is-off', el.value === 'cancelled');
         st.events = null;
-        if (st.tab === 'akce') loadEvents();
       } catch { ticketsModal(el.dataset.event); }
     }
   });
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
-    if (!['aLogin', 'aCode', 'aEvent', 'aSearch'].includes(f.id)) return;
+    if (!sb) return;
+    const known = ['aLogin', 'aCode', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo'];
+    if (!known.includes(f.id) && !f.classList.contains('a-content') && !f.classList.contains('a-resolve')) return;
     ev.preventDefault();
     const fd = new FormData(f);
+    const btn = f.querySelector('button.btn-grad, button.btn');
     if (f.id === 'aLogin') {
       const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')).trim().toLowerCase(), password: String(fd.get('password')) });
       if (error) { const m = f.querySelector('.w-err'); m.textContent = errText(error); m.hidden = false; }
       return;
     }
-    if (f.id === 'aCode') {
-      const c = String(fd.get('code') || '').trim();
-      if (c) verify(c);
+    if (f.id === 'aCode') { const c = String(fd.get('code') || '').trim(); if (c) verify(c); return; }
+    if (f.id === 'aSearch') { st.q = String(fd.get('q') || '').trim(); reload('members'); return; }
+    if (f.id === 'aPSearch') { st.pq = String(fd.get('q') || '').trim(); reload('profiles'); return; }
+    if (f.id === 'aASearch') { st.aq = String(fd.get('q') || '').trim(); reload('audit'); return; }
+    if (f.classList.contains('a-resolve')) {
+      try { await rpc('admin_resolve_report', { p_id: Number(f.dataset.id), p_resolution: String(fd.get('note') || '').trim() }); toast(`${I('check')} Vyřešeno`); reload('reports', 'stats'); } catch { /* toast */ }
       return;
     }
-    if (f.id === 'aSearch') { st.q = String(fd.get('q') || '').trim(); st.members = null; draw(); return; }
+    if (f.classList.contains('a-content')) {
+      const key = f.dataset.key;
+      let value;
+      if (key === 'faq') {
+        const qs = fd.getAll('q'), as = fd.getAll('a');
+        value = { items: qs.map((q, i) => ({ q: String(q).trim(), a: String(as[i] || '').trim() })).filter((x) => x.q && x.a) };
+      } else {
+        value = {};
+        for (const [k, v] of fd.entries()) value[k] = f.querySelector(`[name=${k}]`).type === 'number' ? (v === '' ? null : Number(v)) : String(v).trim();
+      }
+      btn.disabled = true;
+      try { await rpc('admin_set_content', { p_key: key, p_value: value }); toast(`${I('check')} Uloženo, na webu po obnovení`); reload('content'); } catch { btn.disabled = false; }
+      return;
+    }
+    if (f.id === 'aTestAcc') {
+      btn.disabled = true;
+      try {
+        await rpc('tester_create_account', { p_email: String(fd.get('email')).trim(), p_password: String(fd.get('password')), p_name: String(fd.get('name') || '').trim(), p_age: Number(fd.get('age') || 28) });
+        toast(`${I('check')} Testovací účet vytvořen`); reload('testers', 'stats');
+      } catch { btn.disabled = false; }
+      return;
+    }
+    if (f.id === 'aDemo') {
+      btn.disabled = true;
+      try {
+        await rpc('tester_create_demo', { p_name: String(fd.get('name')).trim(), p_age: Number(fd.get('age')), p_bio: String(fd.get('bio') || ''),
+          p_position: fd.get('position') || null, p_tribes: [], p_looking: fd.getAll('looking'), p_tags: [] });
+        toast(`${I('check')} Ukázkový profil vytvořen`); reload('testers', 'stats');
+      } catch { btn.disabled = false; }
+      return;
+    }
     if (f.id === 'aEvent') {
       const err = f.querySelector('.w-err');
       const row = {
@@ -410,20 +705,19 @@
       const { error } = await q;
       if (error) { err.textContent = errText(error); err.hidden = false; return; }
       closeModal(); toast(`${I('check')} ${f.dataset.id ? 'Akce uložena' : 'Akce vytvořena'}`);
-      st.events = null; draw();
+      reload('events', 'stats');
     }
   });
 
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal.open')) closeModal(); });
-  window.addEventListener('hashchange', () => { st.tab = (location.hash || '#odbaveni').slice(1); closeModal(); draw(); });
+  window.addEventListener('hashchange', () => { st.tab = (location.hash || '').slice(1); closeModal(); draw(); });
 
   /* ---------- Start ---------- */
   async function loadAccount() {
-    st.account = null;
-    if (!st.session) return;
+    if (!st.session) { st.account = null; return; }
     const { data, error } = await sb.rpc('my_account');
-    if (error) { toast(esc(errText(error))); return; }
-    st.account = (data && data[0]) || { email: st.session.user.email, is_admin: false };
+    if (error) { toast(esc(errText(error))); st.account = { email: st.session.user.email, roles: [] }; return; }
+    st.account = (data && data[0]) || { email: st.session.user.email, roles: [] };
   }
   async function boot() {
     draw();
@@ -436,7 +730,9 @@
       const changed = (session?.user?.id || null) !== (st.session?.user?.id || null);
       st.session = session;
       if (!changed) return;
-      st.events = st.members = st.reports = null;
+      Object.assign(st, { stats: null, events: null, members: null, profiles: null, reports: null, content: null, testers: null, audit: null });
+      st.account = null;
+      draw();
       await loadAccount();
       draw();
     });

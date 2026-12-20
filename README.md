@@ -34,11 +34,24 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - **Akce** (`events`) a **vstupenky** (`tickets`): rezervace 1–4 vstupů, kapacita, akce jen pro NEXO+, přednostní registrace pro NEXO+, sleva NEXO+ (−20 %, akce NEXO −10 %).
   Placené vstupenky se platí u vstupu (stav „Platba u vstupu“), zdarma jsou hned potvrzené. Zrušit lze do začátku akce.
 - Vstupenka má kód `XXXX-XXXX` a QR `NEXO-T:XXXX-XXXX` (bez 0/O a 1/I).
-- **Administrace** `/admin/` (jen `members.is_admin`):
-  - *Odbavení*: kód ručně nebo skenování QR kamerou (jen přes HTTPS), u neplacené „Zaplaceno, odbavit“, hlídá zrušené a už odbavené.
-  - *Akce*: vytvoření, úprava, zveřejnění, smazání; seznam vstupenek se změnou stavu.
-  - *Členové*: tarif a jeho platnost, role admina, smazání účtu.
-  - *Nahlášení*: skrytí profilu ze seznamky, smazání účtu.
+- **Administrace** `/admin/` s rolemi (`members.roles`, jeden účet může mít víc rolí):
+
+  | Sekce | Správce | Moderátor | Tester |
+  |---|:-:|:-:|:-:|
+  | Přehled a statistiky | ✓ | ✓ | ✓ |
+  | Odbavení vstupenek | ✓ | | ✓ |
+  | Akce a vstupenky | ✓ | | |
+  | Členové (tarify, role) | ✓ | | |
+  | Seznamka: ověření, skrytí, mazání fotek a účtů | ✓ | ✓ | |
+  | Nahlášení: vyřízení s poznámkou | ✓ | ✓ | |
+  | Obsah webu (texty, ceny, FAQ) | ✓ | | |
+  | Testování: vlastní tarif, reset dat, testovací a ukázkové účty | ✓ | | ✓ |
+  | Záznam změn | ✓ | | |
+
+  - Práva hlídá databáze, ne stránka (`private.has_role`, `private.require_role`). Moderátor nesmaže účet, který má roli; správce si nemůže sám odebrat roli správce.
+  - Každá změna v administraci se zapisuje do `audit_log` (kdo, kdy, co, stav před a po).
+  - Texty webu se ukládají do `site_content`. Co v administraci nevyplníš, zůstane z `js/content.js`.
+  - Ověřené profily mají v seznamce odznak a dají se filtrovat.
 - Logika je v databázi (RLS + funkce `event_list`, `book_ticket`, `cancel_ticket`, `my_tickets`, `my_account`, `admin_*`) — viz `supabase/migrations/`.
 
 ### Databázové migrace na serveru

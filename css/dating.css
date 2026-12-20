@@ -436,3 +436,10 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: #d7
   .dating-app .d-tabs button { padding: 8px 4px 6px; }
   .dating-app .d-tabs button.on::after { top: -1px; bottom: auto; left: 30%; right: 30%; }
 }
+
+/* odznak ověřeného profilu */
+.d-ver { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--violet, #a98bff); color: #0a0710; flex: none; vertical-align: middle; }
+.d-ver .ic { width: 11px; height: 11px; stroke-width: 3.2; }
+.pcard-info h2 .d-ver, .d-profile-body h2 .d-ver { width: 22px; height: 22px; }
+.pcard-info h2 .d-ver .ic, .d-profile-body h2 .d-ver .ic { width: 14px; height: 14px; }
+.d-filters .chip .ic { width: 14px; height: 14px; }
