@@ -37,7 +37,7 @@ DELAY = 1.0
 # Zdroje. "links" = regulární výraz pro cestu stránky jedné akce; "lists" = stránky s programem.
 SOURCES = {
     'heaven': {'base': 'https://www.heavenclub.cz', 'lists': ['/cs/program/', '/cs/'],
-               'links': r'^/cs/(?:program|akce|event|udalost)[^?#]*/[^/?#]+/?$'},
+               'links': r'^/cs/(?:(?:program|akce|event|udalost)[^?#]*/[^/?#]+|\d{4}-\d{2}-\d{2}(?:-[^/?#]*)?)/?$'},
     'pitch': {'base': 'https://www.thepitch.cz', 'lists': ['/?lang=cs', '/'],
               'links': r'^/akce/\d+-[^/?#]+/?$'},
     'friends': {'base': 'https://www.friendsclub.cz', 'lists': ['/', '/program/', '/cs/program/'],
@@ -275,6 +275,19 @@ def jsonld_events(page, base_url):
 
 
 # ---------------------------------------------------------------- jedna stránka akce
+URL_DATE = re.compile(r'/(20\d\d)-(\d{2})-(\d{2})(?:[-/]|$)')
+
+
+def url_date(url):
+    m = URL_DATE.search(urllib.parse.urlsplit(url).path)
+    if not m:
+        return None
+    try:
+        return dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
 def detail_event(url, html_text, today):
     p = parse(html_text)
     ld = jsonld_events(p, url)
@@ -289,6 +302,11 @@ def detail_event(url, html_text, today):
             title = title.capitalize()
     text = p.plain
     when = find_when(text, today)
+    url_day = url_date(url)
+    if url_day and (not when or when[0][:10] != to_utc_iso(url_day)[:10]):
+        # Datum v adrese akce (Heaven: /cs/2026-12-20/) je spolehlivější než první datum v textu.
+        t = re.search(r'(?:od|začátek|start|open|doors?)\D{0,12}([01]?\d|2[0-3])[:.]([0-5]\d)', text, re.I)
+        when = (to_utc_iso(url_day, int(t.group(1)), int(t.group(2))) if t else to_utc_iso(url_day), None)
     if not title or not when:
         return None
     img = p.meta.get('og:image')
