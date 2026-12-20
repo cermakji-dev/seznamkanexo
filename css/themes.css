@@ -22,9 +22,10 @@
 @media(max-width:360px) { .d-appearance-grid { gap:6px; } .d-theme-choice { padding:6px; } .d-theme-label { font-size:12px; } .d-theme-preview { height:57px; } }
 
 /* Light: calm warm neutrals, plum text, restrained lavender. */
-html[data-nexo-theme=light] { background:#f7f5f2; color-scheme:light; }
-html[data-nexo-theme=color] { background:#fff1ed; color-scheme:light; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app {
+html[data-theme=light] { background:#f7f5f2; color-scheme:light; }
+html[data-theme=color] { background:#fff1ed; color-scheme:light; }
+html:is([data-theme=light],[data-theme=color]) .dating-app {
+  --hi:48 41 54; --lo:247 245 242;
   --bg:#f7f5f2; --bg2:#f0edf0; --text:#302936; --paper:#302936; --ink:#fff;
   --muted:#665d6d; --panel:#fff; --panel-solid:#fff; --line:#e4dee6; --line2:#cfc6d3;
   --violet:#6d518f; --purple:#6d518f; --pink:#a73c70; --love:#a73c70;
@@ -33,10 +34,19 @@ html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app {
   --ui-incoming:#e9e4ec; --ui-outgoing:#ded0ee; --ui-outgoing-text:#382b4b;
   --ui-danger:#a22d45; --ui-online:#18714e; --ui-verified:#3d6399; --ui-badge:#ded0ee;
   --ui-likes:#f1dce6; --ui-gold:#94631d; --ui-peach:#f4e3d8; --ui-mint:#e1ede6;
+  --fg:var(--text); --text-2:var(--muted); --paper-hover:var(--ui-primary-hover);
+  --field:var(--ui-input); --card:var(--panel-solid); --hover:var(--ui-hover);
+  --soft:var(--ui-incoming); --soft-2:var(--ui-selected); --line-strong:var(--line2);
+  --sel-soft:var(--ui-selected); --sel-line:var(--violet); --sel-fg-soft:var(--text);
+  --accent:var(--ui-outgoing); --on-accent:var(--ui-outgoing-text); --accent-hover:var(--ui-selected); --accent-ink:var(--violet);
+  --act:var(--ui-primary); --act-fg:var(--ui-primary-text); --act-hover:var(--ui-primary-hover);
+  --surface:var(--panel-solid); --surface-2:var(--bg2); --rule:var(--line);
+  --pink-ink:var(--love); --danger-ink:var(--ui-danger); --ok-ink:var(--ui-online); --gold-ink:var(--ui-gold);
   color-scheme:light; background:var(--bg); color:var(--text);
 }
 /* Color: raspberry and blush for attraction, apricot for warmth, lilac for play. */
-html[data-nexo-theme=color] .dating-app {
+html[data-theme=color] .dating-app {
+  --hi:65 39 55; --lo:255 241 237; --coral:#e981a4; --sun:#ffd4b9; --mint:#cbe9df; --sky:#754591;
   --bg:#fff1ed; --bg2:#fce5e7; --text:#412737; --paper:#412737; --ink:#fff;
   --muted:#765564; --panel:#fffafa; --panel-solid:#fffafa; --line:#f0d7da; --line2:#dcb9c4;
   --violet:#754591; --purple:#804396; --pink:#b13d68; --love:#ac315e;
@@ -46,71 +56,26 @@ html[data-nexo-theme=color] .dating-app {
   --ui-danger:#a52a48; --ui-online:#1e7058; --ui-verified:#386f92; --ui-badge:#f5b9ce;
   --ui-likes:#ffc9d9; --ui-gold:#94531b; --ui-peach:#ffd4b9; --ui-mint:#cbe9df;
 }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.topbar, .d-pro-save) { background:var(--ui-header); color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.glass, .modal, .notice, .d-main > .notice, .d-person-card, .modal:has(.chat), .modal:has(.d-profile-detail), .modal-profile > .d-profile-detail, .d-profile-top, .d-profile-footer, .modal-chat .chat-head, .modal-chat .chat-form, .modal-chat .chat-quick, .d-sticker-picker, .d-compose-preview, .d-menu-pop, .modal-chat .d-menu-pop, .d-swipe, .d-me-card) { background:var(--panel-solid); color:var(--text); border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-swipe) { border-color:var(--line); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tabs button) { color:var(--muted); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tabs button:hover, .d-side-thread:hover, .d-thread:hover, .d-card-actions button:hover, .app-switch .app-web:hover, .icon-btn:hover, .btn-ghost:hover:not([disabled]), .modal-chat .modal-x:hover, .modal-profile .modal-x:hover, .modal-chat .chat-form > .round:hover, .modal-chat .d-attach-wrap > .round:hover, .modal-chat .chat-form > .round.on, .chat-starters .chip:hover, .d-sticker-choice:hover, .d-sticker-choice:focus-visible, .d-menu-pop > button:hover, .d-menu-pop > label:hover, .msg-tools .icon-btn:hover) { background:var(--ui-hover);color:var(--text);border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tabs button.on, .d-side-thread.unread, .d-thread.unread, .d-filters .chip.on, .d-side-filter .chip.on, .chip.on, .d-chk input:checked + span, .seg button.on, .d-explore-list button.on, .round-ghost.on) { background:var(--ui-selected); color:var(--text); border-color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-form .field input, .d-form .field textarea, .d-form .field select, .chat-form input, .d-compose-input, .d-explore-list button, .d-photo-add) { background:var(--ui-input); color:var(--text); border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-form select option, .d-form select optgroup) { background:var(--panel-solid);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-form select option:checked) { background:var(--ui-selected);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-form .field input:focus, .d-form .field textarea:focus, .d-compose-input:focus-within) { border-color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-form input::placeholder, .d-form textarea::placeholder, #dChatInput::placeholder) { color:var(--muted);opacity:1; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.btn-grad, .modal-chat .d-send, .round:not(.round-ghost):not(.round-nope):not(.round-super):not(.round-like):not(.d-attach)) { background:var(--ui-primary);color:var(--ui-primary-text);box-shadow:none; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.btn-grad:hover:not([disabled]), .modal-chat .d-send:not(:disabled):hover) { background:var(--ui-primary-hover);color:var(--ui-primary-text);box-shadow:none; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.btn-ghost, .chip, .d-chk span, .icon-btn, .round-ghost, .round-super, .d-menu-pop > button, .d-menu-pop > label) { color:var(--muted);border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.chip:hover, .d-explore-list button:hover) { color:var(--violet);border-color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-card-actions button) { background:var(--panel-solid);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-card-actions button:last-child, [data-d=like] .ic, .d-profile-footer .is-liked, .d-matched, .ic-match) { color:var(--love); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-badge, .d-fbtn .d-badge) { background:var(--ui-badge);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-card-actions, .d-meter, .d-steps li, .d-switch-ui) { border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-meter, .d-switch-ui) { background:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-switch input:checked + .d-switch-ui) { background:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-pro-flag, .tags .lf, .d-interests span, .d-share, .d-albumcta) { background:var(--ui-selected);color:var(--text);border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.tag) { background:var(--ui-selected); color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.tags .pos) { background:var(--ui-peach);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.tags .tr) { background:var(--ui-mint);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tagline, .d-photo-add.next, .d-menu-pop .ic, button.link) { color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-auth-why, .d-slider-head output, .d-pro-meter, .d-rules-mini ul, .d-ob-loc, .d-typing, .d-menu-pop > button, .d-menu-pop > label) { color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-ver) { background:var(--ui-verified);color:#fff; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-meta .is-on) { color:var(--ui-online); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.dot, .d-meta .is-on::before) { background:var(--ui-online);box-shadow:none; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-side-avatar > .dot) { border-color:var(--bg); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-chat-avatar > .dot) { border-color:var(--panel-solid); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .chat-body) { background:var(--ui-input);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .msg) { background:var(--ui-incoming);color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .msg.me) { background:var(--ui-outgoing);color:var(--ui-outgoing-text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .msg.msg-sticker) { background:transparent; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .msg-time, .modal-chat .msg-day) { color:var(--muted); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .d-send:disabled) { background:var(--bg2);color:var(--muted); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.chat-starters .chip, .d-compose-photo, .d-compose-reply, .msg-tools .icon-btn, .msg-reactions button, .msg-reaction-picker, .msg-sticker .msg-quote, .seg, .d-share-x) { background:var(--bg2);color:var(--text);border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.msg-reactions button[aria-pressed=true], .msg-reaction-picker button[aria-pressed=true]) { background:var(--ui-selected);border-color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.msg-failed, .d-danger .link, .d-pro-danger .link, .d-profile-detail .d-danger .link:hover, .d-menu-pop [data-d=unmatch], .d-menu-pop [data-d=block]) { color:var(--ui-danger); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.round-like, .d-match .m-spark) { background:var(--ui-likes); color:var(--love); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-fav.on) { color:var(--ui-gold)!important; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-profile-media, .d-profile-media .d-gallery, .d-profile-no-photo, .d-gallery-controls) { background:var(--bg2);color:var(--muted); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-profile-no-photo > .ic) { color:var(--muted); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-photo-add, .d-pro-av, .d-av) { background:var(--ui-selected); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-av > span) { color:var(--text); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tile, .pcard) { background:#382a41; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-tile-info, .pcard-info, .d-tile-pos, .d-photo .tag, .d-ph-del, .d-ph-main) { color:#fff; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-photo .tag) { background:#0009; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.d-int .d-tile-info small, .d-tile-info small) { color:#eee; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.toast) { background:var(--panel-solid);color:var(--text);border:1px solid var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.spin) { border-color:var(--line2);border-top-color:var(--violet); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.nexo-staff-nav a[data-staff-role=admin]) { background:var(--ui-selected);color:var(--text);border-color:var(--line2); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.nexo-staff-nav a[data-staff-role=door]) { background:var(--ui-primary);color:var(--ui-primary-text);border-color:var(--ui-primary); }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app :is(.modal-chat .chat.is-file-drag::after) { background:var(--panel-solid);color:var(--text); }
-@media(max-width:720px) { html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app .d-tabs { background:var(--panel-solid); border-color:var(--line2); } }
-html[data-nexo-theme=color] .dating-app .d-tabs button[data-v=grid].on { background:#e8c9f1; }
-html[data-nexo-theme=color] .dating-app .d-tabs button[data-v=swipe].on, html[data-nexo-theme=color] .dating-app .d-tabs button[data-v=interest].on { background:var(--ui-likes); }
-html[data-nexo-theme=color] .dating-app .d-tabs button[data-v=chats].on { background:var(--ui-mint); }
-html[data-nexo-theme=color] .dating-app .d-tabs button[data-v=me].on { background:var(--ui-peach); }
-html[data-nexo-theme=color] .dating-app .d-card-actions button:first-child { background:#f8e3f1; color:#67437d; }
-html[data-nexo-theme=color] .dating-app .d-card-actions button:last-child { background:#ffe0e8; color:#a23560; }
-html[data-nexo-theme=color] .dating-app .d-card-actions button:hover { background:var(--ui-selected); }
-html[data-nexo-theme=color] .dating-app .d-profile-footer .btn-ghost { background:var(--ui-likes); color:var(--love); }
-html[data-nexo-theme=color] .dating-app .d-side-thread.unread { background:#fce0e8; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app * { scrollbar-color:var(--line2) transparent; }
-html:is([data-nexo-theme=light],[data-nexo-theme=color]) .dating-app ::-webkit-scrollbar-thumb { background:var(--line2); background-clip:padding-box; }
+
+/* Each selection has a semantic color; photos keep their natural appearance. */
+html[data-theme=color] .dating-app .d-tabs button[data-v=grid].on { background:#e8c9f1; }
+html[data-theme=color] .dating-app .d-tabs button[data-v=swipe].on, html[data-theme=color] .dating-app .d-tabs button[data-v=interest].on { background:var(--ui-likes); }
+html[data-theme=color] .dating-app .d-tabs button[data-v=chats].on { background:var(--ui-mint); }
+html[data-theme=color] .dating-app .d-tabs button[data-v=me].on { background:var(--ui-peach); }
+html[data-theme=color] .dating-app .d-card-actions button:first-child { background:#f8e3f1; color:#67437d; }
+html[data-theme=color] .dating-app .d-card-actions button:last-child { background:#ffe0e8; color:#a23560; }
+html[data-theme=color] .dating-app .d-card-actions button:hover { background:var(--ui-selected); }
+html[data-theme=color] .dating-app .d-profile-footer .btn-ghost { background:var(--ui-likes); color:var(--love); }
+html[data-theme=color] .dating-app .d-side-thread.unread { background:#fce0e8; }
+html:is([data-theme=light],[data-theme=color]) .dating-app .d-badge { background:var(--ui-badge); color:var(--text); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .d-ver { background:var(--ui-verified); color:#fff; }
+html:is([data-theme=light],[data-theme=color]) .dating-app .d-meta .is-on { color:var(--ui-online); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .dot { background:var(--ui-online); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .d-tile .dot { background:#50d49a; }
+html:is([data-theme=light],[data-theme=color]) .dating-app .modal-chat .d-send:not(:disabled) { background:var(--ui-primary); color:var(--ui-primary-text); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .modal-chat .d-send:not(:disabled):hover { background:var(--ui-primary-hover); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .modal-chat .msg-time { color:var(--muted); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .round-like { background:var(--ui-likes); color:var(--love); }
+html:is([data-theme=light],[data-theme=color]) .dating-app :is(.msg-failed,.d-pro-danger .link) { color:var(--ui-danger); }
+html:is([data-theme=light],[data-theme=color]) .dating-app * { scrollbar-color:var(--line2) transparent; }
+html:is([data-theme=light],[data-theme=color]) .dating-app ::-webkit-scrollbar-thumb { background:var(--line2); background-clip:padding-box; }
