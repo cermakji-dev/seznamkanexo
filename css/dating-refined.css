@@ -368,3 +368,15 @@
   .d-sticker-grid { grid-template-columns: repeat(auto-fill,minmax(73px,1fr)); gap: 3px; }
   .d-sticker-choice .d-sticker-art { font-size: 11px; }
 }
+
+/* Large desktop conversation window — retain a fixed header/composer and more history. */
+@media (min-width: 721px) {
+  .dating-app .modal:has(.chat) {
+    width: min(940px,100%);
+    height: calc(100dvh - 40px);
+    max-height: calc(100dvh - 40px);
+  }
+  .dating-app .modal-chat .chat-body { padding-inline: clamp(18px,3vw,32px); }
+  .dating-app .modal-chat .msg-wrap { max-width: min(76%,620px); }
+  .dating-app .modal-chat .msg-img { max-height: 400px; }
+}
