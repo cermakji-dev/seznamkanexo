@@ -141,4 +141,3 @@ body.door-has-result { overflow: hidden; }
 }
 .door .door-seg button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); box-shadow: none; }
 
-.door-bar .theme-btn { margin-left: 10px; }
