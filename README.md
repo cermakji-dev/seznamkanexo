@@ -37,7 +37,9 @@ python3 -m http.server 8000
 # otevři http://localhost:8000
 ```
 
-Web je nasazený přes GitHub Pages:
+Nasazení na vlastní VPS: viz [deploy/README.md](deploy/README.md) (GitHub Actions → rsync přes SSH, konfigurace nginx).
+
+Záložní verze na GitHub Pages:
 
 - Web NEXO: https://cermakji-dev.github.io/seznamkanexo/
 - Seznamka (samostatná aplikace, jde přidat na plochu telefonu): https://cermakji-dev.github.io/seznamkanexo/app/

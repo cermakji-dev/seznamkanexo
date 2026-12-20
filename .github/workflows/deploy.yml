@@ -1,0 +1,73 @@
+name: Nasazení na server
+
+# Při každém pushi do main (nebo ručně v záložce Actions) nahraje web na VPS přes SSH + rsync.
+# Potřebné tajné hodnoty (Settings → Secrets and variables → Actions):
+#   SSH_HOST         adresa serveru (IP nebo hostname)
+#   SSH_USER         uživatel, pod kterým se nahrává (např. deploy)
+#   SSH_KEY          soukromý SSH klíč (celý obsah, včetně BEGIN/END řádků)
+#   DEPLOY_PATH      cílová složka na serveru (např. /var/www/nexo)
+# Volitelné:
+#   SSH_PORT         port SSH (výchozí 22)
+#   SSH_KNOWN_HOSTS  výstup `ssh-keyscan -p PORT HOST` (doporučeno; jinak se klíč serveru načte při nasazení)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kontrola nastavení
+        id: check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::warning::Nasazení přeskočeno — chybí SSH_HOST, SSH_KEY nebo DEPLOY_PATH v Secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Příprava SSH
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Nahrání souborů
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          rsync -az --delete --delete-excluded \
+            --exclude '.git' --exclude '.github' --exclude 'deploy' --exclude 'docs' \
+            --exclude 'README.md' --exclude '.nojekyll' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${SSH_PORT:-22} -o StrictHostKeyChecking=yes" \
+            ./ "${SSH_USER:-deploy}@${SSH_HOST}:${DEPLOY_PATH%/}/"
+          echo "Nasazeno do ${DEPLOY_PATH} na ${SSH_HOST}"
