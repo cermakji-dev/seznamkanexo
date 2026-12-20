@@ -33,3 +33,15 @@ if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ]; then
     echo "$head" > "$STATE/migrated-head"
   fi
 fi
+
+# Program z webů podniků (Heaven, The Pitch, Friends): zhruba každé 3 hodiny, na pozadí.
+# Výpis: /var/log/nexo-import.log. Povolení pro web, který zakazuje roboty (jen se souhlasem podniku):
+#   echo 'NEXO_IMPORT_ALLOW=friends' | sudo tee /etc/nexo/import.env
+if [ -f /opt/nexo-supabase/.env ] && command -v python3 >/dev/null && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ]; then
+  last=$(cat "$STATE/import-at" 2>/dev/null || echo 0); now=$(date +%s)
+  if [ $((now - last)) -ge 10800 ]; then
+    echo "$now" > "$STATE/import-at"
+    allow=$(grep -s '^NEXO_IMPORT_ALLOW=' /etc/nexo/import.env | cut -d= -f2-)
+    ( echo "--- $(date -Is)"; NEXO_IMPORT_ALLOW="$allow" timeout 900 python3 "$WEB_DIR/deploy/import_events.py" ) >> /var/log/nexo-import.log 2>&1 &
+  fi
+fi

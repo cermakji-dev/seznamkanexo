@@ -259,3 +259,14 @@
   .w-t-actions { grid-column: 1 / -1; justify-content: flex-start; }
 }
 .site .mc-foot { text-transform: none; letter-spacing: .03em; font-size: 11px; }
+
+/* akce převzaté z webu podniku: s náhledem plakátu, popis na dva řádky */
+.site .event-ext.has-img { grid-template-columns: 90px 120px minmax(0, 1fr) auto; }
+.site .event-ext .ev-img { width: 120px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.site .event-ext h3 { margin-top: 0; }
+.site .ev-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 760px) {
+  .site .event-ext.has-img { grid-template-columns: 64px minmax(0, 1fr); }
+  .site .event-ext .ev-img { grid-column: 2; width: 100%; max-width: 280px; }
+  .site .event-ext .grow { grid-column: 2; }
+}

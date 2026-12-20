@@ -199,3 +199,10 @@
 /* odkaz na samostatnou kontrolu vstupenek */
 .a-tabs a.a-door-link { margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--rule); }
 .a-tabs a.a-door-link::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; }
+
+/* stav importu programu */
+.a-import { margin: 0 0 22px; }
+.a-import ul { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--rule); }
+.a-import li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.a-import li.is-bad span:nth-child(2) { color: var(--gold-ink); }
+@media (max-width: 700px) { .a-import li { grid-template-columns: 1fr; gap: 2px; } }

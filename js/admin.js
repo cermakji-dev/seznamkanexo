@@ -184,12 +184,27 @@
   }
 
   /* ================= AKCE ================= */
+  // Stav automatického převzetí programu z webů podniků (deploy/import_events.py na serveru).
+  function importPanel() {
+    if (st.imports === undefined) { st.imports = null; rpc('admin_import_status').then((d) => { st.imports = d || []; if (st.tab === 'akce') draw(); }).catch(() => { st.imports = []; }); }
+    if (!st.imports || !st.imports.length) return '';
+    const row = (r) => {
+      const name = VENUES[r.source] || r.source;
+      if (!r.ran_at) return `<li><b>${name}</b><span class="muted">zatím neproběhlo</span></li>`;
+      const state = r.ok ? `${r.upcoming} akcí v programu` : /robots/.test(r.message) ? 'web zakazuje automatické stahování' : esc(r.message);
+      return `<li class="${r.ok ? '' : 'is-bad'}"><b>${name}</b><span>${state}</span><span class="muted">${ago(r.ran_at).replace('teď online', 'právě teď')}${r.ok && (r.created || r.hidden) ? `, nových ${r.created}${r.hidden ? `, skrytých ${r.hidden}` : ''}` : ''}</span></li>`;
+    };
+    return `<div class="a-import"><h2 class="a-sub">Program z webů podniků</h2>
+      <ul>${st.imports.map(row).join('')}</ul>
+      <p class="muted small">Stahuje se samo zhruba každé 3 hodiny. Převzaté akce se rezervují na webu podniku. Akci, kterou tady skryješ, import znovu nezveřejní.</p></div>`;
+  }
   function eventsView() {
     if (st.events === null) { load('events', () => rpc('admin_events', { p_past: st.past })); return `<p class="muted">Načítám akce…</p>`; }
     return `<section>
       <div class="a-bar"><h1 class="a-h">Akce</h1>
         <label class="check"><input type="checkbox" data-a="past" ${st.past ? 'checked' : ''}/> Zobrazit i proběhlé</label>
         <button class="btn btn-grad" data-a="new-event">${I('plus')} Nová akce</button></div>
+      ${importPanel()}
       ${st.events.length ? `<div class="a-table-wrap"><table class="a-table">
         <thead><tr><th>Kdy</th><th>Akce</th><th>Místo</th><th>Cena</th><th>Obsazeno</th><th>Stav</th><th></th></tr></thead>
         <tbody>${st.events.map((e) => {

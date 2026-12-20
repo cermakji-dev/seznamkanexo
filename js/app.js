@@ -519,6 +519,22 @@
     const prio = e.priority_until && dt(e.priority_until).getTime() > Date.now();
     const pct = e.capacity ? Math.min(100, Math.round((e.taken / e.capacity) * 100)) : null;
     let action;
+    // akce převzatá z webu podniku: vstupenky a podrobnosti tam
+    if (e.bookable === false) {
+      return `<article class="event event-ext${e.image_url ? ' has-img' : ''}">
+      <div class="ev-date"><span class="p-day">${dayShort(e.starts_at)}</span><span class="p-date">${dmy(e.starts_at)}</span></div>
+      ${e.image_url ? `<img class="ev-img" src="${esc(e.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}
+      <div class="grow">
+        <h3>${esc(e.title)}</h3>
+        ${e.description ? `<p class="muted small ev-desc">${esc(e.description)}</p>` : ''}
+        <div class="ev-meta"><span>${I('clock')} ${hm(e.starts_at)}${e.ends_at ? `–${hm(e.ends_at)}` : ''}</span><span>${I('pin')} ${venueName[e.venue]}</span></div>
+      </div>
+      <div class="ev-right">
+        <div class="pprice"><b>${esc(e.price_note || 'Vstup na místě')}</b></div>
+        ${e.source_url ? `<a class="btn btn-sm btn-ghost" href="${esc(e.source_url)}" target="_blank" rel="noopener">Na webu podniku</a>` : ''}
+      </div>
+    </article>`;
+    }
     if (e.my_ticket_status) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
     else if (!live.session) action = `<button class="btn btn-sm btn-grad" data-act="login">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
     else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen NEXO+</a>`;
