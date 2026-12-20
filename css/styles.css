@@ -36,6 +36,46 @@
   --display: 'Jost', 'Hanken Grotesk', system-ui, sans-serif;
   --body: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
+/* ---- barevný režim: máslová, inkoustová modrá, korál, slunečnice, máta, blankyt ----
+   Optimistický a hravý přes ploché barvy a vybrané stavy; žádné přechody, záře ani neon. */
+html[data-theme="color"] {
+  color-scheme: light;
+  --hi: 26 29 78;
+  --lo: 255 246 220;
+  --bg: #fff6dc;
+  --bg2: #fffaee;
+  --panel: rgba(255, 255, 255, 0.92);
+  --panel-solid: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffe7a6;
+  --line: rgba(26, 29, 78, 0.12);
+  --line2: rgba(26, 29, 78, 0.22);
+  --rule: rgba(26, 29, 78, .14);
+  --fg: #12143d;
+  --text: #1a1d4e;
+  --text-2: #393d70;
+  --muted: #5b5f8e;
+  --ink: #fff6dc;
+  --paper: #1a1d4e;
+  --paper-hover: #2a2e6e;
+  --violet: #2f6bff;
+  --purple: #2f6bff;
+  --accent-ink: #2456d6;
+  --gold-ink: #8a5400;
+  --danger-ink: #c4283f;
+  --pink-ink: #c0314f;
+  --ok-ink: #0d7a55;
+  --pink: #ff6a5c;
+  --gold: #ffcf3f;
+  /* ploché barvy místo přechodů */
+  --coral: #ff6a5c; --sun: #ffcf3f; --mint: #2ec4a6; --sky: #2f6bff;
+  --grad: var(--coral);
+  --grad-warm: var(--coral);
+  --love: var(--coral);
+  --act: var(--coral); --act-fg: #1a1d4e; --act-hover: #ff8478;
+  --sel: var(--sun); --sel-fg: #1a1d4e; --sel-line: #e0a800;
+  --shadow: 0 14px 40px rgba(26, 29, 78, 0.12);
+}
 /* ---- světlý režim: papír, inkoust, fialová ---- */
 html[data-theme="light"] {
   color-scheme: light;
@@ -79,9 +119,8 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input, select { font: inherit; color: inherit; }
 /* rozbalený seznam u výběru: tmavý, ne bílý s bílým písmem */
-select { color-scheme: dark; }
-select option, select optgroup { background-color: var(--surface); color: #f3eef9; }
-select option:checked { background-color: #3a2f57; }
+select option, select optgroup { background-color: var(--surface); color: var(--text); }
+select option:checked { background-color: rgb(var(--hi) / .16); }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0 0 .4em; letter-spacing: .01em; line-height: 1.15; }
 h1 { font-size: clamp(28px, 4vw, 44px); }
 h2 { font-size: clamp(22px, 2.6vw, 30px); }
@@ -642,3 +681,75 @@ html[data-theme="light"] .modal-backdrop { background: rgba(38, 24, 66, .35); }
   .theme-btn { width: 34px; height: 34px; }
   .app-bar .theme-btn + .app-web { margin-left: 10px; font-size: 12px; }
 }
+
+
+/* =================== Seznamka: grafitová paleta má světlou a barevnou obdobu =================== */
+html[data-theme="light"] .dating-app {
+  color-scheme: light;
+  --bg: #f6f6f8; --bg2: #ffffff; --ink: #ffffff; --paper: #17171a; --paper-hover: #2c2c31;
+  --fg: #0f0f12; --text: #17171a; --text-2: #3f3e46; --muted: #6a6973;
+  --violet: #6a4fd8; --purple: #6a4fd8; --love: #6a4fd8;
+  --line: #e4e4e9; --line2: #d5d5dc; --line-strong: #b5b4bf; --panel: #ffffff; --panel-solid: #ffffff;
+  --field: #ffffff; --card: #ffffff; --hover: #efeff3; --soft: #ececf1; --soft-2: #e0e0e7;
+  --sel-soft: #efe9fd; --sel-line: #b9a6ef; --sel-fg-soft: #33236f;
+  --accent: #6a4fd8; --accent-hover: #5a40c8; --on-accent: #ffffff; --accent-ink: #5a3fcf;
+}
+html[data-theme="color"] .dating-app {
+  color-scheme: light;
+  --bg: #fff6dc; --bg2: #fffaee; --ink: #fff6dc; --paper: #1a1d4e; --paper-hover: #2a2e6e;
+  --fg: #12143d; --text: #1a1d4e; --text-2: #393d70; --muted: #5b5f8e;
+  --violet: #2f6bff; --purple: #2f6bff; --love: #ff6a5c;
+  --line: #f0dfae; --line2: #e6cf8f; --line-strong: #c9ae66; --panel: #ffffff; --panel-solid: #ffffff;
+  --field: #ffffff; --card: #ffffff; --hover: #fff0c4; --soft: #ffefc2; --soft-2: #ffe49a;
+  --sel-soft: #ffcf3f; --sel-line: #e0a800; --sel-fg-soft: #1a1d4e;
+  /* bubliny mých zpráv, odeslat, odznaky: mátová; lajk a match: korál */
+  --accent: #2ec4a6; --accent-hover: #4fd6bb; --on-accent: #0b2b35; --accent-ink: #2456d6;
+}
+html[data-theme="color"] .dating-app .d-badge { background: var(--coral); color: #1a1d4e; }
+
+/* =================== Barevný režim: doladění =================== */
+html[data-theme="color"] :is(.d-tile, .pcard, .member-card, .art, .venue-hero, .ph-event, .d-preview-img, .d-gallery, .d-album-grid, .d-mosaic, .d-auth-art, .match-avatars) {
+  --hi: 255 255 255; --lo: 10 7 16;
+  --fg: #fff; --text: #f1eef8; --text-2: #cfc8de; --muted: #a39db4;
+  --paper: #f3eef9; --ink: #0a0710; --violet: #a98bff; --accent-ink: #b9a6ff;
+  --line: rgba(255, 255, 255, 0.08); --line2: rgba(255, 255, 255, 0.14);
+  color: var(--text);
+}
+/* bez záře, zrnění a barevných mlh */
+html[data-theme="color"] .bg-glow, html[data-theme="color"] :is(.site, body.dating-app)::after { display: none; }
+html[data-theme="color"] :is(.logo, .h-mark, .v-name, .h-place-name) { text-shadow: none; }
+html[data-theme="color"] .logo { background-image: none; -webkit-text-fill-color: currentColor; color: var(--fg); }
+html[data-theme="color"] :is(.member-card, .art) .logo { color: #fff; }
+/* každý podnik svou plochou barvou */
+html[data-theme="color"] .v-heaven, html[data-theme="color"] .h-place[href="#heaven"] .h-place-name { color: var(--sky); }
+html[data-theme="color"] .v-pitch, html[data-theme="color"] .h-place[href="#pitch"] .h-place-name { color: #e2473a; }
+html[data-theme="color"] .v-friends, html[data-theme="color"] .h-place[href="#friends"] .h-place-name { color: #0f9e83; }
+html[data-theme="color"] .h-place:hover .h-place-name { color: var(--fg); }
+/* pole formulářů bílá, s inkoustovým okrajem při zaměření */
+html[data-theme="color"] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), textarea, select) { background-color: #fff; }
+html[data-theme="color"] :focus-visible { outline-color: var(--sky); }
+/* nekonečné stíny pryč, ploché karty s jemným okrajem */
+html[data-theme="color"] :is(.modal, .d-menu-pop, .toast) { box-shadow: 0 16px 44px rgba(26, 29, 78, .16); }
+html[data-theme="color"] .modal-backdrop { background: rgba(26, 29, 78, .32); }
+/* text s „přechodem“ (NEXO+) je plochý korál */
+html[data-theme="color"] .grad-text { background: none; color: #e2473a; -webkit-text-fill-color: currentColor; }
+
+/* =================== Nabídka režimů =================== */
+.theme-wrap { position: relative; flex: none; }
+.theme-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 80; min-width: 230px; padding: 6px; border-radius: 14px; background: var(--panel-solid); border: 1px solid var(--line2); box-shadow: 0 18px 44px rgba(0, 0, 0, .28); display: grid; gap: 2px; }
+.theme-menu[hidden] { display: none; }
+.theme-menu button { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; }
+.theme-menu button:hover { background: rgb(var(--hi) / .06); }
+.theme-menu button[aria-checked="true"] { background: rgb(var(--hi) / .08); font-weight: 600; }
+.theme-menu small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+.theme-menu .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-menu .tm-check { width: 16px; height: 16px; opacity: 0; }
+.theme-menu button[aria-checked="true"] .tm-check { opacity: 1; }
+.theme-menu .tm-sep { height: 1px; background: var(--line); margin: 4px 6px; }
+/* barevný režim: vybraná sekce seznamky slunečnicová, jako vybrané štítky */
+html[data-theme="color"] .dating-app .d-tabs button.on { background: var(--sun); color: #1a1d4e; }
+html[data-theme="color"] .dating-app .d-tabs button.on .ic { color: #1a1d4e; }
+html[data-theme="color"] .t-plans thead .is-plus { box-shadow: inset 0 3px 0 var(--coral); }
+html[data-theme="color"] .t-plans .is-plus { background: rgba(255, 106, 92, .08); }
+/* seznamka má plné logo bez přechodu ve všech režimech */
+html[data-theme] .dating-app .logo { background-image: none; -webkit-text-fill-color: currentColor; color: var(--fg); }

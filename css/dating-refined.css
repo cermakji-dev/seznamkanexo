@@ -18,8 +18,8 @@
 .dating-app .d-page { width: min(1320px, 100% - 64px); padding: 28px 0 48px; }
 .dating-app .glass, .dating-app .modal { background: var(--card); border: 1px solid var(--line2); box-shadow: none; }
 .dating-app .btn { border-radius: 9px; font-weight: 600; }
-.dating-app .btn-grad { background: var(--paper); color: var(--ink); }
-.dating-app .btn-grad:hover:not([disabled]) { background: var(--paper-hover); box-shadow: none; }
+.dating-app .btn-grad { background: var(--act, var(--paper)); color: var(--act-fg, var(--ink)); }
+.dating-app .btn-grad:hover:not([disabled]) { background: var(--act-hover, var(--paper-hover)); box-shadow: none; }
 .dating-app .btn-ghost { border-color: var(--line2); }
 .dating-app .link { color: var(--violet); }
 .dating-app .d-form .field input, .dating-app .d-form .field textarea, .dating-app .d-form .field select, .dating-app .chat-form input { background: var(--field); border: 1px solid var(--line2); border-radius: 9px; }

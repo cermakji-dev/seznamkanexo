@@ -17,8 +17,8 @@
 .site .bg-glow { background: radial-gradient(900px 600px at 80% -20%, rgba(169, 139, 255, .12), transparent 60%); }
 
 /* ---------- tlačítka ---------- */
-.site .btn-grad { background: var(--paper); color: var(--ink); box-shadow: none; font-weight: 600; }
-.site .btn-grad:hover:not([disabled]) { background: var(--paper-hover); box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
+.site .btn-grad { background: var(--act, var(--paper)); color: var(--act-fg, var(--ink)); box-shadow: none; font-weight: 600; }
+.site .btn-grad:hover:not([disabled]) { background: var(--act-hover, var(--paper-hover)); box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
 .site .btn-ghost { background: transparent; border-color: rgb(var(--hi) / .16); }
 .site .btn-ghost:hover:not([disabled]) { background: rgb(var(--hi) / .05); border-color: rgb(var(--hi) / .3); }
 .site .btn-plus { background: var(--love); color: #fff; border: 0; font-weight: 600; }
@@ -38,7 +38,7 @@
 /* ---------- plochy: méně skla, víc linek ---------- */
 .site .glass { background: rgb(var(--lo) / .6); border: 1px solid var(--rule); backdrop-filter: none; border-radius: 10px; }
 .site .modal { background: linear-gradient(180deg, var(--surface), var(--surface-2) 40%); border: 0; box-shadow: inset 0 1px 0 rgb(var(--hi) / .08), 0 0 0 1px rgba(169, 139, 255, .18), 0 40px 120px -20px rgba(0, 0, 0, .9); }
-.site .chip.on { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
+.site .chip.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); font-weight: 600; }
 .site .chip { border-color: var(--rule); }
 .site .sec-title { font-family: var(--display); font-weight: 300; font-size: 26px; letter-spacing: .02em; margin: 48px 0 8px; }
 .site .sec-title .ic { display: none; }

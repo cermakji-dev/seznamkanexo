@@ -362,8 +362,8 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .app-brand { gap: 12px; }
 
 /* hlavní akce: světlá, plná */
-.dating-app .btn-grad { background: var(--paper); color: var(--ink); box-shadow: none; font-weight: 600; }
-.dating-app .btn-grad:hover:not([disabled]) { background: var(--paper-hover); box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
+.dating-app .btn-grad { background: var(--act, var(--paper)); color: var(--act-fg, var(--ink)); box-shadow: none; font-weight: 600; }
+.dating-app .btn-grad:hover:not([disabled]) { background: var(--act-hover, var(--paper-hover)); box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
 .dating-app .btn-grad .ic { stroke-width: 2; }
 .dating-app .btn-ghost { background: transparent; border-color: rgb(var(--hi) / .14); }
 .dating-app .btn-ghost:hover:not([disabled]) { background: rgb(var(--hi) / .05); border-color: rgb(var(--hi) / .28); }
@@ -380,11 +380,11 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 
 /* vybráno = světlá */
 .dating-app .chip { border-color: rgb(var(--hi) / .12); color: var(--text-2); }
-.dating-app .chip.on, .dating-app .d-chk input:checked + span { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
+.dating-app .chip.on, .dating-app .d-chk input:checked + span { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); font-weight: 600; }
 .dating-app .chip.on .dot { box-shadow: none; }
 .dating-app .d-fbtn .d-badge { background: var(--ink); color: var(--paper); }
 .dating-app .seg { background: rgb(var(--hi) / .03); border-color: rgb(var(--hi) / .08); }
-.dating-app .seg button.on { background: var(--paper); color: var(--ink); }
+.dating-app .seg button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); }
 .dating-app .tags .lf { background: rgba(169, 139, 255, .18); color: var(--accent-ink); }
 
 /* posuvníky: jedna barva */
@@ -475,7 +475,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .d-explore-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 14px; }
 .d-explore-list button { text-align: left; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line2); background: rgb(var(--hi) / .03); color: var(--text-2); font: inherit; font-size: 14px; }
 .d-explore-list button:hover { border-color: rgb(var(--hi) / .3); color: var(--fg); }
-.d-explore-list button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
+.d-explore-list button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); font-weight: 600; }
 .d-explore-me { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
 
 /* swipe: menší tlačítka */
@@ -486,7 +486,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .dating-app .round-super { color: var(--accent-ink); border-color: rgba(169, 139, 255, .45); }
 .dating-app .round.is-locked { opacity: .45; }
 .dating-app .round-ghost { background: none; border: 1px solid var(--line2); color: var(--text-2); }
-.dating-app .round-ghost.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.dating-app .round-ghost.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); }
 .d-swipe .swipe-btns { align-items: center; }
 
 /* zájem */
@@ -609,7 +609,7 @@ button.d-albumcta:hover { background: rgba(169, 139, 255, .16); }
 .d-steps li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line2); flex: none; }
 .d-steps li span .ic { width: 12px; height: 12px; }
 .d-steps li.on { color: var(--paper); border-color: var(--violet); }
-.d-steps li.on span { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.d-steps li.on span { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); }
 .d-steps li.done span { background: rgba(169, 139, 255, .25); border-color: transparent; color: var(--fg); }
 .d-rules-mini { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
 .d-rules-mini b { display: flex; gap: 8px; align-items: center; }
@@ -640,7 +640,7 @@ button.d-albumcta:hover { background: rgba(169, 139, 255, .16); }
 .d-grid-int { gap: 6px 3px; }
 @media (max-width: 720px) { .d-int-act { gap: 8px; } .dating-app .round-xs { width: 32px; height: 32px; } }
 .dating-app .chat-form .round.round-ghost, .dating-app .chat-form .d-attach-wrap > .round.round { background: rgb(var(--hi) / .06); color: var(--text); border: 1px solid var(--line2); box-shadow: none; }
-.dating-app .chat-form .round.round-ghost.on { background: var(--paper); color: var(--ink); }
+.dating-app .chat-form .round.round-ghost.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); }
 
 /* =================== Profil: hlavička + tři části =================== */
 .d-pro { max-width: 820px; margin: 0 auto; }

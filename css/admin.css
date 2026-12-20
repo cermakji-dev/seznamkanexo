@@ -166,7 +166,7 @@
 .a-test-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .a-seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 10px; padding: 3px; gap: 2px; justify-self: start; }
 .a-seg button { border: 0; background: none; color: var(--muted); padding: 8px 14px; border-radius: 8px; font: inherit; font-weight: 500; }
-.a-seg button.on { background: var(--paper); color: var(--ink); }
+.a-seg button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); }
 
 /* záznam změn */
 .a-audit { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }

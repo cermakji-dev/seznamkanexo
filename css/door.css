@@ -93,7 +93,7 @@
 .door-pick h2 { font-family: var(--display); font-weight: 300; margin: 0 0 12px; }
 .door-pick ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .door-pick li button { width: 100%; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2); background: rgb(var(--hi) / .03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.door-pick li button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.door-pick li button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); }
 .door-pick li span { display: grid; gap: 2px; }
 .door-pick li small { font-size: 13px; opacity: .7; }
 .door-pick-n { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -139,5 +139,6 @@ body.door-has-result { overflow: hidden; }
   .door-result { place-items: center; }
   .door-res-in { min-height: min(640px, 100%); }
 }
-.door .door-seg button.on { background: var(--paper); color: var(--ink); box-shadow: none; }
+.door .door-seg button.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); box-shadow: none; }
 
+.door-bar .theme-btn { margin-left: 10px; }
