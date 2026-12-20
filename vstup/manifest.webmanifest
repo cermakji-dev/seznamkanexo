@@ -1,0 +1,15 @@
+{
+  "name": "NEXO Vstup",
+  "short_name": "Vstup",
+  "description": "Kontrola vstupenek u dveří.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07060b",
+  "theme_color": "#07060b",
+  "icons": [
+    { "src": "../assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

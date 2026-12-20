@@ -19,14 +19,14 @@
   };
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'NEXO+' };
-  const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester' };
+  const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester', door: 'Vstup' };
+  const ROLE_HINT = { admin: 'všechno', moderator: 'seznamka a nahlášení', tester: 'testování a vstup', door: 'jen kontrola vstupenek' };
   const TSTATUS = { reserved: 'Platba u vstupu', paid: 'Zaplaceno', checked_in: 'Odbaveno', cancelled: 'Zrušeno' };
   const REASONS = { fake: 'Falešný profil', spam: 'Spam', harassment: 'Obtěžování', underage: 'Možná nezletilý', inappropriate: 'Nevhodný obsah', other: 'Jiné' };
   const POSITIONS = { top: 'Aktivní', vers_top: 'Spíš aktivní', versatile: 'Univerzál', vers_bottom: 'Spíš pasivní', bottom: 'Pasivní', side: 'Side' };
   const LOOKING = { date: 'Rande', friends: 'Přátelé', tonight: 'Dnes večer', chat: 'Chat', relationship: 'Vztah', networking: 'Networking' };
   const TABS = [
     ['prehled', 'Přehled', 'home', ['admin', 'moderator', 'tester']],
-    ['odbaveni', 'Odbavení', 'qr', ['admin', 'tester']],
     ['akce', 'Akce', 'calendar', ['admin']],
     ['clenove', 'Členové', 'users', ['admin']],
     ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
@@ -106,6 +106,14 @@
     if (!sb) { app.innerHTML = `<div class="a-empty"><h1 class="a-h">Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; tabs.innerHTML = ''; return; }
     if (!st.session) { tabs.innerHTML = ''; app.innerHTML = loginView(); return; }
     if (!st.account) { tabs.innerHTML = ''; app.innerHTML = `<div class="a-empty"><p class="muted">Načítám…</p></div>`; return; }
+    const adminTabs = TABS.filter((t) => can(...t[3]));
+    if (!adminTabs.length && can('door')) {
+      tabs.innerHTML = '';
+      app.innerHTML = `<div class="a-empty"><h1 class="a-h">Kontrola vstupenek je jinde</h1>
+        <p class="muted">Tvůj účet má roli Vstup. Vstupenky odbavuješ v samostatné aplikaci, administraci nepotřebuješ.</p>
+        <div class="btn-row" style="justify-content:flex-start"><a class="btn btn-grad" href="../vstup/">${I('qr')} Otevřít Vstup</a><button class="btn btn-ghost" data-a="logout">Odhlásit</button></div></div>`;
+      return;
+    }
     if (!roles().length) {
       tabs.innerHTML = '';
       app.innerHTML = `<div class="a-empty"><h1 class="a-h">Sem nemáš přístup</h1>
@@ -117,11 +125,11 @@
     const allowed = TABS.filter((t) => can(...t[3]));
     if (!allowed.find((t) => t[0] === st.tab)) st.tab = allowed[0][0];
     tabs.innerHTML = allowed.map(([k, l, ic]) => `<a href="#${k}" class="${st.tab === k ? 'on' : ''}">${I(ic)}<span>${l}</span></a>`).join('')
+      + (can('admin', 'tester', 'door') ? `<a href="../vstup/" class="a-door-link" title="Kontrola vstupenek u dveří (samostatná aplikace)">${I('qr')}<span>Vstup</span></a>` : '')
       + `<span class="a-who" title="${esc(st.account.email)}">${roles().map((r) => ROLES[r]).join(', ')}</span>`
       + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
-    if (st.tab !== 'odbaveni') stopScan();
     const view = {
-      prehled: overviewView, odbaveni: checkinView, akce: eventsView, clenove: membersView, seznamka: profilesView,
+      prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
       nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView,
     }[st.tab];
     app.innerHTML = view();
@@ -173,97 +181,6 @@
       <ol class="a-days">${days.map((d) => `<li title="${dmy(d.day)}: ${d.n}"><span class="a-day-bar" style="--h:${Math.round((d.n / max) * 100)}%"></span><span class="a-day-n">${d.n}</span><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>
       <p class="muted small">Ukázkové profily se do počtů nezapočítávají. Lidí s rolí v administraci: ${num(s.staff)}.</p>
     </section>`;
-  }
-
-  /* ================= ODBAVENÍ ================= */
-  const scan = { stream: null, raf: 0, last: '' };
-  function checkinView() {
-    return `<section class="a-checkin">
-      <div class="a-scan-col">
-        <h1 class="a-h">Odbavení</h1>
-        <form id="aCode" class="a-code" autocomplete="off">
-          <label class="sr" for="aCodeIn">Kód vstupenky</label>
-          <input id="aCodeIn" name="code" placeholder="Kód vstupenky, např. AB3D-7KQX" autocapitalize="characters" spellcheck="false" maxlength="40" />
-          <button class="btn btn-grad">Ověřit</button>
-        </form>
-        <div class="a-scan">
-          <video id="aVideo" playsinline muted hidden></video>
-          <canvas id="aCanvas" hidden></canvas>
-          <button class="btn btn-ghost btn-block" data-a="scan" id="aScanBtn">${I('qr')} ${scan.stream ? 'Vypnout kameru' : 'Skenovat QR kamerou'}</button>
-          <p class="muted small">Kamera funguje jen přes HTTPS (doména nebo tunel), ne přes http://192.168…</p>
-        </div>
-      </div>
-      <div class="a-result" id="aResult"><p class="muted">Naskenuj QR kód nebo napiš kód z vstupenky.</p></div>
-    </section>`;
-  }
-  async function verify(code, markPaid = false, confirm = false) {
-    const box = $('#aResult');
-    if (!box) return;
-    if (!confirm) box.innerHTML = `<p class="muted">Ověřuji…</p>`;
-    let r;
-    try { r = await rpc('admin_check_in', { p_code: code, p_mark_paid: markPaid, p_confirm: confirm }); } catch { box.innerHTML = ''; return; }
-    const head = (cls, title, sub = '') => `<div class="a-res ${cls}"><p class="a-res-title">${title}</p>${sub ? `<p class="a-res-sub">${sub}</p>` : ''}`;
-    const info = r.result === 'not_found' ? '' : `<dl class="a-res-info">
-        <div><dt>Jméno</dt><dd>${esc(r.name)}</dd></div>
-        <div><dt>Akce</dt><dd>${esc(r.event_title)}, ${VENUES[r.event_venue] || ''}, ${when(r.event_starts_at)}</dd></div>
-        <div><dt>Vstupů</dt><dd class="a-big">${r.qty}×</dd></div>
-        <div><dt>Cena</dt><dd>${r.total_czk ? kc(r.total_czk) : 'Zdarma'}</dd></div>
-        <div><dt>Kód</dt><dd class="a-mono">${esc(r.code)}</dd></div>
-      </dl>`;
-    const next = `<button class="btn btn-ghost" data-a="next">Další</button>`;
-    const c = esc(r.code || code);
-    switch (r.result) {
-      case 'not_found': box.innerHTML = head('bad', 'Kód neexistuje', `Zkontroluj kód ${c}.`) + `<div class="a-res-actions">${next}</div></div>`; break;
-      case 'cancelled': box.innerHTML = head('bad', 'Vstupenka je zrušená') + info + `<div class="a-res-actions">${next}</div></div>`; break;
-      case 'already': box.innerHTML = head('warn', 'Už odbaveno', `v ${hm(r.checked_in_at)} (${dmy(r.checked_in_at)})`) + info + `<div class="a-res-actions">${next}</div></div>`; break;
-      case 'unpaid': box.innerHTML = head('warn', `Zaplatit u vstupu: ${kc(r.total_czk)}`, 'Vyber platbu a pak odbav.') + info
-        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}">Zaplaceno ${kc(r.total_czk)}, odbavit</button>${next}</div></div>`; break;
-      case 'ready': box.innerHTML = head('ok', 'Platná vstupenka') + info
-        + `<div class="a-res-actions"><button class="btn btn-grad" data-a="checkin" data-code="${c}">Odbavit ${r.qty}× vstup</button>${next}</div></div>`; break;
-      case 'checked_in': box.innerHTML = head('ok done', `${I('check')} Odbaveno`, `${esc(r.name)}, ${r.qty}× vstup`) + info + `<div class="a-res-actions">${next}</div></div>`;
-        if (navigator.vibrate) navigator.vibrate(80);
-        break;
-      default: box.innerHTML = `<p class="muted">Neznámý výsledek.</p>`;
-    }
-    box.querySelector('[data-a=checkin], [data-a=next]')?.focus();
-  }
-  async function startScan() {
-    const video = $('#aVideo'), canvas = $('#aCanvas');
-    if (!navigator.mediaDevices?.getUserMedia) { toast('Prohlížeč nepovolil kameru. Otevři administraci přes HTTPS.'); return; }
-    if (!window.jsQR) { toast('Čtečka QR se nenačetla.'); return; }
-    try {
-      scan.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    } catch (e) { toast('Kamera není dostupná: ' + esc(e.message)); return; }
-    video.srcObject = scan.stream; video.hidden = false;
-    await video.play();
-    $('#aScanBtn').innerHTML = `${I('x')} Vypnout kameru`;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const tick = () => {
-      if (!scan.stream) return;
-      if (video.readyState === video.HAVE_ENOUGH_DATA) {
-        const w = 480, h = Math.round((video.videoHeight / video.videoWidth) * w) || 360;
-        canvas.width = w; canvas.height = h;
-        ctx.drawImage(video, 0, 0, w, h);
-        const img = ctx.getImageData(0, 0, w, h);
-        const code = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
-        if (code && code.data && code.data !== scan.last) {
-          scan.last = code.data;
-          setTimeout(() => { scan.last = ''; }, 3000);
-          verify(code.data);
-        }
-      }
-      scan.raf = requestAnimationFrame(tick);
-    };
-    scan.raf = requestAnimationFrame(tick);
-  }
-  function stopScan() {
-    cancelAnimationFrame(scan.raf);
-    if (scan.stream) scan.stream.getTracks().forEach((t) => t.stop());
-    scan.stream = null;
-    const v = $('#aVideo');
-    if (v) { v.hidden = true; v.srcObject = null; }
-    const b = $('#aScanBtn');
-    if (b) b.innerHTML = `${I('qr')} Skenovat QR kamerou`;
   }
 
   /* ================= AKCE ================= */
@@ -353,7 +270,7 @@
           <td class="small">${esc(m.email)}</td>
           <td><select name="plan" aria-label="Tarif">${Object.entries(PLANS).map(([k, l]) => `<option value="${k}" ${m.plan === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
           <td><input name="plan_until" type="date" value="${m.plan_until ? toLocalInput(m.plan_until).slice(0, 10) : ''}" aria-label="Platnost tarifu" /></td>
-          <td class="a-roles">${Object.entries(ROLES).map(([k, l]) => `<label><input type="checkbox" name="role" value="${k}" ${(m.roles || []).includes(k) ? 'checked' : ''}/> ${l}</label>`).join('')}</td>
+          <td class="a-roles">${Object.entries(ROLES).map(([k, l]) => `<label title="${ROLE_HINT[k]}"><input type="checkbox" name="role" value="${k}" ${(m.roles || []).includes(k) ? 'checked' : ''}/> ${l}</label>`).join('')}</td>
           <td class="small a-nowrap">${ago(m.last_active)}<div class="muted">${m.tickets} vstupenek</div></td>
           <td class="a-actions"><button class="btn btn-sm btn-grad" data-a="save-member">Uložit</button>
             ${m.user_id === st.account.user_id ? '' : `<button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${m.user_id}">Smazat</button>`}</td>
@@ -549,15 +466,8 @@
     const a = el.dataset.a, id = el.dataset.id;
     switch (a) {
       case 'close': closeModal(); break;
-      case 'logout': stopScan(); await sb.auth.signOut(); break;
+      case 'logout': await sb.auth.signOut(); break;
       case 'reload-stats': reload('stats'); break;
-      case 'scan': if (scan.stream) stopScan(); else startScan(); break;
-      case 'next': {
-        $('#aResult').innerHTML = `<p class="muted">Naskenuj QR kód nebo napiš kód z vstupenky.</p>`;
-        const i = $('#aCodeIn'); if (i) { i.value = ''; i.focus(); }
-        break;
-      }
-      case 'checkin': el.disabled = true; await verify(el.dataset.code, true, true); break;
       case 'past': st.past = el.checked; reload('events'); break;
       case 'new-event': eventForm(); break;
       case 'edit-event': eventForm((st.events || []).find((x) => x.id === id)); break;
@@ -642,7 +552,7 @@
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
     if (!sb) return;
-    const known = ['aLogin', 'aCode', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo'];
+    const known = ['aLogin', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo'];
     if (!known.includes(f.id) && !f.classList.contains('a-content') && !f.classList.contains('a-resolve')) return;
     ev.preventDefault();
     const fd = new FormData(f);
@@ -652,7 +562,6 @@
       if (error) { const m = f.querySelector('.w-err'); m.textContent = errText(error); m.hidden = false; }
       return;
     }
-    if (f.id === 'aCode') { const c = String(fd.get('code') || '').trim(); if (c) verify(c); return; }
     if (f.id === 'aSearch') { st.q = String(fd.get('q') || '').trim(); reload('members'); return; }
     if (f.id === 'aPSearch') { st.pq = String(fd.get('q') || '').trim(); reload('profiles'); return; }
     if (f.id === 'aASearch') { st.aq = String(fd.get('q') || '').trim(); reload('audit'); return; }

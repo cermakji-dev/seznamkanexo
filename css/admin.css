@@ -195,3 +195,7 @@
   .admin .topbar .a-who { display: none; }
   .admin .topbar .a-tabs a { padding: 8px 10px; }
 }
+
+/* odkaz na samostatnou kontrolu vstupenek */
+.a-tabs a.a-door-link { margin-left: 6px; padding-left: 16px; border-left: 1px solid var(--rule); }
+.a-tabs a.a-door-link::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; }

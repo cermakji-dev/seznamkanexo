@@ -44,19 +44,27 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - **Akce** (`events`) a **vstupenky** (`tickets`): rezervace 1–4 vstupů, kapacita, akce jen pro NEXO+, přednostní registrace pro NEXO+, sleva NEXO+ (−20 %, akce NEXO −10 %).
   Placené vstupenky se platí u vstupu (stav „Platba u vstupu“), zdarma jsou hned potvrzené. Zrušit lze do začátku akce.
 - Vstupenka má kód `XXXX-XXXX` a QR `NEXO-T:XXXX-XXXX` (bez 0/O a 1/I).
+- **Vstup** `/vstup/`: samostatná aplikace pro kontrolu vstupenek u dveří (dřív záložka Odbavení v administraci).
+  - Smí sem správce, tester a role **Vstup** (`door`). Ta nevidí nic jiného: v administraci dostane jen odkaz sem.
+  - Na mobilu rovnou kamera se skenerem QR, výsledek přes celou obrazovku (zelená = platná, oranžová = platit u vstupu / už uvnitř / jiná akce, červená = neplatná), zvuk a vibrace, po odbavení se sama vrátí ke skenování. Obrazovka během skenování nezhasne.
+  - Nahoře vybraná akce a počty: uvnitř, ještě nepřišlo, platí u vstupu (obnovují se každých 20 s, když je u dveří víc lidí).
+  - Seznam hostů s hledáním podle jména, e-mailu nebo kódu, když někdo nemá QR.
+  - Na desktopu skener a seznam vedle sebe. Dá se přidat na plochu telefonu jako aplikace.
+  - Kamera potřebuje HTTPS. `deploy/update.sh` na serveru jednorázově opraví nginx, který dřív kameru zakazoval (`Permissions-Policy: camera=()`).
+  - Databáze: `door_events`, `door_tickets`, `admin_check_in` (migrace `0006_door_checkin.sql`).
 - **Administrace** `/admin/` s rolemi (`members.roles`, jeden účet může mít víc rolí):
 
-  | Sekce | Správce | Moderátor | Tester |
-  |---|:-:|:-:|:-:|
-  | Přehled a statistiky | ✓ | ✓ | ✓ |
-  | Odbavení vstupenek | ✓ | | ✓ |
-  | Akce a vstupenky | ✓ | | |
-  | Členové (tarify, role) | ✓ | | |
-  | Seznamka: ověření, skrytí, mazání fotek a účtů | ✓ | ✓ | |
-  | Nahlášení: vyřízení s poznámkou | ✓ | ✓ | |
-  | Obsah webu (texty, ceny, FAQ) | ✓ | | |
-  | Testování: vlastní tarif, reset dat, testovací a ukázkové účty | ✓ | | ✓ |
-  | Záznam změn | ✓ | | |
+  | Sekce | Správce | Moderátor | Tester | Vstup |
+  |---|:-:|:-:|:-:|:-:|
+  | Kontrola vstupenek `/vstup/` | ✓ | | ✓ | ✓ |
+  | Přehled a statistiky | ✓ | ✓ | ✓ | |
+  | Akce a vstupenky | ✓ | | | |
+  | Členové (tarify, role) | ✓ | | | |
+  | Seznamka: ověření, skrytí, mazání fotek a účtů | ✓ | ✓ | | |
+  | Nahlášení: vyřízení s poznámkou | ✓ | ✓ | | |
+  | Obsah webu (texty, ceny, FAQ) | ✓ | | | |
+  | Testování: vlastní tarif, reset dat, testovací a ukázkové účty | ✓ | | ✓ | |
+  | Záznam změn | ✓ | | | |
 
   - Práva hlídá databáze, ne stránka (`private.has_role`, `private.require_role`). Moderátor nesmaže účet, který má roli; správce si nemůže sám odebrat roli správce.
   - Každá změna v administraci se zapisuje do `audit_log` (kdo, kdy, co, stav před a po).

@@ -50,9 +50,11 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
-    add_header Permissions-Policy "geolocation=(self), camera=(), microphone=()" always;
+    add_header Permissions-Policy "geolocation=(self), camera=(self), microphone=()" always;
 
     location = /app { return 301 /app/; }
+    location = /vstup { return 301 /vstup/; }
+    location = /admin { return 301 /admin/; }
     location /app/ { try_files \$uri \$uri/ /app/index.html; }
     location / { try_files \$uri \$uri/ /index.html; }
 

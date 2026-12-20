@@ -402,7 +402,8 @@
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
               <a href="#clenstvi" class="btn btn-ghost btn-sm">Tarify</a>
-              ${(a.roles || []).length || a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
+              ${(a.roles || []).some((r) => r !== 'door') || a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
+              ${(a.roles || []).some((r) => ['admin', 'tester', 'door'].includes(r)) ? `<a href="vstup/" class="btn btn-ghost btn-sm">${I('qr')} Vstup</a>` : ''}
               <button class="btn btn-ghost btn-sm" data-act="logout">${I('logout')} Odhlásit</button>
             </div>
           </div>

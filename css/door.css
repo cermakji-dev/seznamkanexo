@@ -1,0 +1,130 @@
+/* NEXO Vstup — kontrola vstupenek u dveří. Mobil v tmavém klubu: velké písmo, tlačítka pod palcem,
+   výsledek skenu přes celou obrazovku v barvě, kterou jde přečíst koutkem oka. */
+.door { min-height: 100dvh; }
+.door-bar { position: sticky; top: 0; z-index: 20; }
+.door-bar-r { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.door-admin { font-size: 13px; color: var(--muted); text-decoration: none; }
+.door-admin:hover { color: #fff; }
+.door .icon-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line2); background: none; color: #cfc8de; display: inline-grid; place-items: center; }
+.door .icon-btn .ic { width: 18px; height: 18px; }
+.door-main { width: min(1180px, 100%); margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.door-empty, .door-login { max-width: 420px; margin: 12vh auto 0; display: grid; gap: 12px; text-align: left; }
+.door-empty h1, .door-login h1 { font-family: var(--display); font-weight: 300; font-size: 34px; margin: 0; }
+.door-empty .spin { justify-self: center; }
+.door-pad { padding: 18px 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* akce + počty */
+.door-event { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.door-event-t { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.door-event-t b { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.door-event-t span { font-size: 13px; color: var(--muted); }
+.door-event-ch { font-size: 13px; color: var(--paper); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(243, 238, 249, .35); flex: none; }
+.door-event-none { cursor: default; }
+.door-event-none div { display: grid; gap: 4px; }
+.door-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.door-count { display: grid; gap: 2px; padding: 10px 12px; border-left: 1px solid var(--rule); }
+.door-count:first-child { border-left: 0; padding-left: 2px; }
+.door-count-v { font-family: var(--display); font-weight: 200; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--paper); }
+.door-count:first-child .door-count-v { color: #9cf7c4; }
+.door-count-l { font-size: 12px; color: var(--muted); }
+
+/* přepínač skener / hosté (na desktopu obojí vedle sebe) */
+.door-seg { width: 100%; }
+.door-seg button { flex: 1; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+.door-seg .ic { width: 16px; height: 16px; }
+.door-body { display: grid; gap: 14px; }
+.door-scan, .door-list { display: grid; gap: 12px; align-content: start; }
+.door-body > [data-off] { display: none; }
+
+/* kamera */
+.door-cam { position: relative; aspect-ratio: 1; max-height: 62dvh; width: 100%; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #0b0910; border: 1px solid var(--line2); }
+.door-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.door-cam:not(.on) video { display: none; }
+.door-frame { position: absolute; inset: 18%; pointer-events: none; }
+.door-frame i { position: absolute; width: 34px; height: 34px; border: 3px solid rgba(255, 255, 255, .85); }
+.door-frame i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.door-frame i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 10px; }
+.door-frame i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 10px; }
+.door-frame i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+.door-cam:not(.on) .door-frame i { border-color: rgba(255, 255, 255, .18); }
+.door-cam-off { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
+.door-cam-off p { margin: 0; max-width: 30ch; }
+.door-cam-off .btn { height: 52px; padding: 0 22px; font-size: 16px; }
+.door-cam-off .ic { width: 20px; height: 20px; }
+.door-cam-stop { justify-self: center; }
+.door-code { display: flex; gap: 8px; }
+.door-code input, .door-search input { flex: 1; min-width: 0; height: 52px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .04); color: #fff; padding: 0 14px; font: inherit; font-size: 16px; letter-spacing: .04em; }
+.door-code input::placeholder { letter-spacing: 0; }
+.door-code .btn { height: 52px; padding: 0 20px; }
+
+/* hosté */
+.door-search { position: relative; display: flex; }
+.door-search > .ic { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; color: var(--muted); }
+.door-search input { padding-left: 42px; letter-spacing: 0; }
+.door-guests { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.door-guests li { border-bottom: 1px solid var(--rule); }
+.door-guests button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 12px 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.door-guests button:hover { background: rgba(255, 255, 255, .03); }
+.door-g-name { display: grid; gap: 2px; min-width: 0; }
+.door-g-name b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.door-g-name small { font-size: 12px; font-variant-numeric: tabular-nums; }
+.door-g-qty { font-family: var(--display); font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.door-st { display: grid; justify-items: end; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 8px; min-width: 92px; text-align: right; }
+.door-st small { font-weight: 500; opacity: .8; }
+.st-warn { background: rgba(255, 194, 122, .12); color: #ffcf8a; }
+.st-ok { background: rgba(111, 240, 168, .1); color: #9cf7c4; }
+.st-in { background: rgba(255, 255, 255, .06); color: var(--muted); }
+
+/* výběr akce */
+.modal-pick { max-width: 480px; }
+.door-pick h2 { font-family: var(--display); font-weight: 300; margin: 0 0 12px; }
+.door-pick ul { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.door-pick li button { width: 100%; display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .03); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.door-pick li button.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.door-pick li span { display: grid; gap: 2px; }
+.door-pick li small { font-size: 13px; opacity: .7; }
+.door-pick-n { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ===== výsledek skenu ===== */
+.door-result { position: fixed; inset: 0; z-index: 60; display: grid; color: #fff; padding: calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom)); }
+.door-result[hidden] { display: none; }
+.door-result.is-wait { background: rgba(7, 6, 11, .88); place-items: center; }
+.door-result.is-ok { background: #0d5c37; }
+.door-result.is-done { background: #0a7a44; }
+.door-result.is-warn { background: #7a4a06; }
+.door-result.is-bad { background: #8a1530; }
+@media (prefers-reduced-motion: no-preference) {
+  .door-result:not(.is-wait) .door-res-in { animation: door-in .18s ease-out; }
+  @keyframes door-in { from { opacity: 0; transform: scale(.98); } }
+}
+.door-res-in { width: min(560px, 100%); margin: 0 auto; display: grid; grid-template-rows: auto 1fr auto; gap: 18px; min-height: 100%; }
+.door-result.is-wait .door-res-in { min-height: 0; place-items: center; }
+.door-res-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(34px, 9vw, 54px); line-height: 1.05; display: flex; gap: 12px; align-items: center; }
+.door-res-title .ic { width: 1em; height: 1em; stroke-width: 2.4; flex: none; }
+.door-res-sub { margin: 8px 0 0; font-size: 18px; opacity: .9; }
+.door-res-wrong { margin: 12px 0 0; display: flex; gap: 8px; align-items: center; font-weight: 600; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, .25); }
+.door-res-wrong .ic { width: 18px; height: 18px; flex: none; }
+.door-res-mid { align-self: center; display: grid; gap: 6px; }
+.door-res-qty { margin: 0; font-size: 22px; display: flex; align-items: baseline; gap: 10px; }
+.door-res-qty span { font-family: var(--display); font-weight: 200; font-size: clamp(110px, 34vw, 180px); line-height: .85; letter-spacing: -.02em; }
+.door-res-name { margin: 0; font-size: 26px; font-weight: 600; }
+.door-res-ev { margin: 0; font-size: 15px; opacity: .8; }
+.door-res-act { display: grid; gap: 10px; }
+.door .btn-xl { height: 60px; font-size: 18px; width: 100%; border-radius: 16px; }
+.door-result .btn-grad { background: #fff; color: #0a0710; }
+.door-result .btn-ghost { background: rgba(0, 0, 0, .22); border-color: rgba(255, 255, 255, .35); color: #fff; }
+.door-result .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+body.door-has-result { overflow: hidden; }
+
+/* desktop / tablet na šířku: skener a hosté vedle sebe */
+@media (min-width: 900px) {
+  .door-seg { display: none; }
+  .door-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 28px; }
+  .door-body > [data-off] { display: grid; }
+  .door-scan, .door-list { display: grid; gap: 12px; align-content: start; }
+  .door-cam { max-height: 58vh; }
+  .door-result { place-items: center; }
+  .door-res-in { min-height: min(640px, 100%); }
+}
+.door .door-seg button.on { background: var(--paper); color: var(--ink); box-shadow: none; }
