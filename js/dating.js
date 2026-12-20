@@ -331,15 +331,53 @@
       : `<div class="empty glass">${I('users')}<h3>Nikdo takový teď poblíž není</h3><p class="muted">Uber z filtrů, nebo se vrať večer, kdy je v Praze online nejvíc lidí.</p><button class="btn btn-ghost" data-d="f-reset">Zrušit filtry</button></div>`);
   }
 
+  const KM_STEPS = [1, 2, 3, 5, 10, 15, 25, 50, 100, null];
+  const kmLabel = (i) => (KM_STEPS[i] == null ? 'Jakákoli' : `do ${KM_STEPS[i]} km`);
+  function slider2(label, key, min, max, lo, hi, unit) {
+    lo = Math.max(min, Math.min(max, lo)); hi = Math.max(lo, Math.min(max, hi));
+    const pct = (v) => ((v - min) / (max - min)) * 100;
+    const out = (a, b) => (a === min && b === max ? 'Všichni' : `${a === min ? '' : a}${a === min ? 'do ' : '–'}${b === max ? (a === min ? b : `${b}+`) : b}${unit}`).replace(/^–/, '');
+    return `<div class="d-slider" data-kind="pair" data-min="${min}" data-max="${max}" data-unit="${unit}">
+      <div class="d-slider-head"><span>${label}</span><output>${lo === min && hi === max ? 'Všichni' : `${lo}–${hi}${unit}`}</output></div>
+      <div class="d-track" style="--a:${pct(lo)}%;--b:${pct(hi)}%"><i></i>
+        <input type="range" name="min_${key}" min="${min}" max="${max}" step="1" value="${lo}" aria-label="${label} od" />
+        <input type="range" name="max_${key}" min="${min}" max="${max}" step="1" value="${hi}" aria-label="${label} do" />
+      </div>
+    </div>`;
+  }
+  function syncSlider(input) {
+    const box = input.closest('.d-slider');
+    if (!box) return;
+    const track = box.querySelector('.d-track'), out = box.querySelector('output');
+    if (box.dataset.kind === 'km') {
+      const i = Number(input.value);
+      track.style.setProperty('--b', `${(i / (KM_STEPS.length - 1)) * 100}%`);
+      out.textContent = kmLabel(i);
+      return;
+    }
+    const min = Number(box.dataset.min), max = Number(box.dataset.max), unit = box.dataset.unit;
+    const [a, b] = box.querySelectorAll('input');
+    let lo = Number(a.value), hi = Number(b.value);
+    if (lo > hi) { if (input === a) { lo = hi; a.value = lo; } else { hi = lo; b.value = hi; } }
+    track.style.setProperty('--a', `${((lo - min) / (max - min)) * 100}%`);
+    track.style.setProperty('--b', `${((hi - min) / (max - min)) * 100}%`);
+    out.textContent = lo === min && hi === max ? 'Všichni' : `${lo}–${hi}${hi === max ? '+' : ''}${unit}`;
+  }
+
   function filtersModal() {
     const f = st.filters;
-    const num = (name, v, ph, min, max) => `<input type="number" name="${name}" value="${v ?? ''}" placeholder="${ph}" min="${min}" max="${max}" />`;
+    const km = KM_STEPS.indexOf(f.max_km) >= 0 ? KM_STEPS.indexOf(f.max_km) : KM_STEPS.length - 1;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
-      <div class="d-two">
-        <label class="field"><span>Věk</span><div class="d-range">${num('min_age', f.min_age > 18 ? f.min_age : null, '18', 18, 99)}–${num('max_age', f.max_age < 99 ? f.max_age : null, '99', 18, 99)}</div></label>
-        <label class="field"><span>Vzdálenost</span><select name="max_km">${[['', 'Jakákoli'], [1, 'do 1 km'], [2, 'do 2 km'], [5, 'do 5 km'], [10, 'do 10 km'], [25, 'do 25 km'], [100, 'do 100 km']].map(([v, l]) => `<option value="${v}" ${String(f.max_km ?? '') === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-        <label class="field"><span>Výška (cm)</span><div class="d-range">${num('min_height', f.min_height, 'od', 120, 230)}–${num('max_height', f.max_height, 'do', 120, 230)}</div></label>
-        <label class="field"><span>Váha (kg)</span><div class="d-range">${num('min_weight', f.min_weight, 'od', 35, 250)}–${num('max_weight', f.max_weight, 'do', 35, 250)}</div></label>
+      <div class="d-sliders">
+        ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
+        <div class="d-slider" data-kind="km">
+          <div class="d-slider-head"><span>Vzdálenost</span><output>${kmLabel(km)}</output></div>
+          <div class="d-track" style="--a:0%;--b:${(km / (KM_STEPS.length - 1)) * 100}%"><i></i>
+            <input type="range" name="km_idx" min="0" max="${KM_STEPS.length - 1}" step="1" value="${km}" aria-label="Maximální vzdálenost" />
+          </div>
+        </div>
+        ${slider2('Výška', 'height', 150, 210, f.min_height ?? 150, f.max_height ?? 210, ' cm')}
+        ${slider2('Váha', 'weight', 45, 140, f.min_weight ?? 45, f.max_weight ?? 140, ' kg')}
       </div>
       <div class="d-chipset"><label class="d-chk"><input type="checkbox" name="online" ${f.online ? 'checked' : ''} /><span>Jen online</span></label><label class="d-chk"><input type="checkbox" name="has_photo" ${f.has_photo ? 'checked' : ''} /><span>Jen s fotkou</span></label></div>
       ${sec('Hledá', chips('looking', OPT.looking, f.looking))}
@@ -374,7 +412,7 @@
     const ph = p.photos || [];
     return `<article class="pcard ${isTop ? 'top' : ''}" data-id="${p.id}" data-i="0">
       ${ph.length ? `<img class="pcard-img" src="${esc(photoUrl(ph[0]))}" alt="" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
-      <div class="stamp stamp-like">LIKE</div><div class="stamp stamp-nope">NOPE</div>
+      <div class="stamp stamp-like" aria-hidden="true">Líbí</div><div class="stamp stamp-nope" aria-hidden="true">Další</div>
       <div class="pcard-info">
         <h2>${esc(p.display_name)}, ${p.age} ${p.online ? '<i class="dot"></i>' : ''}</h2>
         <div class="pcard-meta">${p.distance_m != null ? `${I('pin')} ${fmtDist(p.distance_m)}` : ''} ${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</div>
@@ -407,12 +445,33 @@
 
   function meView() {
     const m = st.me;
+    const slots = Array.from({ length: 6 }, (_, i) => m.photos[i]);
     return `<div class="d-me">
-      <div class="glass d-me-card">
-        <h3>Moje fotky <small class="muted">${m.photos.length}/6</small></h3>
-        <div class="d-photos">
-          ${m.photos.map((ph, i) => `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`).join('')}
-          ${m.photos.length < 6 ? `<label class="d-photo d-photo-add">${I('plus')}<span>Přidat</span><input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>` : ''}
+      <div class="d-me-side">
+        <div class="glass d-me-card d-preview">
+          <div class="d-preview-img">${avatar({ ...m, id: uid() })}</div>
+          <div class="d-preview-txt">
+            <b>${esc(m.display_name)}, ${ageOf(m.birthdate)}</b>
+            <div class="tags">${(m.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
+            <p class="muted small">Takhle tě uvidí ostatní.${m.photos.length ? '' : ' S fotkou tě lidé najdou snáz.'}</p>
+          </div>
+        </div>
+        <div class="glass d-me-card">
+          <h3>Fotky <small class="muted">${m.photos.length} z 6</small></h3>
+          <div class="d-photos">
+            ${slots.map((ph, i) => ph
+              ? `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
+              : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
+          </div>
+          <p class="muted small">Z fotek před nahráním odstraníme polohu a další údaje z fotoaparátu.</p>
+        </div>
+        <div class="glass d-me-card">
+          <h3>Účet</h3>
+          <p class="muted small">${esc(st.session.user.email)}</p>
+          <div class="btn-row" style="justify-content:flex-start">
+            <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
+            <button class="btn btn-ghost btn-sm" data-d="delete-account">${I('trash')} Smazat účet</button>
+          </div>
         </div>
       </div>
       <form id="dProfile" class="glass d-me-card d-form">
@@ -446,14 +505,6 @@
           <label class="check"><input type="checkbox" name="hide" ${m.hide_distance ? 'checked' : ''} /> Skrýt moji vzdálenost</label>`, false)}
         <button class="btn btn-grad btn-block">Uložit profil</button>
       </form>
-      <div class="glass d-me-card">
-        <h3>Účet</h3>
-        <p class="muted small">${esc(st.session.user.email)}</p>
-        <div class="btn-row" style="justify-content:flex-start">
-          <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
-          <button class="btn btn-ghost btn-sm" data-d="delete-account">${I('trash')} Smazat účet</button>
-        </div>
-      </div>
     </div>`;
   }
 
@@ -795,11 +846,13 @@
       return;
     }
     if (f.id === 'dFilters') {
-      const n = (k) => (fd.get(k) ? Number(fd.get(k)) : null);
+      const n = (k) => (fd.get(k) !== null && fd.get(k) !== '' ? Number(fd.get(k)) : null);
+      const edge = (v, bound) => (v === bound ? null : v);  // krajní hodnota = bez omezení
       st.filters = {
         online: !!fd.get('online'), has_photo: !!fd.get('has_photo'),
-        min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: n('max_km'),
-        min_height: n('min_height'), max_height: n('max_height'), min_weight: n('min_weight'), max_weight: n('max_weight'),
+        min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
+        min_height: edge(n('min_height'), 150), max_height: edge(n('max_height'), 210),
+        min_weight: edge(n('min_weight'), 45), max_weight: edge(n('max_weight'), 140),
         looking: fd.getAll('looking'), positions: fd.getAll('positions'), tribes: fd.getAll('tribes'), body_types: fd.getAll('body_types'),
         relationship: fd.getAll('relationship'), meet_at: fd.getAll('meet_at'), nsfw: fd.getAll('nsfw'), gender: fd.getAll('gender'),
       };
@@ -814,6 +867,10 @@
       delete st.people[target]; st.grid = null; st.deck = null; st.convos = null;
       closeModal(); draw(); toast('Děkujeme, hlášení prověříme.');
     }
+  });
+
+  document.addEventListener('input', (ev) => {
+    if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
   });
 
   document.addEventListener('keydown', (ev) => {

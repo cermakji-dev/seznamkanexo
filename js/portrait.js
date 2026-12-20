@@ -55,7 +55,7 @@
     const kind = kinds[Math.floor(r() * kinds.length)];
     const glow = 0.32 + r() * 0.2;
 
-    return `<svg class="portrait" viewBox="0 0 200 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    return `<svg class="portrait" viewBox="0 0 200 250" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
   <defs>
     <radialGradient id="l${uid}" cx="0" cy="0.35" r="0.95"><stop offset="0" stop-color="hsl(${L} 95% 62%)" stop-opacity="${glow}"/><stop offset="1" stop-color="hsl(${L} 95% 50%)" stop-opacity="0"/></radialGradient>
     <radialGradient id="r${uid}" cx="1" cy="0.55" r="0.95"><stop offset="0" stop-color="hsl(${R} 95% 62%)" stop-opacity="${glow * 0.9}"/><stop offset="1" stop-color="hsl(${R} 95% 50%)" stop-opacity="0"/></radialGradient>
