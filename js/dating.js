@@ -57,7 +57,7 @@
     root: null, mounted: false, booted: false, session: null, me: null,
     view: 'grid', authMode: 'login', busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
-    filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
+    filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', interest: null, interestTab: 'likes', explore: null, seen: 0,
@@ -103,7 +103,7 @@
   function modal(html, cls = '') {
     const m = $('#modal');
     if (st.chat && cls !== 'modal-chat') disposeChat();
-    if (cls !== 'modal-profile') { st.profileId = null; st.profileSeq++; }
+    if (cls !== 'modal-profile') { st.profileId = null; st.profilePending = null; st.profileSeq++; }
     if (cls !== 'modal-chat') st.chatSeq++;
     m.innerHTML = `<div class="modal-backdrop" data-act="close-modal"></div><div class="modal ${cls}" role="dialog" aria-modal="true"${cls === 'modal-chat' ? ' aria-label="Chat"' : cls === 'modal-profile' ? ' aria-label="Detail profilu"' : ''}><button class="modal-x" data-act="close-modal" aria-label="Zavřít">${I('x')}</button>${html}</div>`;
     m.classList.add('open');
@@ -113,7 +113,7 @@
     $('#modal').classList.remove('open');
     $('#modal').innerHTML = '';
     document.body.style.overflow = '';
-    st.profileId = null; st.profileSeq++; st.chatSeq++;
+    st.profileId = null; st.profilePending = null; st.profileSeq++; st.chatSeq++;
     if (st.chat) { disposeChat(); if (st.view === 'chats' && st.session && st.me) draw(); }
   }
 
@@ -979,23 +979,75 @@
       await loadGrid(); if (st.profileId !== id) return;
       ids = profileList(id); i = ids.indexOf(id);
     }
-    if (i >= 0 && ids[i + step]) openProfile(ids[i + step]);
+    if (i >= 0 && ids[i + step]) openProfile(ids[i + step], step);
   }
-  async function openProfile(id) {
+  // Keep the dialog and backdrop mounted when paging through members.
+  // Decode the next first photograph in advance, with a short deadline for slow networks.
+  async function prepareProfilePhoto(p) {
+    const path = p.photos?.[0];
+    if (!path) return;
+    const image = new Image();
+    image.src = photoUrl(path);
+    if (typeof image.decode !== 'function') return;
+    let timer;
+    await Promise.race([image.decode().catch(() => {}), new Promise((resolve) => { timer = setTimeout(resolve, 220); })]);
+    clearTimeout(timer);
+  }
+  function swapProfileContent(html, direction) {
+    const dialog = $('#modal.open .modal-profile');
+    const old = dialog?.querySelector('.d-profile-detail:not(.d-profile-leaving)');
+    if (!old || !direction) { modal(html, 'modal-profile'); return; }
+    // A quick second navigation interrupts any previous animation cleanly.
+    dialog.querySelectorAll('.d-profile-leaving').forEach((el) => el.remove());
+    old.classList.remove('d-profile-entering');
+    const template = document.createElement('template');
+    template.innerHTML = html.trim();
+    const next = template.content.firstElementChild;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) { old.replaceWith(next); return; }
+    // New content is first so any selectors and actions always address the current profile.
+    old.inert = true;
+    old.setAttribute('aria-hidden', 'true');
+    old.querySelectorAll('[id], [data-d]').forEach((el) => { el.removeAttribute('id'); el.removeAttribute('data-d'); });
+    old.classList.add('d-profile-leaving');
+    old.style.setProperty('--profile-direction', direction > 0 ? 1 : -1);
+    next.classList.add('d-profile-entering');
+    next.style.setProperty('--profile-direction', direction > 0 ? 1 : -1);
+    old.before(next);
+    const cleanup = () => { old.remove(); next.classList.remove('d-profile-entering'); };
+    next.addEventListener('animationend', cleanup, { once: true });
+    setTimeout(cleanup, 300);
+  }
+  async function openProfile(id, direction = 0) {
+    if (st.profilePending?.id === id && st.profilePending.seq === st.profileSeq) return;
     const seq = ++st.profileSeq;
     st.chatSeq++;
+    const pending = st.profilePending = { id, seq };
     const self = id === uid();
-    const p = self ? { ...st.me, id: uid(), age: ageOf(st.me.birthdate) } : await person(id, true);
+    let p;
+    try {
+      if (self) p = { ...st.me, id: uid(), age: ageOf(st.me.birthdate) };
+      else {
+        const { data, error } = await sb.rpc('profile_cards', { p_ids: [id] });
+        if (error) throw error;
+        if (seq !== st.profileSeq) return;
+        if (data?.[0]) p = st.people[id] = { ...st.people[id], ...data[0] };
+      }
+      if (!p) { if (seq === st.profileSeq) toast('Profil není dostupný'); return; }
+      if (direction) await prepareProfilePhoto(p);
+    } catch (error) {
+      if (seq === st.profileSeq) toast(esc(errText(error)));
+      return;
+    } finally { if (st.profilePending === pending) st.profilePending = null; }
     if (seq !== st.profileSeq) return;
-    if (!p) return toast('Profil není dostupný');
     if (!self) sb.rpc('view_profile', { p_target: id });
     if (st.chat) disposeChat();
     st.profileId = id;
-    modal(profileDetail(p, self), 'modal-profile');
+    swapProfileContent(profileDetail(p, self), direction);
     updateProfileNav();
     const gallery = $('#dProfileGallery');
     if (gallery) {
-      gallery.addEventListener('scroll', () => syncGallery(gallery), { passive: true });
+      gallery.addEventListener('scroll', () => { if (st.profileId === id && gallery.isConnected) syncGallery(gallery); }, { passive: true });
       gallery.addEventListener('dblclick', (ev) => { if (!self && ev.target.matches('img')) { ev.preventDefault(); likeProfile(id); } });
     }
     const ids = profileList(id), index = ids.indexOf(id);

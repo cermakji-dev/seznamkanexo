@@ -440,3 +440,28 @@ body.dating-app { max-width: 100%; }
   .dating-app .d-profile-media .d-gallery { scroll-behavior: auto; }
   .msg-tools { transition: none; }
 }
+
+/* Paging within a mounted profile dialog instead of replaying the modal/backdrop animation. */
+.dating-app .modal-profile { isolation: isolate; }
+.dating-app .modal-profile .modal-x { z-index: 4; }
+.dating-app .modal-profile > .d-profile-detail { position: relative; background: #19191d; }
+.dating-app .modal-profile > .d-profile-entering {
+  z-index: 2;
+  animation: nexo-profile-enter 210ms cubic-bezier(.22,.72,.25,1) both;
+}
+.dating-app .modal-profile > .d-profile-leaving {
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none;
+  animation: nexo-profile-leave 210ms cubic-bezier(.35,.03,.35,1) both;
+}
+@keyframes nexo-profile-enter {
+  from { opacity: .16; transform: translateX(calc(var(--profile-direction,1) * 28px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes nexo-profile-leave {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(calc(var(--profile-direction,1) * -22px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dating-app .modal-profile > .d-profile-entering, .dating-app .modal-profile > .d-profile-leaving { animation: none; }
+}
