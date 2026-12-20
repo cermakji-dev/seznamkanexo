@@ -307,7 +307,15 @@
     if (!st.booted) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
+    const scrolls = ['.d-right-side', '#dSideChats', '.d-inline-filters'].map((selector) => {
+      const node = $(selector);
+      return [selector, node?.scrollTop || 0, node?.scrollLeft || 0];
+    });
     st.root.innerHTML = shell();
+    for (const [selector, top, left] of scrolls) {
+      const node = $(selector);
+      if (node) { node.scrollTop = top; node.scrollLeft = left; }
+    }
     if (st.convos === null && !st.convosLoading) loadConvos();
     if (st.view === 'swipe') bindDrag();
   }
