@@ -136,3 +136,60 @@
   .dating-app .d-swipe .round-lg { width: 48px; height: 48px; }
   .dating-app .d-card-actions button { font-size: 12px; }
 }
+
+/* Desktop workspace: incoming conversations / discovery / navigation and filters. */
+.d-chat-side, .d-right-filters { display: none; }
+.d-right-side { display: contents; }
+.d-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px 12px; }
+.d-side-head h2, .d-side-filter h2 { font-size: 15px; font-weight: 650; color: var(--paper); margin: 0; }
+.d-side-head h2 { display: flex; align-items: center; gap: 8px; font-size: 19px; letter-spacing: -.025em; }
+.d-side-list { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
+.d-side-empty { padding: 18px 8px; display: grid; gap: 12px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.d-side-thread { display: grid; grid-template-columns: 42px minmax(0,1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 65px; padding: 9px 7px; border: 0; border-radius: 9px; background: transparent; text-align: left; }
+.d-side-thread:hover { background: #222226; }
+.d-side-thread.unread { background: #26232c; }
+.d-side-avatar { width: 42px; height: 42px; position: relative; }
+.d-side-avatar .d-av { width: 100%; height: 100%; border-radius: 50%; }
+.d-side-avatar > .dot { position: absolute; right: 0; bottom: 1px; border: 2px solid #101012; width: 12px; height: 12px; }
+.d-side-copy { display: grid; gap: 2px; min-width: 0; }
+.d-side-copy b, .d-side-copy small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.d-side-copy b { font-size: 14px; font-weight: 650; }
+.d-side-copy small, .d-side-meta small { color: var(--muted); font-size: 12px; }
+.d-side-copy small .ic { vertical-align: middle; }
+.d-side-thread.unread .d-side-copy small { color: var(--paper); }
+.d-side-meta { display: grid; justify-items: end; gap: 5px; align-self: center; min-width: 0; }
+.d-side-meta small { white-space: nowrap; font-size: 11px; }
+.d-side-filter { display: grid; gap: 12px; }
+.d-side-filter-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.d-side-quick { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+.d-side-quick > :nth-child(-n+2) { grid-column: 1 / -1; justify-content: flex-start; }
+.d-side-quick .d-fbtn .d-badge { margin-left: auto; }
+.d-side-tribes { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-side-filter .chip { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 6px 9px; border-radius: 7px; font-size: 12px; gap: 5px; line-height: 1.2; border-color: var(--line2); }
+.d-side-filter .chip .ic { width: 14px; height: 14px; }
+.d-side-filter .chip.on { background: #302939; color: #f4eaff; border-color: #746489; font-weight: 600; }
+@media (min-width: 1050px) {
+  .dating-app .d-page { width: min(1540px,100% - 48px); padding-top: 21px; }
+  .d-shell { grid-template-columns: clamp(210px,19vw,268px) minmax(0,1fr) clamp(186px,17vw,224px); grid-template-areas: "chat content right"; gap: clamp(16px,2vw,28px); }
+  .d-main { grid-area: content; }
+  .d-chat-side { grid-area: chat; display: flex; flex-direction: column; position: sticky; top: 88px; max-height: calc(100dvh - 106px); padding-right: 12px; border-right: 1px solid var(--line); min-height: 280px; min-width: 0; }
+  .d-right-side { display: flex; grid-area: right; position: sticky; top: 88px; flex-direction: column; gap: 18px; max-height: calc(100dvh - 106px); overflow-y: auto; overscroll-behavior-y: contain; padding-left: 12px; border-left: 1px solid var(--line); min-width: 0; scrollbar-width: thin; }
+  .dating-app .d-right-side .d-tabs { position: static; padding: 0; border: 0; min-height: 0; flex: none; gap: 3px; }
+  .dating-app .d-right-side .d-tabs button { min-height: 43px; padding: 9px 10px; font-size: 14px; }
+  .d-right-filters { display: block; border-top: 1px solid var(--line); padding-top: 18px; }
+  .dating-app .d-inline-filters { display: none; }
+  .dating-app .d-grid-browse { grid-template-columns: repeat(auto-fill,minmax(156px,1fr)); gap: 12px; }
+  .dating-app .d-grid-int { grid-template-columns: repeat(auto-fill,minmax(142px,1fr)); }
+  .dating-app .d-pro-sec, .dating-app .d-pro-photos .d-pro-sec, .dating-app .d-pro-settings .d-pro-sec { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .dating-app .d-pro-photos .d-pro-sec > :not(.d-pro-sec-h), .dating-app .d-pro-settings .d-pro-sec > :not(.d-pro-sec-h) { grid-column: 1; }
+  .dating-app .d-pro-head { grid-template-columns: 64px minmax(0,1fr); gap: 12px; }
+  .dating-app .d-pro-av { width: 64px; height: 64px; }
+  .dating-app .d-pro-preview { grid-column: 1/-1; justify-self: start; }
+  .d-shell-chat-view { grid-template-columns: minmax(0,1fr) clamp(186px,17vw,224px); grid-template-areas: "content right"; max-width: 1080px; margin-inline: auto; }
+  .d-shell-chat-view .d-chat-side { display: none; }
+}
+@media (min-width: 721px) and (max-width: 1049px) {
+  .d-shell { grid-template-columns: minmax(0,1fr) 156px; grid-template-areas: "content right"; gap: 20px; }
+  .d-main { grid-area: content; }
+  .dating-app .d-tabs { grid-area: right; border-right: 0; border-left: 1px solid var(--line); padding: 0 0 0 10px; }
+}

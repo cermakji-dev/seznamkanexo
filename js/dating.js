@@ -57,7 +57,7 @@
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
     view: 'grid', authMode: 'login', busy: false,
-    grid: null, deck: null, convos: null, taps: [], people: {},
+    grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null,
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
@@ -111,7 +111,7 @@
     $('#modal').classList.remove('open');
     $('#modal').innerHTML = '';
     document.body.style.overflow = '';
-    if (st.chat) { closeTyping(); st.chat = null; }
+    if (st.chat) { closeTyping(); st.chat = null; if (st.view === 'chats' && st.session && st.me) draw(); }
   }
 
   const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
@@ -175,6 +175,7 @@
           const x = st.chat.msgs.find((y) => y.id === m.id);
           if (x) { x.read_at = m.read_at; drawChatBody(); }
         }
+        clearTimeout(st.convoTimer); st.convoTimer = setTimeout(() => loadConvos(), 160);
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'taps', filter: `to_id=eq.${me}` }, async ({ new: t }) => {
         const p = await person(t.from_id);
@@ -186,7 +187,7 @@
         const other = m.user_a === me ? m.user_b : m.user_a;
         const p = await person(other);
         if (p && !$('.d-match')) matchModal(p);
-        st.convos = null;
+        loadConvos();
       })
       .subscribe();
     heartbeat();
@@ -200,13 +201,14 @@
     if (st.live) sb.removeChannel(st.live);
     st.live = null;
     clearInterval(st.hb);
+    clearTimeout(st.convoTimer);
   }
 
   async function onIncoming(m) {
     if (st.chat && st.chat.other === m.sender) {
       st.chat.msgs.push(m);
       drawChatBody();
-      sb.rpc('mark_read', { p_other: m.sender });
+      await sb.rpc('mark_read', { p_other: m.sender });
     } else {
       st.unreadMsgs++;
       const p = await person(m.sender);
@@ -214,8 +216,7 @@
       toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
-    st.convos = null;
-    if (st.view === 'chats' && !st.chat) loadConvos();
+    loadConvos();
   }
 
   async function person(id, fresh = false) {
@@ -249,10 +250,31 @@
     if (st.view === 'swipe') draw();
   }
   async function loadConvos(redraw = true) {
-    const { data, error } = await sb.rpc('conversations');
-    if (error) { toast(esc(errText(error))); st.convos = []; } else st.convos = data;
-    st.unreadMsgs = st.convos.reduce((a, c) => a + (c.unread || 0), 0);
-    if (redraw && st.view === 'chats') draw(); else drawBadge();
+    const owner = uid();
+    if (!owner) return;
+    const seq = ++st.convoSeq;
+    st.convosLoading = true;
+    st.convosError = false;
+    let result;
+    try { result = await sb.rpc('conversations'); }
+    catch (error) { result = { error }; }
+    if (seq !== st.convoSeq || owner !== uid()) return;
+    st.convosLoading = false;
+    if (result.error) {
+      st.convosError = true;
+      if (!st.convos) st.convos = [];
+      toast(esc(errText(result.error)));
+    } else st.convos = result.data || [];
+    st.unreadMsgs = st.convos.reduce((a, c) => a + (Number(c.unread) || 0), 0);
+    if (redraw && st.view === 'chats' && !st.chat) draw();
+    else { drawBadge(); drawChatSide(); }
+  }
+  function drawChatSide() {
+    const list = $('#dSideChats');
+    if (!list) return;
+    const pos = list.scrollTop;
+    list.innerHTML = sideChatRows();
+    list.scrollTop = pos;
   }
   async function loadInterest(redraw = true) {
     const { data, error } = await sb.rpc('interest');
@@ -286,11 +308,13 @@
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
     st.root.innerHTML = shell();
+    if (st.convos === null && !st.convosLoading) loadConvos();
     if (st.view === 'swipe') bindDrag();
   }
   function drawBadge() {
     const n = st.unreadMsgs, k = interestNew();
-    const b = $('#dBadge'), c = $('#dBadgeI');
+    const b = $('#dBadge'), c = $('#dBadgeI'), side = $('#dSideUnread');
+    if (side) { side.textContent = n; side.hidden = !n; }
     if (b) { b.textContent = n; b.hidden = !n; }
     if (c) { c.textContent = k; c.hidden = !k; }
     const base = 'NEXO Seznamka';
@@ -386,29 +410,37 @@
     const n = st.unreadMsgs, k = interestNew();
     const badge = (key) => (key === 'chats' ? `<b id="dBadge" class="d-badge" ${n ? '' : 'hidden'}>${n}</b>` : key === 'interest' ? `<b id="dBadgeI" class="d-badge" ${k ? '' : 'hidden'}>${k}</b>` : '');
     const current = tabs.find(([key]) => key === st.view);
-    return `<div class="d-shell">
-      <nav class="d-tabs" aria-label="Hlavní navigace">${tabs.map(([key, l, ic]) => `<button ${st.view === key ? 'aria-current="page"' : ''} class="${st.view === key ? 'on' : ''}" data-d="view" data-v="${key}">${I(ic)}<span>${l}</span>${badge(key)}</button>`).join('')}</nav>
+    return `<div class="d-shell ${st.view === 'chats' ? 'd-shell-chat-view' : ''}">
+      <aside class="d-chat-side" aria-label="Nedávné konverzace">
+        <header class="d-side-head"><h2>Zprávy <span class="d-badge" id="dSideUnread" ${n ? '' : 'hidden'}>${n}</span></h2><button class="icon-btn" type="button" data-d="view" data-v="chats" title="Všechny zprávy" aria-label="Všechny zprávy">${I('chat')}</button></header>
+        <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
+      </aside>
       <section class="d-main">
         <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
         ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat čtvrť</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
         ${body}
       </section>
+      <aside class="d-right-side" aria-label="Navigace a kategorie">
+        <nav class="d-tabs" aria-label="Hlavní navigace">${tabs.map(([key, l, ic]) => `<button ${st.view === key ? 'aria-current="page"' : ''} class="${st.view === key ? 'on' : ''}" data-d="view" data-v="${key}">${I(ic)}<span>${l}</span>${badge(key)}</button>`).join('')}</nav>
+        ${st.view === 'grid' ? `<section class="d-right-filters" aria-label="Filtry a kategorie">${filterBar(true)}</section>` : ''}
+      </aside>
     </div>`;
   }
 
-  function filterBar() {
+  function filterBar(side = false) {
     const f = st.filters, n = activeFilters(f);
-    return `<div class="d-filters">
-        <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
-        <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
-        <button class="chip ${f.online ? 'on' : ''}" data-d="f-toggle" data-k="online"><i class="dot"></i> Online</button>
-        <button class="chip ${f.favorites ? 'on' : ''}" data-d="f-toggle" data-k="favorites">${I('star')} Oblíbení</button>
-        <button class="chip ${f.has_photo ? 'on' : ''}" data-d="f-toggle" data-k="has_photo">S fotkou</button>
-        <button class="chip ${f.verified ? 'on' : ''}" data-d="f-toggle" data-k="verified">${I('check')} Ověření</button>
-        <span class="d-fsep"></span>
-        ${Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}">${l}</button>`).join('')}
-      </div>`;
+    const quick = [
+      ['online', '<i class="dot"></i> Online'], ['favorites', I('star') + ' Oblíbení'],
+      ['has_photo', 'S fotkou'], ['verified', I('check') + ' Ověření'],
+    ];
+    const controls = `
+      <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters">${I('filter')} Všechny filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+      <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
+      ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}`;
+    const tribes = Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}" aria-pressed="${f.tribes.includes(k)}">${l}</button>`).join('');
+    if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${n ? '<button class="link small" data-d="f-reset">Zrušit</button>' : ''}</div><div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
+    return `<div class="d-filters d-inline-filters">${controls}<span class="d-fsep"></span>${tribes}</div>`;
   }
   function tile(p, note = '') {
     return `<button class="d-tile" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
@@ -572,8 +604,20 @@
     if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Fotka`;
     return esc(c.last_body);
   };
+  function sideChatRows() {
+    if (st.convos === null) return '<div class="d-side-empty" role="status">Načítám zprávy…</div>';
+    if (st.convosError && !st.convos?.length) return '<div class="d-side-empty">Zprávy se nepodařilo načíst.<button class="link" data-d="reload-chats">Zkusit znovu</button></div>';
+    if (!st.convos?.length) return '<div class="d-side-empty">Zatím nemáš žádné konverzace.</div>';
+    return st.convos.map((c) => `<button class="d-side-thread ${c.unread ? 'unread' : ''}" data-d="chat" data-id="${esc(c.other)}">
+      <span class="d-side-avatar">${avatar({ ...c, id: c.other })}${c.online ? '<i class="dot" title="Online"></i>' : ''}</span>
+      <span class="d-side-copy"><b>${esc(c.display_name)}</b><small>${c.last_kind || c.last_body || c.last_has_image ? `${c.last_from_me ? 'Ty: ' : ''}${preview(c)}` : c.is_match ? 'Nový match' : 'Nová konverzace'}</small></span>
+      <span class="d-side-meta">${c.last_at ? `<small>${when(c.last_at)}</small>` : ''}${c.unread ? `<b class="d-badge">${Number(c.unread) || 0}</b>` : ''}</span>
+    </button>`).join('');
+  }
+
   function chatsView() {
-    if (!st.convos) { loadConvos(); return `<div class="d-loading"><span class="spin"></span></div>`; }
+    if (!st.convos) return `<div class="d-loading" role="status"><span class="spin"></span></div>`;
+    if (st.convosError && !st.convos.length) return `<div class="d-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="reload-chats">Zkusit znovu</button></div>`;
     const newMatches = st.convos.filter((c) => c.is_match && !c.last_body && !c.last_has_image && !c.last_kind);
     const threads = st.convos.filter((c) => c.last_kind || c.last_body || c.last_has_image);
     const suggest = (st.grid || []).filter((p) => p.online && !st.convos.some((c) => c.other === p.id)).slice(0, 8);
@@ -860,8 +904,7 @@
     drawChatBody();
     $('#dChatInput')?.focus();
     await sb.rpc('mark_read', { p_other: other });
-    st.convos = null;
-    loadConvos(false);
+    loadConvos();
   }
 
   /* Píše…: broadcast kanál dvojice, nic se neukládá */
@@ -936,9 +979,8 @@
     const row = { sender: uid(), recipient: st.chat.other, body, image_path, kind: image_path ? 'image' : 'text', ...extra };
     const { data, error } = await sb.from('messages').insert(row).select().single();
     if (error) return toast(esc(errText(error)));
-    st.chat.msgs.push(data);
-    drawChatBody();
-    st.convos = null;
+    if (st.chat?.other === row.recipient) { st.chat.msgs.push(data); drawChatBody(); }
+    loadConvos();
   }
 
   /* ---------- Swipe ---------- */
@@ -956,7 +998,7 @@
     if (error) toast(esc(errText(error)));
     else { st.lastSwipe = target; if (st.interest) st.interest.likes = st.interest.likes.filter((x) => x.id !== target); }
     setTimeout(() => { if (st.view === 'swipe' && !$('#modal.open')) draw(); }, card ? 260 : 0);
-    if (matched) { st.convos = null; const p = await person(target); if (p) matchModal(p); }
+    if (matched) { loadConvos(); const p = await person(target); if (p) matchModal(p); }
     else if (superLike && !error) toast('⭐ Super like odeslán. Uvidí ho hned.');
     else if (id && liked && !error) toast(`${I('heart')} Like odeslán`);
     if (st.deck && st.deck.length < 5 && st.view === 'swipe') setTimeout(loadDeck, 400);
@@ -1047,11 +1089,12 @@
         closeModal();
         if (st.view === 'interest' && el.dataset.v !== 'interest') markInterestSeen();
         st.view = el.dataset.v;
-        if (st.view === 'chats') st.convos = null;
+        if (st.view === 'chats') { st.convos = null; st.convosError = false; }
         if (st.view === 'interest') { loadInterest(); loadTaps(); }
         if (st.view === 'grid') st.grid = null;
         if (st.view === 'me') { st.album = null; st.meTab = 'profile'; }
         draw(); window.scrollTo(0, 0); break;
+      case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
       case 'reload': st.grid = null; draw(); await heartbeat(); st.grid = null; draw(); break;
       case 'int-tab': st.interestTab = el.dataset.k; draw(); break;
       case 'int-swipe': {
@@ -1087,7 +1130,7 @@
         if (error) { toast(esc(errText(error))); break; }
         const p = await person(back, true);
         if (p && st.deck) st.deck = [p, ...st.deck.filter((x) => x.id !== back)];
-        st.convos = null; draw(); toast(`${I('undo')} Vráceno: ${esc(p?.display_name || '')}`);
+        st.convos = null; loadConvos(); draw(); toast(`${I('undo')} Vráceno: ${esc(p?.display_name || '')}`);
         break;
       }
       case 'fav': {
@@ -1114,6 +1157,7 @@
           if (data?.[0]) { st.chat.msgs.push(data[0]); drawChatBody(); }
         }
         st.albumShares = null; st.album = null;
+        loadConvos();
         toast(`${I('lock')} Album sdíleno`);
         break;
       }
@@ -1155,7 +1199,7 @@
         const { error } = await sb.rpc('unmatch', { p_other: id });
         if (error) { toast(esc(errText(error))); break; }
         if (st.people[id]) st.people[id].is_match = false;
-        st.convos = null; closeModal(); if (st.view === 'chats') draw();
+        st.convos = null; loadConvos(); closeModal(); draw();
         toast('Match zrušen');
         break;
       }
@@ -1204,7 +1248,7 @@
         delete st.people[id];
         st.grid = st.grid && st.grid.filter((p) => p.id !== id);
         st.deck = st.deck && st.deck.filter((p) => p.id !== id);
-        st.convos = null;
+        st.convos = null; loadConvos();
         closeModal(); draw(); toast('Uživatel zablokován. Už tě neuvidí a nenapíše ti.');
         break;
       }
@@ -1400,7 +1444,7 @@
       const { error } = await sb.from('reports').insert({ reporter: uid(), reported: target, reason: fd.get('reason'), details: String(fd.get('details') || '') });
       if (error) return toast(esc(errText(error)));
       if (fd.get('block')) await sb.from('blocks').insert({ blocker: uid(), blocked: target });
-      delete st.people[target]; st.grid = null; st.deck = null; st.convos = null;
+      delete st.people[target]; st.grid = null; st.deck = null; st.convos = null; loadConvos();
       closeModal(); draw(); toast('Děkujeme, hlášení prověříme.');
     }
   });
@@ -1432,7 +1476,7 @@
     sb.auth.onAuthStateChange((event, session) => {
       const changed = session?.user?.id !== st.session?.user?.id;
       st.session = session;
-      if (event === 'SIGNED_OUT') { stopLive(); st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
+      if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(loadMe, 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });
