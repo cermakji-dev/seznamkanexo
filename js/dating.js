@@ -299,25 +299,27 @@
 
   function authView() {
     const signup = st.authMode === 'signup';
-    return `<div class="d-auth">
-      <div class="d-auth-card glass">
-        <h2 class="center">${signup ? 'Vytvoř si účet' : st.authMode === 'reset' ? 'Obnova hesla' : 'Přihlášení'}</h2>
+    const reset = st.authMode === 'reset';
+    return `<div class="d-auth d-auth-entry">
+      <section class="d-auth-intro">
+        <h1>Seznamka<br> pro kluky.</h1>
+        <p>Potkávej lidi v okolí, navazuj nové vztahy a piš si s těmi, kteří tě zaujmou.</p>
+        <span class="d-auth-location">${I('pin')} Praha a okolí</span>
+      </section>
+      <section class="d-auth-card glass">
+        <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
+          <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v NEXO.'}</p></div>
         <form id="dAuth" class="d-form">
-          <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
-          ${st.authMode !== 'reset' ? `<label class="field"><span>Heslo</span><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" /></label>` : ''}
+          <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="tvuj@email.cz" /></label>
+          ${!reset ? `<label class="field"><span>Heslo</span><div class="d-input-wrap"><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Minimálně 8 znaků" /><button type="button" class="d-pass" data-d="auth-password" aria-label="Zobrazit heslo" aria-pressed="false">${I('eye')}</button></div></label>` : ''}
           ${signup ? `<label class="check"><input type="checkbox" name="adult" required /> Je mi 18 nebo více let</label>
-          <p class="muted small">Testovací provoz — bez ověřování e-mailu, stačí vymyslet heslo (min. 8 znaků).</p>` : ''}
-          <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : st.authMode === 'reset' ? 'Poslat odkaz' : 'Přihlásit se'}</button>
+          <p class="muted small">Testovací provoz bez ověřování e-mailu.</p>` : ''}
+          <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
         <div class="d-auth-links">
-          ${signup ? `<button class="link" data-d="auth-mode" data-m="login">Už mám účet</button>` : `<button class="link" data-d="auth-mode" data-m="signup">Založit nový účet</button>`}
-          ${st.authMode === 'reset' ? `<button class="link" data-d="auth-mode" data-m="login">Zpět na přihlášení</button>` : ''}
+          ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
         </div>
-      </div>
-      <figure class="d-auth-art" aria-hidden="true">
-        <div class="d-mosaic">${['vinohrady', 'karlin', 'zizkov', 'letna', 'smichov', 'holesovice', 'nusle', 'stare-mesto', 'liben'].map((k) => `<div class="d-av">${window.NexoPortrait ? window.NexoPortrait('mozaika-' + k) : ''}</div>`).join('')}</div>
-        <figcaption>Praha, dnes v noci.</figcaption>
-      </figure>
+      </section>
     </div>`;
   }
 
@@ -383,11 +385,15 @@
     if (st.view === 'me') body = meView();
     const n = st.unreadMsgs, k = interestNew();
     const badge = (key) => (key === 'chats' ? `<b id="dBadge" class="d-badge" ${n ? '' : 'hidden'}>${n}</b>` : key === 'interest' ? `<b id="dBadgeI" class="d-badge" ${k ? '' : 'hidden'}>${k}</b>` : '');
+    const current = tabs.find(([key]) => key === st.view);
     return `<div class="d-shell">
-      <div class="d-tabs" role="tablist">${tabs.map(([key, l, ic]) => `<button role="tab" class="${st.view === key ? 'on' : ''}" data-d="view" data-v="${key}">${I(ic)}<span>${l}</span>${badge(key)}</button>`).join('')}</div>
-      ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti a ostatní tě nenajdou podle vzdálenosti. Povol polohu v prohlížeči a <button class="link" data-d="locate">zkus znovu</button>, nebo si <button class="link" data-d="explore">vyber čtvrť</button>.</span></div>` : ''}
-      ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
-      ${body}
+      <nav class="d-tabs" aria-label="Hlavní navigace">${tabs.map(([key, l, ic]) => `<button ${st.view === key ? 'aria-current="page"' : ''} class="${st.view === key ? 'on' : ''}" data-d="view" data-v="${key}">${I(ic)}<span>${l}</span>${badge(key)}</button>`).join('')}</nav>
+      <section class="d-main">
+        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
+        ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat čtvrť</button>.</span></div>` : ''}
+        ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
+        ${body}
+      </section>
     </div>`;
   }
 
@@ -405,19 +411,18 @@
       </div>`;
   }
   function tile(p, note = '') {
-    return `<button class="d-tile" data-d="open-profile" data-id="${p.id}">
+    return `<button class="d-tile" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
       ${avatar(p)}
-      <span class="d-tile-top">${p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
-      ${p.position && !note ? `<span class="d-tile-pos">${esc(label('position', p.position).replace(/ \(.*\)/, ''))}</span>` : ''}
-      <span class="d-tile-info">${p.online ? '<i class="dot"></i>' : ''}<b>${esc(p.display_name)}</b>${verBadge(p)}<small>${note || fmtDist(p.distance_m)}</small></span>
+      <span class="d-tile-top">${p.is_demo ? '<span class="d-tile-new">Ukázka</span>' : p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
+      <span class="d-tile-info"><span class="d-tile-name">${p.online ? '<i class="dot" title="Online"></i>' : ''}<b>${esc(p.display_name)}${Number.isFinite(p.age) ? ', ' + p.age : ''}</b>${verBadge(p)}</span><small>${note || (p.distance_m != null ? I('pin', 'ic-xs') + ' ' + fmtDist(p.distance_m) : '')}</small></span>
     </button>`;
   }
   function gridView() {
-    if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading"><span class="spin"></span></div>`; }
+    if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`; }
     const online = st.grid.filter((p) => p.online).length;
     const where = st.explore ? `kolem čtvrti ${esc(st.explore.name)}` : 'v okolí';
-    const head = st.grid.length ? `<div class="d-gridhead"><span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}${online ? `, <b>${online}</b> online` : ''}</span><button class="icon-btn" data-d="reload" aria-label="Obnovit">${I('refresh')}</button></div>` : '';
-    return filterBar() + head + (st.grid.length ? `<div class="d-grid">${st.grid.map((p) => tile(p)).join('')}</div>` : emptyGrid());
+    const head = st.grid.length ? `<div class="d-gridhead"><span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}</span>${online ? `<span class="d-online-count"><i class="dot"></i> ${online} online</span>` : ''}</div>` : '';
+    return filterBar() + head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map((p) => `<article class="d-person-card">${tile(p)}<div class="d-card-actions"><button data-d="open-profile" data-id="${p.id}">Profil</button><button data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button></div></article>`).join('')}</div>` : emptyGrid());
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
@@ -1027,7 +1032,17 @@
     if (!el || !sb) return;
     const d = el.dataset.d, id = el.dataset.id;
     switch (d) {
-      case 'auth-mode': st.authMode = el.dataset.m; draw(); break;
+      case 'auth-mode': if (!st.busy) { st.authMode = el.dataset.m; draw(); } break;
+      case 'auth-password': {
+        const input = el.closest('.d-input-wrap')?.querySelector('input');
+        if (!input) break;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        el.setAttribute('aria-pressed', String(show));
+        el.setAttribute('aria-label', show ? 'Skrýt heslo' : 'Zobrazit heslo');
+        el.innerHTML = I(show ? 'eyeOff' : 'eye');
+        break;
+      }
       case 'view':
         closeModal();
         if (st.view === 'interest' && el.dataset.v !== 'interest') markInterestSeen();
@@ -1301,10 +1316,16 @@
       return;
     }
     if (f.id === 'dAuth') {
+      if (st.busy) return;
       st.busy = true;
+      const submit = f.querySelector('button:not([type]), button[type=submit]');
+      const submitText = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = 'Chvilku…';
       const email = String(fd.get('email')).trim(), password = String(fd.get('password') || '');
       let res;
       const redirect = location.origin + location.pathname;
+      try {
       if (st.authMode === 'signup') {
         // Testovací provoz: účet se založí rovnou potvrzený, bez e-mailu
         res = await sb.rpc('test_signup', { p_email: email, p_password: password });
@@ -1312,8 +1333,9 @@
       }
       else if (st.authMode === 'reset') res = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect });
       else res = await sb.auth.signInWithPassword({ email, password });
-      st.busy = false;
-      if (res.error) { toast(esc(errText(res.error))); draw(); return; }
+      } catch (error) { res = { error }; }
+      finally { st.busy = false; submit.disabled = false; submit.textContent = submitText; }
+      if (res.error) { toast(esc(errText(res.error))); return; }
       if (st.authMode === 'signup' && !res.data.session) { st.authMode = 'login'; draw(); modal(`<div class="center"><h2>Zkontroluj e-mail 📬</h2><p class="muted">Poslali jsme ti odkaz na <b>${esc(email)}</b>. Po kliknutí se můžeš přihlásit.</p></div>`); }
       if (st.authMode === 'reset') { modal(`<div class="center"><h2>Odkaz odeslán</h2><p class="muted">Pokud účet existuje, přijde ti e-mail s odkazem pro nastavení nového hesla.</p></div>`); }
       return;
