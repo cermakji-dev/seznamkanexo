@@ -347,3 +347,42 @@
 /* Keep the conversation anchored to its newest message while the composer resizes. */
 .dating-app .modal-chat .chat-body { overflow-anchor: none; scroll-behavior: auto; }
 .dating-app .modal-chat .chat-body > .msg-line, .dating-app .modal-chat .chat-body > .msg-day { flex-shrink: 0; }
+
+
+/* Contain the application horizontally without creating an extra vertical
+   scroll container (the side navigation and save bar must stay sticky). */
+html:has(body.dating-app), body.dating-app { overflow-x: clip; }
+body.dating-app { max-width: 100%; }
+.dating-app .d-page, .dating-app #dating-root, .dating-app .d-shell,
+.dating-app .d-main, .dating-app .d-pro, .dating-app .d-pro-form,
+.dating-app .d-pro-sec, .dating-app .d-pro-sec-b, .dating-app .field {
+  min-width: 0;
+  max-width: 100%;
+}
+.dating-app .d-two { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.dating-app .d-form .field > :is(input,textarea,select) { min-width: 0; max-width: 100%; }
+
+/* The invisible chip controls used to inherit the full-width form-input
+   style; absolute positioning then let them extend past the viewport. */
+.dating-app label.d-chk, .dating-app label.d-switch {
+  position: relative; min-width: 0; max-width: 100%;
+}
+.dating-app label.d-chk > input:is([type=checkbox],[type=radio]),
+.dating-app label.d-switch > input[type=checkbox] {
+  position: absolute; inset: 0 auto auto 0;
+  width: 1px; height: 1px; min-width: 0; max-width: 1px;
+  padding: 0; margin: 0; border: 0;
+  opacity: 0; clip-path: inset(50%); pointer-events: none;
+}
+.dating-app .d-chk span { max-width: 100%; overflow-wrap: anywhere; }
+.dating-app .d-pro-acc dd { min-width: 0; overflow-wrap: anywhere; }
+.dating-app .toast { overflow-wrap: anywhere; }
+@media (min-width: 721px) and (max-width: 1049px) {
+  .dating-app .d-pro-sec, .dating-app .d-pro-photos .d-pro-sec,
+  .dating-app .d-pro-settings .d-pro-sec { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .dating-app .d-pro-photos .d-pro-sec > :not(.d-pro-sec-h),
+  .dating-app .d-pro-settings .d-pro-sec > :not(.d-pro-sec-h) { grid-column: 1; }
+  .dating-app .d-pro-head { grid-template-columns: 64px minmax(0,1fr); gap: 12px; }
+  .dating-app .d-pro-av { width: 64px; height: 64px; }
+  .dating-app .d-pro-preview { grid-column: 1/-1; justify-self: start; }
+}
