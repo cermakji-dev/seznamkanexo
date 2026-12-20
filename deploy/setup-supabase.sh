@@ -38,7 +38,7 @@ mem_gb=$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo)
 
 # ---------- 1. Instalace Supabase ----------
 if [ ! -f "$SB_DIR/.env" ]; then
-  for p in 8000 5432 6543; do
+  for p in 5432 6543; do
     if ss -ltnH "( sport = :$p )" 2>/dev/null | grep -q .; then
       die "Port $p už používá jiná služba (Supabase ho potřebuje). Pošli výpis: sudo ss -ltnp | grep :$p"
     fi
@@ -57,6 +57,20 @@ envget() { grep "^$1=" .env | head -n1 | cut -d= -f2-; }
 envset() {
   if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '%s=%s\n' "$1" "$2" >> .env; fi
 }
+port_busy() { ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
+
+# Port API brány Supabase: zachovat dřívější volbu, jinak první volný (8000 bývá obsazený)
+GW_PORT=$(envget NEXO_GW_PORT)
+if [ -z "$GW_PORT" ]; then
+  for p in 8000 8100 8200 8300 8400 18000; do
+    if ! port_busy "$p"; then GW_PORT=$p; break; fi
+  done
+  [ -n "$GW_PORT" ] || die "Nenašel jsem volný port pro Supabase (zkoušel jsem 8000–8400 a 18000)."
+  envset NEXO_GW_PORT "$GW_PORT"
+fi
+envset API_GW_HTTP_PORT "$GW_PORT"
+envset KONG_HTTP_PORT "$GW_PORT"
+say "Supabase API brána poběží na portu $GW_PORT"
 
 say "Nastavuji Supabase pro https://$DOMAIN"
 envset SUPABASE_PUBLIC_URL "https://$DOMAIN"
@@ -163,7 +177,7 @@ PY
       [ -n "$name" ] || continue
       tmp="$WORK/obj.bin"
       if curl -fsS "$CLOUD_URL/storage/v1/object/public/photos/$name" -o "$tmp"; then
-        curl -fsS -X POST "http://127.0.0.1:8000/storage/v1/object/photos/$name" \
+        curl -fsS -X POST "http://127.0.0.1:$GW_PORT/storage/v1/object/photos/$name" \
           -H "Authorization: Bearer $SERVICE_KEY" -H "apikey: $SERVICE_KEY" \
           -H "Content-Type: image/jpeg" -H "x-upsert: true" --data-binary @"$tmp" >/dev/null \
           || warn "Nepodařilo se nahrát $name"
@@ -216,7 +230,7 @@ server {
 
     # Supabase API (Auth, REST, Realtime, Storage) -> lokální Supabase
     location ~ ^/(auth|rest|realtime|storage|functions|graphql)/v1/ {
-        proxy_pass http://127.0.0.1:8000;
+        proxy_pass http://127.0.0.1:$GW_PORT;
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection \$nexo_connection_upgrade;
@@ -264,7 +278,7 @@ echo "  Auth: HTTP $h_auth   REST: HTTP $h_rest   config.js: $([ "$h_cfg" = 1 ] 
 IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "  Seznamka (místní síť):  http://$IP:$PORT/app/"
-echo "  Správa databáze (Studio, jen místní síť): http://$IP:8000"
+echo "  Správa databáze (Studio, jen místní síť): http://$IP:$GW_PORT"
 echo "  Přihlášení do Studia:   sudo grep -E '^DASHBOARD_(USERNAME|PASSWORD)=' $SB_DIR/.env"
 echo
 echo "  Hotovo. Pošli tento výpis zpět a já v cloudu smažu exportní funkci."
