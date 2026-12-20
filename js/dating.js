@@ -616,95 +616,105 @@
 
   function meView() {
     const m = st.me;
-    const slots = Array.from({ length: 6 }, (_, i) => m.photos[i]);
     const sc = profileScore();
-    if (st.album === null) loadAlbum();
+    const t = st.meTab || 'profile';
+    if (t === 'photos' && st.album === null) loadAlbum();
+    const tabs = [['profile', 'Můj profil'], ['photos', 'Fotky'], ['settings', 'Nastavení']];
+    let body = '';
+    if (t === 'profile') body = meProfile();
+    if (t === 'photos') body = mePhotos();
+    if (t === 'settings') body = meSettings();
+    return `<div class="d-pro">
+      <header class="d-pro-head">
+        <button class="d-pro-av" data-d="open-profile" data-id="${uid()}" aria-label="Náhled profilu">${avatar({ ...m, id: uid() })}</button>
+        <div class="d-pro-who">
+          <h2>${esc(m.display_name)}, ${ageOf(m.birthdate)} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
+          <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
+          ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Vyplněné profily dostávají víc zpráv.</p>` : ''}
+        </div>
+        <button class="btn btn-ghost btn-sm d-pro-preview" data-d="open-profile" data-id="${uid()}">${I('eye')} Jak mě vidí ostatní</button>
+      </header>
+      <div class="seg d-seg d-pro-tabs">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-d="me-tab" data-k="${k}">${l}</button>`).join('')}</div>
+      ${body}
+    </div>`;
+  }
+
+  function meProfile() {
+    const m = st.me;
+    const part = (id, title, hint, html) => `<section class="d-pro-sec" id="sec-${id}"><div class="d-pro-sec-h"><h3>${title}</h3>${hint ? `<p class="muted small">${hint}</p>` : ''}</div><div class="d-pro-sec-b">${html}</div></section>`;
+    return `<form id="dProfile" class="d-form d-pro-form">
+      ${part('basic', 'O tobě', 'Věk se počítá z data narození a změnit nejde.', `
+        <div class="d-two"><label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(m.display_name)}" /></label>
+        <div class="field"><span>Věk</span><b class="d-pro-age">${ageOf(m.birthdate)}</b></div></div>
+        <label class="field"><span>O mně</span><textarea name="bio" maxlength="500" rows="4" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(m.bio)}</textarea></label>
+        <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>`)}
+      ${part('body', 'Tělo a pozice', '', `
+        <div class="d-four"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
+        <label class="field"><span>Váha (kg)</span><input name="weight" type="number" min="35" max="250" value="${m.weight_kg ?? ''}" /></label>
+        <label class="field"><span>Postava</span>${pick('body_type', 'body_type', m.body_type)}</label>
+        <label class="field"><span>Pozice</span>${pick('position', 'position', m.position)}</label></div>`)}
+      ${part('tribes', 'Kmeny', 'Jak se vidíš. Podle kmenů tě lidé najdou ve filtrech.', chips('tribes', OPT.tribes, m.tribes || []))}
+      ${part('tags', 'Zájmy', 'Vyber, co tě baví. Lidi se pak mají na co zeptat.', chips('tags', [...new Set([...INTERESTS, ...(m.tags || [])])], m.tags || []))}
+      ${part('meet', 'Vztah a setkání', '', `
+        <div class="d-two"><label class="field"><span>Vztah</span>${pick('relationship', 'relationship', m.relationship)}</label>
+        <label class="field"><span>NSFW fotky</span>${pick('nsfw', 'nsfw', m.nsfw)}</label></div>
+        <div class="field"><span>Kde se setkat</span>${chips('meet_at', OPT.meet_at, m.meet_at || [])}</div>`)}
+      ${part('id', 'Identita a jazyky', '', `
+        <div class="d-two"><label class="field"><span>Identita</span>${pick('gender', 'gender', m.gender)}</label>
+        <label class="field"><span>Zájmena</span><input name="pronouns" maxlength="20" placeholder="např. on/jeho" value="${esc(m.pronouns || '')}" /></label>
+        <label class="field"><span>Kouření</span>${pick('smoking', 'smoking', m.smoking)}</label></div>
+        <div class="field"><span>Jazyky</span>${chips('languages', LANGS, m.languages || [])}</div>`)}
+      ${part('health', 'Zdraví', 'Nepovinné. Co vyplníš, uvidí ostatní v tvém profilu.', `
+        <div class="d-two"><label class="field"><span>HIV status</span>${pick('hiv_status', 'hiv_status', m.hiv_status)}</label>
+        <label class="field"><span>Poslední test</span><input name="last_tested" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${m.last_tested || ''}" /></label></div>`)}
+      <div class="d-pro-save"><span class="muted small" id="dSaveHint">Změny se uloží až tlačítkem.</span><button class="btn btn-grad">Uložit profil</button></div>
+    </form>`;
+  }
+
+  function mePhotos() {
+    const m = st.me;
+    const slots = Array.from({ length: 6 }, (_, i) => m.photos[i]);
     const album = st.album || [];
     const shares = st.albumShares || [];
-    return `<div class="d-me">
-      <div class="d-me-side">
-        <div class="glass d-me-card d-preview">
-          <div class="d-preview-img">${avatar({ ...m, id: uid() })}</div>
-          <div class="d-preview-txt">
-            <b>${esc(m.display_name)}, ${ageOf(m.birthdate)}</b>
-            <div class="tags">${(m.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
-            <button class="link small" data-d="open-profile" data-id="${uid()}">Zobrazit, jak mě vidí ostatní</button>
-          </div>
+    return `<div class="d-pro-photos">
+      <section class="d-pro-sec" id="sec-photos"><div class="d-pro-sec-h"><h3>Veřejné fotky <small class="muted">${m.photos.length} z 6</small></h3>
+        <p class="muted small">Vidí je všichni. První fotka je hlavní, hvězdičkou nastavíš jinou. Polohu a údaje z fotoaparátu před nahráním mažeme.</p></div>
+        <div class="d-photos d-pro-grid">
+          ${slots.map((ph, i) => ph
+            ? `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní" aria-label="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
+            : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
+        </div></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>${I('lock')} Soukromé album <small class="muted">${album.length} z 12</small></h3>
+        <p class="muted small">Uvidí ho jen ten, komu ho v chatu nasdílíš (v chatu přes + nebo menu ⋯). Sdílení můžeš kdykoli zrušit.</p></div>
+        ${st.album === null ? '<div class="d-loading"><span class="spin"></span></div>' : `<div class="d-photos d-pro-grid d-pro-grid-sm">
+          ${album.map((a) => `<div class="d-photo"><img src="${esc(a.url || '')}" alt="" /><button class="d-ph-del" data-d="album-del" data-id="${a.id}" aria-label="Smazat z alba">${I('x')}</button></div>`).join('')}
+          ${album.length < 12 ? `<label class="d-photo d-photo-add next">${I('plus')}<span>Přidat</span><input type="file" accept="image/*" multiple data-d="album-add" hidden /></label>` : ''}
         </div>
-        ${sc.pct < 100 ? `<div class="glass d-me-card d-score">
-          <div class="d-score-head"><h3>Profil vyplněný na ${sc.pct} %</h3></div>
-          <div class="d-meter" style="--p:${sc.pct}%"><i></i></div>
-          <p class="muted small">Vyplněné profily dostávají víc lajků a zpráv. Doplň: ${sc.missing.slice(0, 4).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}.</p>
-        </div>` : ''}
-        <div class="glass d-me-card">
-          <h3>Fotky <small class="muted">${m.photos.length} z 6</small></h3>
-          <div class="d-photos" id="sec-photos">
-            ${slots.map((ph, i) => ph
-              ? `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
-              : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
-          </div>
-          <p class="muted small">Veřejné fotky vidí všichni. Z fotek před nahráním odstraníme polohu a údaje z fotoaparátu.</p>
-        </div>
-        <div class="glass d-me-card">
-          <h3>${I('lock')} Soukromé album <small class="muted">${album.length} z 12</small></h3>
-          <p class="muted small">Fotky, které uvidí jen ten, komu album v chatu sdílíš. Sdílení můžeš kdykoli vzít zpět.</p>
-          <div class="d-photos d-photos-album">
-            ${album.map((a) => `<div class="d-photo"><img src="${esc(a.url || '')}" alt="" /><button class="d-ph-del" data-d="album-del" data-id="${a.id}" aria-label="Smazat z alba">${I('x')}</button></div>`).join('')}
-            ${album.length < 12 ? `<label class="d-photo d-photo-add next">${I('plus')}<span>Přidat</span><input type="file" accept="image/*" multiple data-d="album-add" hidden /></label>` : ''}
-          </div>
-          ${shares.length ? `<div class="d-shares"><span class="muted small">Sdíleno s:</span>${shares.map((x) => `<span class="d-share">${esc(st.people[x.viewer]?.display_name || 'Někdo')}<button class="d-share-x" data-d="album-revoke" data-id="${x.viewer}" aria-label="Zrušit sdílení">${I('x')}</button></span>`).join('')}</div>` : ''}
-        </div>
-        <div class="glass d-me-card d-privacy">
-          <h3>Soukromí</h3>
+        ${shares.length ? `<div class="d-shares"><span class="muted small">Sdíleno s:</span>${shares.map((x) => `<span class="d-share">${esc(st.people[x.viewer]?.display_name || 'Někdo')}<button class="d-share-x" data-d="album-revoke" data-id="${x.viewer}" aria-label="Zrušit sdílení">${I('x')}</button></span>`).join('')}</div>` : '<p class="muted small">Zatím ho s nikým nesdílíš.</p>'}`}
+      </section>
+    </div>`;
+  }
+
+  function meSettings() {
+    const m = st.me;
+    return `<div class="d-pro-settings">
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
+        <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
             <span><b>Inkognito</b><small class="muted">Nebudeš v Okolí ani ve Swipu a po prohlížení profilů nezůstane stopa. Komu jsi napsal, ten tě dál vidí.</small></span></label>
           <label class="d-switch"><input type="checkbox" data-d="hide-distance-toggle" ${m.hide_distance ? 'checked' : ''} /><span class="d-switch-ui"></span>
             <span><b>Skrýt vzdálenost</b><small class="muted">Ostatní neuvidí, jak daleko od nich jsi. V Okolí budeš dál řazený podle vzdálenosti.</small></span></label>
+        </div></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Rychlé odpovědi</h3><p class="muted small">Fráze, které v chatu pošleš jedním klepnutím (tlačítko ⚡ vedle psaní). Jedna na řádek, nejvýš 8.</p></div>
+        <form id="dQuick" class="d-form"><textarea name="q" rows="6" maxlength="800">${esc(quickReplies().join('\n'))}</textarea><button class="btn btn-ghost btn-sm">Uložit odpovědi</button></form></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
+        <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'NEXO+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí NEXO+</a>`}</dd></div></dl>
+        <div class="btn-row" style="justify-content:flex-start">
+          <button class="btn btn-ghost btn-sm" data-d="rules">${I('shield')} Pravidla a bezpečí</button>
+          <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
         </div>
-        <div class="glass d-me-card">
-          <h3>Rychlé odpovědi</h3>
-          <p class="muted small">Fráze, které v chatu pošleš jedním klepnutím. Jedna na řádek, nejvýš 8.</p>
-          <form id="dQuick" class="d-form"><textarea name="q" rows="5" maxlength="800">${esc(quickReplies().join('\n'))}</textarea><button class="btn btn-ghost btn-sm">Uložit</button></form>
-        </div>
-        <div class="glass d-me-card">
-          <h3>Účet</h3>
-          <p class="muted small">${esc(st.session.user.email)}${isPlus() ? ', NEXO+' : ''}</p>
-          <div class="btn-row" style="justify-content:flex-start">
-            <button class="btn btn-ghost btn-sm" data-d="rules">${I('shield')} Pravidla a bezpečí</button>
-            ${isPlus() ? '' : `<a class="btn btn-ghost btn-sm" href="../#clenstvi">${I('gem')} NEXO+</a>`}
-            <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
-            <button class="btn btn-ghost btn-sm" data-d="delete-account">${I('trash')} Smazat účet</button>
-          </div>
-        </div>
-      </div>
-      <form id="dProfile" class="glass d-me-card d-form">
-        <h3>Profil</h3>
-        ${sec('Základ', `
-          <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(m.display_name)}" /></label>
-          <div class="field"><span>Věk</span><b>${ageOf(m.birthdate)}</b></div>
-          <label class="field" id="sec-basic"><span>O mně</span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(m.bio)}</textarea></label>
-          <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>`)}
-        ${sec('Tělo a pozice', `
-          <div class="d-two" id="sec-body"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
-          <label class="field"><span>Váha (kg)</span><input name="weight" type="number" min="35" max="250" value="${m.weight_kg ?? ''}" /></label>
-          <label class="field"><span>Postava</span>${pick('body_type', 'body_type', m.body_type)}</label>
-          <label class="field"><span>Pozice</span>${pick('position', 'position', m.position)}</label></div>`)}
-        ${sec('Kmeny <small class="muted">(jak se vidíš)</small>', `<div id="sec-tribes">${chips('tribes', OPT.tribes, m.tribes || [])}</div>`)}
-        ${sec('Zájmy', `<div id="sec-tags">${chips('tags', [...new Set([...INTERESTS, ...(m.tags || [])])], m.tags || [])}</div>`)}
-        ${sec('Vztah a setkání', `
-          <div class="d-two" id="sec-meet"><label class="field"><span>Vztah</span>${pick('relationship', 'relationship', m.relationship)}</label>
-          <label class="field"><span>NSFW fotky</span>${pick('nsfw', 'nsfw', m.nsfw)}</label></div>
-          <div class="field"><span>Kde se setkat</span>${chips('meet_at', OPT.meet_at, m.meet_at || [])}</div>`, false)}
-        ${sec('Identita a jazyky', `
-          <div class="d-two" id="sec-id"><label class="field"><span>Identita</span>${pick('gender', 'gender', m.gender)}</label>
-          <label class="field"><span>Zájmena</span><input name="pronouns" maxlength="20" placeholder="např. on/jeho" value="${esc(m.pronouns || '')}" /></label>
-          <label class="field"><span>Kouření</span>${pick('smoking', 'smoking', m.smoking)}</label></div>
-          <div class="field"><span>Jazyky</span>${chips('languages', LANGS, m.languages || [])}</div>`, false)}
-        ${sec('Zdraví <small class="muted">(nepovinné, vidí ostatní)</small>', `
-          <div class="d-two"><label class="field"><span>HIV status</span>${pick('hiv_status', 'hiv_status', m.hiv_status)}</label>
-          <label class="field"><span>Poslední test</span><input name="last_tested" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${m.last_tested || ''}" /></label></div>`, false)}
-        <button class="btn btn-grad btn-block">Uložit profil</button>
-      </form>
+        <div class="d-pro-danger"><button class="link" data-d="delete-account">${I('trash')} Smazat účet a všechna data</button></div>
+      </section>
     </div>`;
   }
 
@@ -1025,7 +1035,7 @@
         if (st.view === 'chats') st.convos = null;
         if (st.view === 'interest') { loadInterest(); loadTaps(); }
         if (st.view === 'grid') st.grid = null;
-        if (st.view === 'me') st.album = null;
+        if (st.view === 'me') { st.album = null; st.meTab = 'profile'; }
         draw(); window.scrollTo(0, 0); break;
       case 'reload': st.grid = null; draw(); await heartbeat(); st.grid = null; draw(); break;
       case 'int-tab': st.interestTab = el.dataset.k; draw(); break;
@@ -1135,10 +1145,12 @@
         break;
       }
       case 'incognito': await setPrivacy({ incognito: false }); break;
+      case 'me-tab': st.meTab = el.dataset.k; draw(); break;
       case 'goto-sec': {
+        st.meTab = el.dataset.k === 'photos' ? 'photos' : 'profile'; draw();
         const t = $(`#sec-${el.dataset.k}`);
-        const d = t?.closest('details'); if (d) d.open = true;
-        t?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        t?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        t?.classList.add('is-hl'); setTimeout(() => t?.classList.remove('is-hl'), 1600);
         break;
       }
       case 'rules': rulesModal(); break;
@@ -1374,6 +1386,9 @@
   document.addEventListener('input', (ev) => {
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
     if (ev.target.id === 'dChatInput' && ev.target.value) sendTyping();
+    if (ev.target.closest && ev.target.closest('#dProfile')) {
+      const h = $('#dSaveHint'); if (h) { h.textContent = 'Máš neuložené změny'; h.classList.add('is-dirty'); }
+    }
   });
 
   document.addEventListener('keydown', (ev) => {
