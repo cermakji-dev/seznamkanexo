@@ -924,3 +924,20 @@
     unmount() { st.mounted = false; st.root = null; },
   };
 })();
+
+// Vodorovné řady (kategorie, tapy, režimy): rozplývání okrajů jen tam, kde je co posunout.
+(() => {
+  const SEL = '.d-filters, .d-row, .d-seg';
+  const edges = (el) => {
+    const max = el.scrollWidth - el.clientWidth;
+    el.classList.toggle('fade-l', el.scrollLeft > 2);
+    el.classList.toggle('fade-r', max > 2 && el.scrollLeft < max - 2);
+  };
+  const all = () => document.querySelectorAll(SEL).forEach(edges);
+  document.addEventListener('scroll', (e) => { if (e.target.matches && e.target.matches(SEL)) edges(e.target); }, true);
+  let raf = 0;
+  const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(all); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', later);
+  later();
+})();

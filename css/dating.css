@@ -262,10 +262,13 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: #d7
 /* vodorovné řady (kategorie, tapy) bez lišty, okraje se rozplývají */
 .d-filters, .d-row, .d-seg {
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 40px), transparent);
-          mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 40px), transparent);
-  padding-left: 6px;
+  --fl: 0px; --fr: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
 }
+/* rozplývá se jen strana, za kterou ještě něco je (nastavuje dating.js) */
+.d-filters.fade-l, .d-row.fade-l, .d-seg.fade-l { --fl: 28px; }
+.d-filters.fade-r, .d-row.fade-r, .d-seg.fade-r { --fr: 40px; }
 .d-filters::-webkit-scrollbar, .d-row::-webkit-scrollbar, .d-seg::-webkit-scrollbar { display: none; }
 /* okna: posuvník uvnitř zaoblení */
 .modal::-webkit-scrollbar-track { margin: 18px 0; }

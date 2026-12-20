@@ -29,6 +29,10 @@ body {
 a { color: inherit; text-decoration: none; }
 button { font: inherit; color: inherit; cursor: pointer; }
 input, select { font: inherit; color: inherit; }
+/* rozbalený seznam u výběru: tmavý, ne bílý s bílým písmem */
+select { color-scheme: dark; }
+select option, select optgroup { background-color: #1d1829; color: #f3eef9; }
+select option:checked { background-color: #3a2f57; }
 h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0 0 .4em; letter-spacing: .01em; line-height: 1.15; }
 h1 { font-size: clamp(28px, 4vw, 44px); }
 h2 { font-size: clamp(22px, 2.6vw, 30px); }
