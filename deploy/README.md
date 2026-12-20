@@ -1,4 +1,16 @@
-# Nasazení na vlastní VPS
+# Nasazení
+
+## A) Domácí / firemní server za routerem (doporučeno pro NEXO)
+
+Na serveru jeden příkaz — nainstaluje nginx, stáhne web, spustí ho na portu 8080 a každé 2 minuty si stáhne novou verzi z GitHubu:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/cermakji-dev/seznamkanexo/main/deploy/setup-home-server.sh | sudo bash
+```
+
+Na internet pak přes Cloudflare Tunnel (bez otevírání portů, HTTPS automaticky).
+
+## B) Veřejná VPS (push přes GitHub Actions)
 
 Web je statický (HTML/CSS/JS), seznamka běží na Supabase. Na serveru stačí nginx — žádný Node, PHP ani databáze.
 Po nastavení se web nahraje automaticky při každém pushi do `main`.
