@@ -110,7 +110,7 @@
     $('#modal').classList.remove('open');
     $('#modal').innerHTML = '';
     document.body.style.overflow = '';
-    if (st.chat) { closeTyping(); st.chat = null; if (st.view === 'chats' && st.session && st.me) draw(); }
+    if (st.chat) { closeTyping(); st.chat.resizeObserver?.disconnect(); st.chat = null; if (st.view === 'chats' && st.session && st.me) draw(); }
   }
 
   const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
@@ -205,8 +205,8 @@
 
   async function onIncoming(m) {
     if (st.chat && st.chat.other === m.sender) {
-      st.chat.msgs.push(m);
-      drawChatBody();
+      if (!st.chat.msgs.some((x) => x.id === m.id)) st.chat.msgs.push(m);
+      drawChatBody(true);
       await sb.rpc('mark_read', { p_other: m.sender });
     } else {
       st.unreadMsgs++;
@@ -609,18 +609,18 @@
   // Versioned built-in stickers are stored through the existing text-message API.
   // Only a known sticker ID can render artwork; all other content stays escaped text.
   const STICKERS = Object.freeze([
-    { id: 'hello', label: 'Ahoj!', mood: 'happy', tone: 'lilac', mark: '✦' },
-    { id: 'wink', label: 'Mrk!', mood: 'wink', tone: 'mint', mark: '✧' },
-    { id: 'cute', label: 'Jsi cute', mood: 'blush', tone: 'rose', mark: '♡' },
-    { id: 'love', label: 'Líbíš se mi', mood: 'heart', tone: 'rose', mark: '♥' },
-    { id: 'laugh', label: 'Haha!', mood: 'laugh', tone: 'peach', mark: '✦' },
-    { id: 'kiss', label: 'Pusu', mood: 'kiss', tone: 'lilac', mark: '♥' },
-    { id: 'hug', label: 'Objímám', mood: 'hug', tone: 'mint', mark: '♡' },
-    { id: 'thanks', label: 'Díky!', mood: 'happy', tone: 'peach', mark: '✧' },
-    { id: 'wow', label: 'Wow!', mood: 'wow', tone: 'lilac', mark: '!' },
-    { id: 'oops', label: 'Ups…', mood: 'sad', tone: 'mint', mark: '?' },
-    { id: 'night', label: 'Dobrou', mood: 'sleepy', tone: 'blue', mark: '☾' },
-    { id: 'coffee', label: 'Kafíčko?', mood: 'wink', tone: 'peach', mark: '☕' },
+    { id: 'hello', label: 'Ahoj!' },
+    { id: 'wink', label: 'Mrk!' },
+    { id: 'cute', label: 'Jsi cute' },
+    { id: 'love', label: 'Líbíš se mi' },
+    { id: 'laugh', label: 'Haha!' },
+    { id: 'kiss', label: 'Pusu' },
+    { id: 'hug', label: 'Objímám' },
+    { id: 'thanks', label: 'Díky!' },
+    { id: 'wow', label: 'Wow!' },
+    { id: 'oops', label: 'Ups…' },
+    { id: 'night', label: 'Dobrou' },
+    { id: 'coffee', label: 'Kafíčko?' },
   ]);
   const getSticker = (id) => STICKERS.find((item) => item.id === id);
   const stickerToken = (item) => `[[nexo-sticker:v1:${item.id}]]`;
@@ -629,9 +629,9 @@
     return match ? getSticker(match[1]) : undefined;
   };
   const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
-  const stickerArt = (item) => `<span class="d-sticker-art tone-${item.tone} mood-${item.mood}" role="img" aria-label="${esc(item.label)}"><span class="d-sticker-mark" aria-hidden="true">${item.mark}</span><span class="d-sticker-face" aria-hidden="true"><i class="d-sticker-ear left"></i><i class="d-sticker-ear right"></i><i class="d-sticker-eye left"></i><i class="d-sticker-eye right"></i><i class="d-sticker-cheek left"></i><i class="d-sticker-cheek right"></i><i class="d-sticker-mouth"></i></span><span class="d-sticker-label" aria-hidden="true">${esc(item.label)}</span></span>`;
+  const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" draggable="false" />`;
   function stickerPicker() {
-    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid">${STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}">${stickerArt(item)}</button>`).join('')}</div></section>`;
+    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid">${STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}">${stickerArt(item)}<small aria-hidden="true">${esc(item.label)}</small></button>`).join('')}</div></section>`;
   }
   function toggleStickers(show) {
     const panel = $('#chatStickers'), button = $('#dStickerToggle');
@@ -640,6 +640,7 @@
     button.classList.toggle('on', show);
     button.setAttribute('aria-expanded', String(show));
     if (show) { $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', ''); }
+    if (st.chat?.followBottom) scrollChatBottom();
   }
 
   const preview = (c) => {
@@ -902,7 +903,7 @@
     const p = self ? { ...st.me, id: uid(), age: ageOf(st.me.birthdate) } : await person(id, true);
     if (!p) return toast('Profil není dostupný');
     if (!self) sb.rpc('view_profile', { p_target: id });
-    if (st.chat) { closeTyping(); st.chat = null; }
+    if (st.chat) { closeTyping(); st.chat.resizeObserver?.disconnect(); st.chat = null; }
     modal(profileDetail(p, self), 'modal-profile');
     const gallery = $('#dProfileGallery');
     if (gallery) gallery.addEventListener('scroll', () => syncGallery(gallery), { passive: true });
@@ -944,6 +945,7 @@
     const p = await person(other, true);
     if (!p) return toast('Profil není dostupný');
     closeTyping();
+    st.chat?.resizeObserver?.disconnect();
     st.chat = null;
     modal(`<div class="chat">
       <div class="chat-head" id="chatHead">${chatHead(p)}</div>
@@ -960,15 +962,31 @@
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div>`, 'modal-chat');
-    st.chat = { other, p, msgs: [], typing: false, historyError: false };
+    const chat = st.chat = { other, p, msgs: [], typing: false, historyError: false, followBottom: true };
+    const body = $('#chatBody');
+    body.addEventListener('scroll', () => {
+      chat.followBottom = body.scrollHeight - body.clientHeight - body.scrollTop < 24;
+    }, { passive: true });
+    body.addEventListener('load', () => {
+      if (st.chat === chat && chat.followBottom) scrollChatBottom(body);
+    }, true);
+    if (typeof ResizeObserver !== 'undefined') {
+      chat.resizeObserver = new ResizeObserver(() => {
+        if (st.chat === chat && chat.followBottom) scrollChatBottom(body);
+      });
+      chat.resizeObserver.observe(body);
+    }
     openTyping(other);
     const me = uid();
     const { data, error } = await sb.from('messages').select('*')
       .or(`and(sender.eq.${me},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${me})`)
-      .order('created_at', { ascending: true }).limit(300);
-    if (!st.chat || st.chat.other !== other) return;
+      .order('created_at', { ascending: false }).limit(300);
+    if (st.chat !== chat) return;
     if (error) { st.chat.historyError = true; toast(esc(errText(error))); }
-    st.chat.msgs = data || [];
+    // Keep the newest history and any messages delivered while the query was running.
+    const merged = new Map((data || []).map((m) => [m.id, m]));
+    chat.msgs.forEach((m) => merged.set(m.id, m));
+    chat.msgs = [...merged.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     drawChatBody(true);
     await sb.rpc('mark_read', { p_other: other });
     loadConvos();
@@ -1019,6 +1037,10 @@
     }
     return `${m.image_path ? `<img class="msg-img" src="${esc(photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}`;
   }
+  function scrollChatBottom(body = $('#chatBody')) {
+    if (!body) return;
+    body.scrollTop = body.scrollHeight;
+  }
   function drawChatBody(forceScroll = false) {
     const b = $('#chatBody');
     if (!b || !st.chat) return;
@@ -1044,13 +1066,16 @@
         ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
         ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
         <p class="muted small">Napiš zprávu nebo pošli samolepku.</p></div>`;
-    b.scrollTop = forceScroll || atBottom ? b.scrollHeight : scrollTop;
+    st.chat.followBottom = forceScroll || atBottom;
+    if (st.chat.followBottom) scrollChatBottom(b);
+    else b.scrollTop = scrollTop;
   }
   function syncComposer() {
     const input = $('#dChatInput'), submit = $('#dChatForm .d-send');
     if (!input || !submit) return;
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+    if (st.chat?.followBottom) scrollChatBottom();
     submit.disabled = !!st.chat?.sending || !input.value.trim();
     document.querySelectorAll('.d-sticker-choice').forEach((button) => { button.disabled = !!st.chat?.sending; });
   }
@@ -1240,7 +1265,7 @@
         if (st.chat?.other === id) {
           st.chat.p.i_shared_album = true; $('#chatHead').innerHTML = chatHead(st.chat.p);
           const { data } = await sb.from('messages').select('*').eq('sender', uid()).eq('recipient', id).eq('kind', 'album').order('created_at', { ascending: false }).limit(1);
-          if (data?.[0]) { st.chat.msgs.push(data[0]); drawChatBody(); }
+          if (data?.[0]) { st.chat.msgs.push(data[0]); drawChatBody(true); }
         }
         st.albumShares = null; st.album = null;
         loadConvos();
