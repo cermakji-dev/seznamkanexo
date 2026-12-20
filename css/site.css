@@ -1,0 +1,208 @@
+/* ======================================================================
+   Web NEXO — vizuální systém (shodný s aplikací Seznamka)
+   - světlá = hlavní akce a vybráno
+   - přechod = jen NEXO+ (členství)
+   - fialová = zvýraznění a fokus
+   Výrazný prvek: typografie jako na klubovém plakátu (logo, dny, názvy míst).
+   ====================================================================== */
+.site {
+  --ink: #0a0710;
+  --paper: #f3eef9;
+  --violet: #a98bff;
+  --love: linear-gradient(120deg, #8f7dff 0%, #c46bff 45%, #ff6fb5 100%);
+  --rule: rgba(255, 255, 255, .09);
+}
+.site ::selection { background: var(--violet); color: var(--ink); }
+
+/* zrnění jako v aplikaci */
+.site::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 300; opacity: .06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.site .bg-glow { background: radial-gradient(900px 600px at 80% -20%, rgba(169, 139, 255, .12), transparent 60%); }
+
+/* ---------- tlačítka ---------- */
+.site .btn-grad { background: var(--paper); color: var(--ink); box-shadow: none; font-weight: 600; }
+.site .btn-grad:hover:not([disabled]) { background: #fff; box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
+.site .btn-ghost { background: transparent; border-color: rgba(255, 255, 255, .16); }
+.site .btn-ghost:hover:not([disabled]) { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .3); }
+.site .btn-plus { background: var(--love); color: #fff; border: 0; font-weight: 600; }
+.site .btn-plus:hover { box-shadow: 0 0 24px rgba(255, 111, 181, .35); }
+.site .link { color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .6); text-underline-offset: 4px; }
+.site .link:hover { text-decoration-color: var(--paper); }
+
+/* ---------- horní lišta ---------- */
+.site .topbar { background: rgba(8, 6, 12, .86); }
+.site .nav a { border-radius: 0; background: none; position: relative; color: #9d96b0; }
+.site .nav a:hover { background: none; color: #fff; }
+.site .nav a.active { background: none; color: #fff; }
+.site .nav a.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -15px; height: 2px; background: var(--violet); box-shadow: 0 0 10px var(--violet); }
+.site .icon-btn, .site .plan-chip { border-color: var(--rule); }
+.site .badge { background: var(--paper); color: var(--ink); }
+
+/* ---------- plochy: méně skla, víc linek ---------- */
+.site .glass { background: rgba(20, 15, 31, .6); border: 1px solid var(--rule); backdrop-filter: none; border-radius: 10px; }
+.site .modal { background: linear-gradient(180deg, #1b1529, #120e1c 40%); border: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(169, 139, 255, .18), 0 40px 120px -20px rgba(0, 0, 0, .9); }
+.site .chip.on { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
+.site .chip { border-color: var(--rule); }
+.site .sec-title { font-family: var(--display); font-weight: 300; font-size: 26px; letter-spacing: .02em; margin: 48px 0 8px; }
+.site .sec-title .ic { display: none; }
+
+/* ======================== Úvod ======================== */
+.h-hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 64px; padding: 64px 0 72px; align-items: end; }
+.h-mark {
+  font-family: var(--display); font-weight: 200; color: var(--paper); margin: 0 0 18px -0.06em;
+  font-size: clamp(96px, 15vw, 210px); letter-spacing: .14em; line-height: .82;
+  text-shadow: 0 0 60px rgba(169, 139, 255, .28);
+}
+.h-claim { font-family: var(--display); font-weight: 300; font-size: clamp(24px, 2.6vw, 32px); letter-spacing: .01em; margin: 0 0 14px; color: var(--paper); }
+.h-lead { color: var(--muted); font-size: 17px; max-width: 46ch; margin: 0 0 28px; }
+.h-week { border-left: 1px solid var(--rule); padding-left: 40px; }
+.h-week-title { font-family: var(--display); font-weight: 300; font-size: 20px; color: var(--muted); margin: 0 0 6px; letter-spacing: .02em; }
+.h-week .link { display: inline-block; margin-top: 18px; font-size: 14px; }
+
+/* program jako na plakátu */
+.program { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.program li { border-bottom: 1px solid var(--rule); }
+.program a { display: grid; grid-template-columns: 52px 74px minmax(0, 1fr) auto; gap: 14px; align-items: baseline; padding: 14px 0; }
+.p-day { font-family: var(--display); font-weight: 200; font-size: 30px; line-height: 1; color: var(--paper); }
+.p-date { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.p-what { display: grid; gap: 2px; min-width: 0; }
+.p-what b { font-family: var(--display); font-weight: 400; font-size: 18px; letter-spacing: .01em; transition: color .15s; }
+.p-what small { color: var(--muted); font-size: 13px; }
+.p-price { font-size: 14px; color: var(--paper); }
+.program a:hover .p-what b { color: var(--violet); }
+
+/* místa: rejstřík, ne karty */
+.h-places { border-top: 1px solid var(--rule); }
+.h-place { display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr) auto; gap: 32px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--rule); }
+.h-place-name { font-family: var(--display); font-weight: 200; font-size: clamp(34px, 4vw, 52px); line-height: 1; letter-spacing: .02em; color: var(--paper); transition: text-shadow .2s, color .2s; }
+.h-place-desc { color: var(--muted); max-width: 52ch; }
+.h-place-go { font-size: 14px; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .5); text-underline-offset: 4px; }
+.h-place:hover .h-place-name { color: #fff; text-shadow: 0 0 24px rgba(169, 139, 255, .7); }
+.h-place:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; }
+
+/* seznamka */
+.h-dating { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; padding: 88px 0; }
+.h-mosaic { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; border-radius: 4px; overflow: hidden; }
+.h-mosaic .avatar { aspect-ratio: 4 / 5; }
+.h-mosaic .avatar:nth-child(3n + 2) { filter: brightness(.5); }
+.h-dating-txt h2 { font-family: var(--display); font-weight: 200; font-size: clamp(36px, 4vw, 54px); line-height: 1.05; letter-spacing: .01em; margin-bottom: 16px; }
+.h-dating-txt p { color: var(--muted); max-width: 46ch; margin-bottom: 26px; font-size: 17px; }
+
+/* členství */
+.h-plans { padding: 0 0 88px; }
+.h-plans > h2 { font-family: var(--display); font-weight: 200; font-size: clamp(36px, 4vw, 54px); margin-bottom: 8px; }
+.h-sub { color: var(--muted); margin-bottom: 28px; max-width: 60ch; }
+.t-wrap { overflow-x: auto; }
+.t-plans { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 15px; }
+.t-plans th, .t-plans td { padding: 14px 16px; text-align: center; border-bottom: 1px solid var(--rule); }
+.t-plans tbody th { text-align: left; font-weight: 400; color: #d8d1e9; }
+.t-plans thead th { vertical-align: bottom; padding-bottom: 18px; }
+.t-plans .t-name { display: block; font-family: var(--display); font-weight: 300; font-size: 24px; letter-spacing: .02em; }
+.t-plans .t-price { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
+.t-plans .t-price small { font-size: 12px; }
+.t-plans .is-plus { background: rgba(169, 139, 255, .06); }
+.t-plans thead .is-plus { box-shadow: inset 0 2px 0 #c46bff; }
+.t-plans .is-plus .t-price { color: var(--paper); }
+.t-plans .yes .ic { width: 18px; height: 18px; color: var(--violet); stroke-width: 2.2; vertical-align: middle; }
+.t-plans .no { color: rgba(255, 255, 255, .25); }
+.t-plans tfoot td { border-bottom: 0; padding-top: 20px; }
+.t-plans .t-current { font-size: 13px; color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ======================== Podstránky ======================== */
+.v-head { padding: 28px 0 32px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
+.v-name { font-family: var(--display); font-weight: 200; font-size: clamp(56px, 9vw, 120px); line-height: .9; letter-spacing: .04em; margin: 0 0 18px -0.04em; color: var(--paper); }
+.v-heaven { text-shadow: 0 0 8px rgba(255, 255, 255, .5), 0 0 30px rgba(169, 139, 255, .8), 0 0 70px rgba(196, 107, 255, .5); }
+.v-pitch { color: #ffeef0; text-shadow: 0 0 8px rgba(255, 255, 255, .45), 0 0 30px rgba(255, 79, 106, .75), 0 0 70px rgba(255, 60, 90, .45); }
+.v-lead { font-size: 18px; color: #cfc8de; max-width: 58ch; margin: 0 0 24px; }
+.v-facts { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0; }
+.v-facts dt { font-size: 13px; color: var(--muted); }
+.v-facts dd { margin: 2px 0 0; color: var(--paper); }
+.site .page { padding-top: 24px; }
+.site .page-head { align-items: flex-end; border-bottom: 1px solid var(--rule); padding-bottom: 24px; margin-bottom: 20px; }
+.site .page-head .v-name { margin-bottom: 14px; }
+.site .page-head .v-lead { margin: 0; }
+
+/* program klubu: řádky, ne karty */
+.site .events { gap: 0; border-top: 1px solid var(--rule); }
+.site .event { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 24px; align-items: start; padding: 24px 0; border-bottom: 1px solid var(--rule); background: none; border-radius: 0; }
+.ev-date { display: grid; gap: 4px; }
+.site .event h3 { font-family: var(--display); font-weight: 300; font-size: 24px; letter-spacing: .01em; margin: 8px 0 4px; }
+.site .ev-meta { gap: 18px; }
+.site .ev-meta > span { display: inline-flex; gap: 6px; align-items: center; }
+.site .tag { background: rgba(255, 255, 255, .06); }
+.site .tag.gold { background: none; color: #ffcf8a; padding-left: 0; }
+.site .cap i { background: var(--violet); }
+
+/* e-shop: etikety místo vymyšlených fotek */
+.site .products { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.site .product { background: none; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .2s; }
+.site .product:hover { transform: none; border-color: rgba(255, 255, 255, .22); }
+.p-label { position: relative; aspect-ratio: 5 / 4; padding: 18px 20px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px;
+  background: radial-gradient(120% 90% at 20% 10%, hsl(var(--h) 42% 26%), hsl(var(--h) 38% 11%) 65%, #0a0710); }
+.p-label::before { content: ''; position: absolute; inset: 12px; border: 1px solid hsl(var(--h) 60% 75% / .18); border-radius: 3px; pointer-events: none; }
+.p-cat { font-size: 12px; color: hsl(var(--h) 60% 82% / .8); }
+.p-name { font-family: var(--display); font-weight: 300; font-size: 26px; line-height: 1.1; letter-spacing: .02em; color: var(--paper); margin: 0; }
+.p-flag { position: absolute; top: 22px; right: 22px; font-size: 12px; color: var(--paper); }
+.p-flag.is-plus { background: var(--love); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; }
+.site .product-body { padding: 16px 18px 18px; }
+.site .thumb { font-family: var(--display); font-weight: 300; font-size: 22px; color: var(--paper); background: radial-gradient(circle at 30% 20%, hsl(var(--h) 42% 28%), hsl(var(--h) 38% 11%)); border-radius: 6px; }
+
+/* friends: seznam skupin */
+.site .groups { grid-template-columns: 1fr 1fr; gap: 0 40px; margin-top: 0; }
+.site .group { background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; padding: 22px 0; }
+.site .group h3 { font-family: var(--display); font-weight: 300; font-size: 22px; }
+.site .g-ic { background: none; border: 1px solid var(--rule); color: var(--violet); }
+.site .split { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; padding: 28px 0 0; }
+
+/* členství a FAQ */
+.site .faq { max-width: 760px; margin: 48px 0 0; gap: 0; }
+.site .faq details { border-bottom: 1px solid var(--rule); padding: 18px 0; }
+.site .faq summary { font-family: var(--display); font-weight: 400; font-size: 18px; }
+
+/* účet */
+.site .member-card { border-radius: 14px; }
+.site .rewards, .site .ticket { border-radius: 10px; }
+.site .points strong { background: none; -webkit-text-fill-color: var(--paper); color: var(--paper); font-weight: 200; }
+
+/* patička */
+.site .footer .tagline { text-transform: none; letter-spacing: .02em; font-size: 13px; color: var(--muted); }
+
+/* ---------- mobil ---------- */
+@media (max-width: 980px) {
+  .h-hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 0 48px; }
+  .h-week { border-left: 0; padding-left: 0; }
+  .h-place { grid-template-columns: 1fr auto; gap: 6px 16px; }
+  .h-place-desc { grid-column: 1 / -1; grid-row: 2; }
+  .h-dating { grid-template-columns: 1fr; gap: 28px; padding: 56px 0; }
+  .site .groups { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .h-mark { letter-spacing: .1em; }
+  .program a { grid-template-columns: 44px 62px minmax(0, 1fr); }
+  .program .p-price { grid-column: 3; }
+  .p-day { font-size: 26px; }
+  .site .event { grid-template-columns: 64px minmax(0, 1fr); }
+  .site .event .ev-right { grid-column: 1 / -1; }
+  .site .nav a.active::after { display: none; }
+  .t-plans th, .t-plans td { padding: 12px 10px; }
+}
+.site .group .ev-meta { gap: 16px; }
+.site .group .ev-meta > span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* tarify na mobilu: popisek nad řádkem, tři sloupce pod ním */
+@media (max-width: 720px) {
+  .t-plans { min-width: 0; display: block; }
+  .t-plans thead, .t-plans tbody, .t-plans tfoot { display: block; }
+  .t-plans tr { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .t-plans thead th:first-child, .t-plans tfoot td:first-child { display: none; }
+  .t-plans tbody th { grid-column: 1 / -1; border-bottom: 0; padding: 14px 4px 2px; font-size: 13px; color: var(--muted); }
+  .t-plans td { padding: 6px 4px 14px; font-size: 14px; }
+  .t-plans thead th { padding: 14px 4px; }
+  .t-plans .t-name { font-size: 18px; }
+  .t-plans tfoot td { padding: 16px 4px; }
+  .t-plans .btn-sm { padding: 0 10px; }
+  .p-label { aspect-ratio: 2 / 1; }
+}

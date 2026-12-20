@@ -130,97 +130,93 @@
   }
 
   /* ---------- Stránky ---------- */
-  const pillars = [
-    { r: 'seznamka', n: 1, t: 'Seznamka', lead: 'Poznej nové lidi. Na vztah, sex nebo přátelství.', items: [['heart', 'Profily, matching, chat'], ['chat', 'Režimy Date / Friends / Tonight'], ['checkCircle', 'Bez reklam (s předplatným)'], ['shield', 'Ověřené profily'], ['calendar', 'Event discovery']] },
-    { r: 'shop', n: 2, t: 'E-shop', lead: 'Prémiový výběr pro moderní gay lifestyle.', items: [['bag', 'Erotické pomůcky a wellness'], ['tag', 'Prémiové značky'], ['gem', 'Exkluzivní nabídky pro členy'], ['truck', 'Rychlé a diskrétní doručení'], ['percent', 'Bonusy a slevy s NEXO+']] },
-    { r: 'heaven', n: 3, t: 'Heaven', lead: 'Legendární gay klub v srdci Prahy.', items: [['ticket', 'Sleva na vstup'], ['lock', 'Members-only akce'], ['flame', 'Priority vstup'], ['sparkle', 'Speciální eventy pro členy'], ['cocktail', 'Drink vouchery a výhody']] },
-    { r: 'pitch', n: 4, t: 'The Pitch', lead: 'Seznamovací akce, drag shows a komunitní večery.', items: [['users', 'Speed dating / meetingy'], ['ticket', 'Sleva na akce'], ['calendar', 'Přednostní registrace'], ['star', 'Speciální NEXO eventy'], ['mic', 'Komunitní setkání']] },
-    { r: 'friends', n: 5, t: 'Friends', lead: 'Komunita, přátelství a společné zážitky.', items: [['users', 'Neformální meetupy'], ['run', 'Sport, cestování, kultura'], ['plane', 'Tematické skupiny'], ['lock', 'Privátní akce pro členy'], ['chat', 'Noví přátelé v Praze']] },
+  const places = [
+    { href: 'app/', t: 'Seznamka', lead: 'Lidé v okolí podle vzdálenosti, swipe, když chceš rande, a chat.', go: 'Otevřít' },
+    { href: '#heaven', t: 'Heaven', lead: 'Klub v centru. Pátky a soboty do rána, dva sály, rezidentní DJs.', go: 'Program' },
+    { href: '#pitch', t: 'The Pitch', lead: 'Speed dating, drag a komunitní večery v baru na Vinohradech.', go: 'Program' },
+    { href: '#friends', t: 'Friends', lead: 'Běh ve Stromovce, výlety, deskovky a parta pro nové v Praze.', go: 'Skupiny' },
+    { href: '#shop', t: 'E-shop', lead: 'Péče, intimní zboží a merch. Vždy v neutrálním balení.', go: 'Nakoupit' },
   ];
 
-  function planCards() {
-    return D.plans.map((p) => {
-      const current = S.plan === p.id;
-      return `<article class="plan ${p.popular ? 'plan-pop' : ''} ${current ? 'plan-current' : ''}">
-        ${p.popular ? '<span class="pop-badge">Nejoblíbenější</span>' : ''}
-        <h3>${p.id === 'plus' ? '<span>NEXO+</span> <em class="grad-text">Membership</em>' : esc(p.name)}</h3>
-        <div class="price"><strong>${p.price} Kč</strong><span>/ měsíc</span></div>
-        <p class="muted small">${p.lead}</p>
-        <ul class="checks">${p.features.map((f) => `<li>${I('checkCircle')}${f}</li>`).join('')}
-        ${p.missing.map((f) => `<li class="off">${I('checkCircle')}${f}</li>`).join('')}</ul>
-        <button class="btn ${p.popular ? 'btn-grad' : 'btn-ghost'} btn-block" data-act="choose-plan" data-plan="${p.id}" ${current ? 'disabled' : ''}>${current ? 'Aktuální tarif' : p.price ? 'Vybrat tarif' : 'Přejít na Free'}</button>
-      </article>`;
-    }).join('');
+  const PLAN_ROWS = [
+    ['Seznamka: lajky', '15 denně', 'Neomezeně', 'Neomezeně'],
+    ['Reklamy', 'Ano', 'Ne', 'Ne'],
+    ['Filtry a vrácení swipu', '', 'ano', 'ano'],
+    ['Sleva v e-shopu', '', '', '5–10 %'],
+    ['Vstup do Heaven a na akce v The Pitch', '', '', '−20 %'],
+    ['Akce a skupiny jen pro členy', '', '', 'ano'],
+    ['Přednostní registrace na akce', '', '', 'ano'],
+    ['Body NEXO Rewards', '', '', '1 bod za 10 Kč'],
+  ];
+  function plansTable() {
+    const cell = (v) => (v === 'ano' ? `<span class="yes" aria-label="ano">${I('check')}</span>` : v ? esc(v) : '<span class="no" aria-label="ne">–</span>');
+    return `<div class="t-wrap"><table class="t-plans">
+      <thead><tr><th scope="col"><span class="sr">Funkce</span></th>${D.plans.map((p) => `
+        <th scope="col" class="${p.id === 'plus' ? 'is-plus' : ''} ${S.plan === p.id ? 'is-current' : ''}">
+          <span class="t-name">${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</span>
+          <span class="t-price">${p.price ? `${p.price} Kč <small>měsíčně</small>` : 'Zdarma'}</span>
+        </th>`).join('')}</tr></thead>
+      <tbody>${PLAN_ROWS.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v, i) => `<td class="${i === 2 ? 'is-plus' : ''}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr><td></td>${D.plans.map((p) => `<td class="${p.id === 'plus' ? 'is-plus' : ''}">${S.plan === p.id
+        ? '<span class="t-current">Tvůj tarif</span>'
+        : `<button class="btn btn-sm ${p.id === 'plus' ? 'btn-plus' : 'btn-ghost'}" data-act="choose-plan" data-plan="${p.id}">${p.price ? 'Vybrat' : 'Přejít na Free'}</button>`}</td>`).join('')}</tr></tfoot>
+    </table></div>`;
   }
 
-  function phoneMock() {
-    const p = D.profiles[0];
-    const e = D.events[0];
-    return `<div class="phones" aria-hidden="true">
-      <div class="phone ph1"><div class="ph-top"><span class="logo logo-xs">NEXO</span></div>
-        <div class="ph-tabs"><b>Date</b><span>Friends</span><span>Events</span></div>
-        <div class="ph-card">${avatar(p)}<div class="ph-meta"><span>${I('pin')} Praha</span><span>${p.km} km</span></div></div>
-        <div class="ph-btns"><i>${I('undo')}</i><i>${I('x')}</i><i class="hl">${I('heart')}</i><i>${I('star')}</i></div></div>
-      <div class="phone ph2"><div class="ph-top"><span>Events</span></div><div class="ph-event">${art('heaven')}</div>
-        <div class="ph-ev-txt"><b>${e.title}</b><small>Heaven Club</small><small class="muted">${fmtDate(e.date)} • Praha</small></div>
-        <div class="ph-cta">Získat vstupenku</div></div>
-      <div class="phone ph3"><div class="ph-top"><span>Shop</span></div><div class="ph-shop">${art('shop')}</div></div>
-    </div>`;
+  function upcoming(n) {
+    const today = new Date().toISOString().slice(0, 10);
+    return D.events.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, n);
+  }
+  const venueRoute = (e) => (e.venue === 'heaven' ? 'heaven' : 'pitch');
+  function programList(events, withPrice = false) {
+    return `<ol class="program">${events.map((e) => {
+      const d = new Date(e.date + 'T12:00:00');
+      return `<li><a href="#${venueRoute(e)}">
+        <span class="p-day">${['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()]}</span>
+        <span class="p-date">${d.getDate()}. ${d.getMonth() + 1}.</span>
+        <span class="p-what"><b>${esc(e.title)}</b><small>${venueName[e.venue]}, ${e.time}${e.membersOnly ? ', jen pro členy' : ''}</small></span>
+        ${withPrice ? `<span class="p-price">${e.price ? kc(eventPrice(e)) : 'Zdarma'}</span>` : ''}
+      </a></li>`;
+    }).join('')}</ol>`;
   }
 
   const views = {
     home() {
       return `
-      <section class="hero container">
-        <div class="hero-copy">
-          <div class="logo logo-xl">NEXO</div>
-          <p class="tagline">People • Places • Experiences</p>
-          <h1>Jeden ekosystém<br /><span class="grad-text">pro gay komunitu v Praze.</span></h1>
-          <p class="lead">Seznamka, e-shop, kluby, meetingy a komunita. Propojeno jedním členstvím.</p>
+      <section class="container h-hero">
+        <div class="h-brand">
+          <h1 class="h-mark">NEXO</h1>
+          <p class="h-claim">Lidé, místa a noci v Praze.</p>
+          <p class="h-lead">Seznamka, klub Heaven, akce v The Pitch, komunita a e-shop. Jeden účet a jedno členství pro všechno.</p>
           <div class="hero-cta">
-            <a class="btn btn-grad" href="#seznamka">Začít zdarma ${I('arrowRight')}</a>
+            <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
             <a class="btn btn-ghost" href="#clenstvi">Členství NEXO+</a>
           </div>
         </div>
-        <div class="hero-visual">
-          <div class="plus-card glass">
-            <div class="plus-title"><span class="grad-text">NEXO+</span></div>
-            <div class="plus-sub">Membership</div>
-            <p>Jeden účet. Více možností.<br />Online i offline.</p>
-            <div class="plus-icons">
-              ${[['seznamka', 'heart', 'Seznamka'], ['shop', 'bag', 'E-shop'], ['pitch', 'ticket', 'Akce'], ['heaven', 'cocktail', 'Kluby'], ['friends', 'users', 'Friends']].map(([r, ic, l]) => `<a href="#${r}">${I(ic)}<span>${l}</span></a>`).join('')}
-            </div>
-          </div>
-          ${phoneMock()}
+        <div class="h-week">
+          <h2 class="h-week-title">Tento týden</h2>
+          ${programList(upcoming(5))}
+          <a class="link" href="#pitch">Celý program</a>
         </div>
       </section>
 
-      <section class="container">
-        <div class="pillars">
-          ${pillars.map((p) => `
-            <a class="pillar" href="#${p.r}">
-              <div class="pillar-art">${art(p.r)}${p.n === 1 ? '<span class="n-badge">N</span>' : ''}</div>
-              <div class="pillar-body">
-                <h3><span class="num">${p.n}.</span> ${p.t.toUpperCase()}</h3>
-                <p>${p.lead}</p>
-                <ul>${p.items.map(([ic, t]) => `<li>${I(ic)}${t}</li>`).join('')}</ul>
-              </div>
-            </a>`).join('')}
+      <section class="container h-places" aria-label="Místa a služby NEXO">
+        ${places.map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${p.lead}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
+      </section>
+
+      <section class="container h-dating">
+        <div class="h-mosaic" aria-hidden="true">${['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => `<div class="avatar">${window.NexoPortrait ? window.NexoPortrait('web-' + k) : ''}</div>`).join('')}</div>
+        <div class="h-dating-txt">
+          <h2>Kdo je teď poblíž</h2>
+          <p>Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.</p>
+          <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
         </div>
       </section>
 
-      <section class="container tariffs" id="tarify">
-        <div class="tariffs-intro">
-          <h2 class="eyebrow-title">Tarify</h2>
-          <p class="muted">Vyber si, co ti sedí.<br />Od základních funkcí po členství v celém ekosystému.</p>
-        </div>
-        <div class="plans">${planCards()}</div>
-        <div class="one-account glass">
-          ${I('qr', 'qr-ic')}
-          <h3 class="grad-text">Jeden účet.<br />Všude s tebou.</h3>
-          <p class="muted small">Přihlas se jednou a využívej všechny služby NEXO online i offline. Tvůj digitální členský průkaz, výhody a komunita v jedné aplikaci.</p>
-          <a href="#ucet" class="link">Můj průkaz ${I('arrowRight')}</a>
-        </div>
+      <section class="container h-plans" id="tarify">
+        <h2>Členství</h2>
+        <p class="h-sub">Základ je zdarma. NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.</p>
+        ${plansTable()}
       </section>`;
     },
 
@@ -231,7 +227,7 @@
       return `
       <section class="container page">
         <div class="page-head">
-          <div><p class="eyebrow">2. E-shop</p><h1>Prémiový výběr</h1><p class="muted">Pro moderní gay lifestyle. Rychlé a diskrétní doručení po celé ČR.</p></div>
+          <div><h1 class="v-name">E-shop</h1><p class="v-lead">Péče, intimní zboží a merch. Posíláme po celé ČR v krabici bez loga.</p></div>
           <div class="perks">
             <span>${I('truck')} Doprava zdarma od 1 500 Kč</span>
             <span>${I('eyeOff')} Neutrální balení</span>
@@ -251,12 +247,12 @@
       const ship = sub >= 1500 || sub === 0 ? 0 : 89;
       return `
       <section class="container page narrow">
-        <div class="page-head"><div><p class="eyebrow">E-shop</p><h1>Košík</h1></div></div>
+        <div class="page-head"><div><h1 class="v-name">Košík</h1></div></div>
         ${lines.length ? `
         <div class="cart glass">
           ${lines.map(({ p, q }) => `
             <div class="cart-line">
-              <div class="thumb" style="--h:${p.hue}"><span class="bottle mini"></span></div>
+              <div class="thumb" style="--h:${p.hue}" aria-hidden="true">${esc(p.name[0])}</div>
               <div class="grow"><b>${esc(p.name)}</b><div class="muted small">${kc(shopPrice(p))} / ks</div></div>
               <div class="qty">
                 <button data-act="qty" data-id="${p.id}" data-d="-1" aria-label="Méně">${I('minus')}</button><span>${q}</span><button data-act="qty" data-id="${p.id}" data-d="1" aria-label="Více">${I('plus')}</button>
@@ -283,11 +279,11 @@
     friends() {
       return `
       <section class="container page">
-        <div class="venue-hero friends-hero">${art('friends')}<div class="venue-hero-txt"><p class="eyebrow">5. Friends</p><h1>Komunita, přátelství a společné zážitky</h1><p class="muted">Neformální meetupy, sport, cestování a kultura. Najdi svou partu v Praze.</p></div></div>
+        <header class="v-head"><h1 class="v-name">Friends</h1><p class="v-lead">Parta na běh, výlet nebo deskovky. Bez rande, bez tlaku, jen lidi z komunity.</p></header>
         <div class="groups">${D.groups.map(groupCard).join('')}</div>
         <div class="split glass">
-          <div><h3>Hledáš kamarády, ne rande?</h3><p class="muted">Přepni seznamku do režimu <b>Friends</b> a ukážeme ti lidi se stejnými zájmy.</p></div>
-          <button class="btn btn-ghost" data-act="go-friends-mode">Otevřít Friends režim ${I('arrowRight')}</button>
+          <div><h3>Hledáš kamarády, ne rande?</h3><p class="muted">V seznamce zvol „Hledám: Přátelé“ a uvidíš lidi se stejnými zájmy.</p></div>
+          <a class="btn btn-ghost" href="app/">Otevřít seznamku</a>
         </div>
       </section>`;
     },
@@ -296,32 +292,14 @@
     clenstvi() {
       return `
       <section class="container page">
-        <div class="page-head center-head"><div><p class="eyebrow">Tarify</p><h1>Vyber si, co ti sedí</h1><p class="muted">Od základních funkcí po členství v celém ekosystému. Kdykoliv zrušíš.</p></div></div>
-        <div class="plans plans-page">${planCards()}</div>
-        <div class="compare glass">
-          <table>
-            <thead><tr><th></th><th>Free</th><th>Ad-Free</th><th class="grad-text">NEXO+</th></tr></thead>
-            <tbody>
-              ${[
-                ['Lajky v seznamce', '15 / den', 'Neomezeně', 'Neomezeně'],
-                ['Reklamy', 'Ano', 'Ne', 'Ne'],
-                ['Pokročilé filtry a vrácení swipu', '—', '✓', '✓'],
-                ['Super like', '—', '—', '✓'],
-                ['Sleva v e-shopu', '—', '—', '5–10 %'],
-                ['Sleva na vstup Heaven / The Pitch', '—', '—', '20 %'],
-                ['Members-only akce a skupiny', '—', '—', '✓'],
-                ['Prioritní registrace', '—', '—', '✓'],
-                ['NEXO Rewards body', '—', '—', '1 bod / 10 Kč'],
-              ].map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
+        <header class="v-head"><h1 class="v-name">Členství</h1><p class="v-lead">Základ je zdarma. Ad-Free vypne reklamy v seznamce, NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.</p></header>
+        ${plansTable()}
         <div class="faq">
           ${[
             ['Jak členství funguje offline?', 'V účtu máš digitální členský průkaz s QR kódem. Na baru nebo u vstupu v Heaven a The Pitch ho jen ukážeš a sleva se uplatní automaticky.'],
             ['Můžu tarif kdykoli změnit?', 'Ano. Změna platí okamžitě, předplatné se účtuje měsíčně a zrušit ho můžeš jedním klikem.'],
             ['Jsou moje data v bezpečí?', 'Profily ověřujeme, polohu ukazujeme jen přibližně a objednávky z e-shopu posíláme v neutrálním balení bez loga.'],
-          ].map(([q, a]) => `<details class="glass"><summary>${q}</summary><p class="muted">${a}</p></details>`).join('')}
+          ].map(([q, a]) => `<details><summary>${q}</summary><p class="muted">${a}</p></details>`).join('')}
         </div>
       </section>`;
     },
@@ -332,15 +310,15 @@
       const myGroups = D.groups.filter((g) => S.groups.includes(g.id));
       return `
       <section class="container page">
-        <div class="page-head"><div><p class="eyebrow">Můj účet</p><h1>Ahoj${S.name ? ', ' + esc(S.name) : ''} 👋</h1><p class="muted">Jeden účet. Všude s tebou.</p></div></div>
+        <header class="v-head"><h1 class="v-name">Ahoj${S.name ? ', ' + esc(S.name) : ''}</h1><p class="v-lead">Tvůj členský průkaz, body a vstupenky na jednom místě.</p></header>
         <div class="account">
           <div class="member-card ${S.plan}">
-            <div class="mc-top"><span class="logo logo-sm">NEXO</span><span class="mc-plan">${isPlus() ? 'NEXO+ MEMBER' : planName().toUpperCase()}</span></div>
+            <div class="mc-top"><span class="logo logo-sm">NEXO</span><span class="mc-plan">${isPlus() ? 'NEXO+' : planName()}</span></div>
             <div class="mc-mid">
               <div><div class="mc-name">${esc(S.name || 'Tvoje jméno')}</div><div class="mc-id">${memberId()}</div><div class="mc-since">Členem od ${new Date(S.memberSince).toLocaleDateString('cs-CZ')}</div></div>
               ${qr(memberId(), 96)}
             </div>
-            <div class="mc-foot">People • Places • Experiences</div>
+            <div class="mc-foot">Lidé, místa a noci v Praze</div>
           </div>
           <div class="acc-side">
             <label class="field"><span>Jméno na průkazu</span><input id="nameInput" maxlength="24" value="${esc(S.name)}" placeholder="Např. Honza" /></label>
@@ -361,7 +339,7 @@
 
         <h2 class="sec-title">${I('ticket')} Moje vstupenky</h2>
         ${myTickets.length ? `<div class="tickets">${myTickets.map((t) => `
-          <div class="ticket glass"><div class="grow"><p class="eyebrow">${venueName[t.e.venue]}</p><b>${esc(t.e.title)}</b><div class="muted small">${fmtDate(t.e.date)} • ${t.e.time} • ${t.qty}× vstup</div><div class="mono small">${t.code}</div></div>${qr(t.code, 84)}</div>`).join('')}</div>`
+          <div class="ticket glass"><div class="grow"><b>${esc(t.e.title)}</b><div class="muted small">${venueName[t.e.venue]}, ${fmtDate(t.e.date)} v ${t.e.time}, ${t.qty}× vstup</div><div class="mono small">${t.code}</div></div>${qr(t.code, 84)}</div>`).join('')}</div>`
           : `<p class="muted">Zatím žádné. <a class="link" href="#heaven">Podívej se na akce</a>.</p>`}
 
         <h2 class="sec-title">${I('users')} Moje skupiny</h2>
@@ -414,17 +392,18 @@
   function productCard(p) {
     const locked = p.exclusive && !isPlus();
     const d = shopDiscount(p);
-    return `<article class="product glass">
-      <div class="product-img" style="--h:${p.hue}">
-        <span class="bottle b-lg"><i>NEXO</i></span>
-        ${p.badge ? `<span class="p-badge ${p.exclusive ? 'gold' : ''}">${p.badge}</span>` : ''}
+    const cat = (D.productCats.find((c) => c.id === p.cat) || {}).name || '';
+    return `<article class="product" style="--h:${p.hue}">
+      <div class="p-label">
+        <span class="p-cat">${esc(cat)}</span>
+        <h3 class="p-name">${esc(p.name)}</h3>
+        ${p.badge ? `<span class="p-flag ${p.exclusive ? 'is-plus' : ''}">${esc(p.badge)}</span>` : ''}
       </div>
       <div class="product-body">
-        <h3>${esc(p.name)}</h3>
         <p class="muted small">${esc(p.desc)}</p>
         <div class="product-foot">
           <div class="pprice">${d ? `<s>${kc(p.price)}</s>` : ''}<b>${kc(shopPrice(p))}</b></div>
-          ${locked ? `<a href="#clenstvi" class="btn btn-sm btn-ghost">${I('lock')} NEXO+</a>` : `<button class="btn btn-sm btn-grad" data-act="add" data-id="${p.id}">${I('plus')} Do košíku</button>`}
+          ${locked ? `<a href="#clenstvi" class="btn btn-sm btn-ghost">${I('lock')} Jen NEXO+</a>` : `<button class="btn btn-sm btn-grad" data-act="add" data-id="${p.id}">Do košíku</button>`}
         </div>
       </div>
     </article>`;
@@ -439,13 +418,13 @@
     if (owned) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
     else if (locked) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} ${e.priority ? 'Priorita NEXO+' : 'Jen NEXO+'}</a>`;
     else action = `<button class="btn btn-sm btn-grad" data-act="buy" data-id="${e.id}">${e.price ? 'Získat vstupenku' : 'Registrovat'}</button>`;
-    return `<article class="event glass">
-      <div class="date-box lg"><b>${new Date(e.date).getDate()}.</b><small>${fmtDate(e.date).split(' ')[0]} ${new Date(e.date).getMonth() + 1}.</small></div>
+    return `<article class="event">
+      <div class="ev-date"><span class="p-day">${fmtDate(e.date).split(' ')[0]}</span><span class="p-date">${new Date(e.date + 'T12:00:00').getDate()}. ${new Date(e.date + 'T12:00:00').getMonth() + 1}.</span></div>
       <div class="grow">
-        <div class="ev-tags"><span class="tag">${e.cat}</span>${e.membersOnly ? `<span class="tag gold">${I('lock', 'ic-xs')} Members-only</span>` : ''}${e.priority ? `<span class="tag gold">Prioritní registrace</span>` : ''}</div>
+        <div class="ev-tags"><span class="tag">${e.cat}</span>${e.membersOnly ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${e.priority ? `<span class="tag gold">Členové mají přednost</span>` : ''}</div>
         <h3>${esc(e.title)}</h3>
         <p class="muted small">${esc(e.desc)}</p>
-        <div class="ev-meta">${I('clock')} ${e.time} ${I('pin')} ${venueName[e.venue]}${pct !== null ? ` • <span class="cap"><i style="width:${pct}%"></i></span> ${e.capacity - e.taken} míst` : ''}</div>
+        <div class="ev-meta"><span>${I('clock')} ${e.time}</span><span>${I('pin')} ${venueName[e.venue]}</span>${pct !== null ? `<span><span class="cap"><i style="width:${pct}%"></i></span> volných míst: ${e.capacity - e.taken}</span>` : ''}</div>
       </div>
       <div class="ev-right">
         <div class="pprice">${d ? `<s>${kc(e.price)}</s>` : ''}<b>${e.price ? kc(eventPrice(e)) : 'Zdarma'}</b></div>
@@ -456,23 +435,19 @@
 
   function venuePage(v) {
     const isHeaven = v === 'heaven';
-    const evs = D.events.filter((e) => e.venue === v || (!isHeaven && e.venue === 'nexo')).sort((a, b) => a.date.localeCompare(b.date));
-    const perks = isHeaven
-      ? [['ticket', 'Sleva 20 % na vstup'], ['flame', 'Priority vstup bez fronty'], ['lock', 'Members-only noci'], ['cocktail', 'Drink vouchery za body']]
-      : [['users', 'Speed dating a meetingy'], ['ticket', 'Sleva 20 % na akce'], ['calendar', 'Přednostní registrace'], ['mic', 'Drag shows a komunitní večery']];
+    const today = new Date().toISOString().slice(0, 10);
+    const evs = D.events.filter((e) => (e.venue === v || (!isHeaven && e.venue === 'nexo')) && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    const facts = isHeaven
+      ? [['Otevřeno', 'Pá a So 22:00–06:00'], ['Kde', 'Praha 1'], ['S NEXO+', 'Vstup −20 %, bez fronty, noci jen pro členy']]
+      : [['Otevřeno', 'St–So od 18:00'], ['Kde', 'Praha 2, Vinohrady'], ['S NEXO+', 'Akce −20 %, přednostní registrace']];
     return `
       <section class="container page">
-        <div class="venue-hero ${isHeaven ? 'heaven-hero' : 'pitch-hero'}">
-          ${art(v)}
-          <div class="venue-hero-txt">
-            <p class="eyebrow">${isHeaven ? '3. Heaven' : '4. The Pitch'}</p>
-            <h1>${isHeaven ? 'Legendární gay klub v srdci Prahy' : 'Seznamovací akce, drag shows a komunitní večery'}</h1>
-            <p class="muted">${isHeaven ? 'Pá–So 22:00–06:00 • Praha 1' : 'St–So od 18:00 • Praha 2'}</p>
-          </div>
-        </div>
-        <div class="perk-row">${perks.map(([ic, t]) => `<div class="perk glass">${I(ic)}<span>${t}</span></div>`).join('')}</div>
-        ${isPlus() ? `<div class="notice">${I('gem')}<span>Jsi člen NEXO+ — slevy jsou už započítané v cenách. Při vstupu ukaž průkaz v <a class="link" href="#ucet">účtu</a>.</span></div>` : `<div class="notice">${I('sparkle')}<span>S <a class="link" href="#clenstvi">NEXO+</a> máš 20 % slevu na vstup, priority vstup a members-only akce.</span></div>`}
-        <h2 class="sec-title">${I('calendar')} Program</h2>
+        <header class="v-head">
+          <h1 class="v-name ${isHeaven ? 'v-heaven' : 'v-pitch'}">${isHeaven ? 'Heaven' : 'The Pitch'}</h1>
+          <p class="v-lead">${isHeaven ? 'Gay klub v centru Prahy. Pátky a soboty do rána, dva sály, rezidentní DJs a světla, kvůli kterým se vyplatí zůstat do zavíračky.' : 'Bar a scéna pro seznamování. Speed dating, drag show a komunitní večery, kde se lidi opravdu potkají.'}</p>
+          <dl class="v-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        </header>
+        <h2 class="sec-title">Program</h2>
         <div class="events">${evs.map(eventCard).join('')}</div>
       </section>`;
   }
@@ -486,7 +461,7 @@
         <div class="ev-tags"><span class="tag">${g.cat}</span>${g.membersOnly ? `<span class="tag gold">${I('lock', 'ic-xs')} Pro členy</span>` : ''}</div>
         <h3>${g.name}</h3>
         <p class="muted small">${g.desc}</p>
-        <div class="ev-meta">${I('users')} ${g.members + (joined ? 1 : 0)} členů • ${I('calendar')} ${g.next}</div>
+        <div class="ev-meta"><span>${I('users')} ${g.members + (joined ? 1 : 0)} členů</span><span>${I('calendar')} ${g.next}</span></div>
       </div>
       ${locked ? `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} NEXO+</a>` : `<button class="btn btn-sm ${joined ? 'btn-ghost' : 'btn-grad'}" data-act="join" data-id="${g.id}">${joined ? 'Odejít' : 'Přidat se'}</button>`}
     </article>`;

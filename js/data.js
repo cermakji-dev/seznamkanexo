@@ -1,4 +1,7 @@
 /* Ukázková data. V produkci nahradí API / databáze. */
+(() => {
+const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const when = (n, time) => { const d = new Date(day(n) + 'T12:00:00'); return `${['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.${time ? ' v ' + time : ''}`; };
 window.NEXO_DATA = {
   plans: [
     {
@@ -62,23 +65,23 @@ window.NEXO_DATA = {
   ],
 
   events: [
-    { id: 'e1', venue: 'heaven', title: 'NEXO Night', date: '2026-11-28', time: '22:00', price: 250, desc: 'Hlavní sobotní noc s rezidentními DJs a světelnou show.', cat: 'Party' },
-    { id: 'e2', venue: 'pitch', title: 'Speed Dating 25–35', date: '2026-11-26', time: '19:00', price: 190, desc: '8 minut, 10 rande, jeden večer. Moderuje tým NEXO.', cat: 'Speed dating', capacity: 30, taken: 22 },
-    { id: 'e3', venue: 'pitch', title: 'Drag Bingo s Lady Vltava', date: '2026-11-29', time: '20:00', price: 150, desc: 'Bingo, glitter a nejlepší hlášky v Praze.', cat: 'Drag show' },
-    { id: 'e4', venue: 'heaven', title: 'Members Only: Black Room', date: '2026-12-05', time: '23:00', price: 300, desc: 'Uzavřená noc jen pro členy NEXO+. Dress code: černá.', cat: 'Members-only', membersOnly: true },
-    { id: 'e5', venue: 'pitch', title: 'Komunitní večer: Coming out stories', date: '2026-12-02', time: '18:30', price: 0, desc: 'Bezpečný prostor pro sdílení příběhů. Vstup zdarma.', cat: 'Komunita' },
-    { id: 'e6', venue: 'heaven', title: 'Pop Divas Night', date: '2026-12-12', time: '22:00', price: 250, desc: 'Celou noc největší popové hity. Karaoke stage od půlnoci.', cat: 'Party' },
-    { id: 'e7', venue: 'pitch', title: 'Speed Dating 35+', date: '2026-12-10', time: '19:00', price: 190, desc: 'Seznamovací večer pro zralejší ročníky.', cat: 'Speed dating', capacity: 24, taken: 9 },
-    { id: 'e8', venue: 'nexo', title: 'NEXO Christmas Gala', date: '2026-12-19', time: '20:00', price: 590, desc: 'Vánoční večírek celé komunity. Prioritní registrace pro NEXO+.', cat: 'Speciální NEXO event', priority: true },
+    { id: 'e1', venue: 'heaven', title: 'NEXO Night', date: day(6), time: '22:00', price: 250, desc: 'Hlavní noc s rezidentními DJs a světelnou show.', cat: 'Party' },
+    { id: 'e2', venue: 'pitch', title: 'Speed Dating 25–35', date: day(2), time: '19:00', price: 190, desc: '8 minut, 10 rande, jeden večer. Moderuje tým NEXO.', cat: 'Speed dating', capacity: 30, taken: 22 },
+    { id: 'e3', venue: 'pitch', title: 'Drag Bingo s Lady Vltava', date: day(4), time: '20:00', price: 150, desc: 'Bingo, glitter a nejlepší hlášky v Praze.', cat: 'Drag show' },
+    { id: 'e4', venue: 'heaven', title: 'Members Only: Black Room', date: day(13), time: '23:00', price: 300, desc: 'Uzavřená noc jen pro členy NEXO+. Dress code: černá.', cat: 'Party', membersOnly: true },
+    { id: 'e5', venue: 'pitch', title: 'Komunitní večer: Coming out stories', date: day(8), time: '18:30', price: 0, desc: 'Bezpečný prostor pro sdílení příběhů. Vstup zdarma.', cat: 'Komunita' },
+    { id: 'e6', venue: 'heaven', title: 'Pop Divas Night', date: day(20), time: '22:00', price: 250, desc: 'Celou noc největší popové hity. Karaoke stage od půlnoci.', cat: 'Party' },
+    { id: 'e7', venue: 'pitch', title: 'Speed Dating 35+', date: day(15), time: '19:00', price: 190, desc: 'Seznamovací večer pro zralejší ročníky.', cat: 'Speed dating', capacity: 24, taken: 9 },
+    { id: 'e8', venue: 'nexo', title: 'NEXO Gala', date: day(27), time: '20:00', price: 590, desc: 'Velký večer celé komunity. Prioritní registrace pro NEXO+.', cat: 'Speciální NEXO event', priority: true },
   ],
 
   groups: [
-    { id: 'g1', name: 'Běžci Stromovka', icon: 'run', members: 84, next: 'Čt 26. 11. • 18:00', desc: 'Pohodové 5–8 km kolem Stromovky, pak pivo.', cat: 'Sport' },
-    { id: 'g2', name: 'NEXO Travel', icon: 'plane', members: 142, next: 'Výlet: Vídeň 5. 12.', desc: 'Společné výlety, city breaky a vánoční trhy.', cat: 'Cestování' },
-    { id: 'g3', name: 'Kino & kultura', icon: 'sparkle', members: 97, next: 'Ne 29. 11. • 17:00 Bio Oko', desc: 'Filmy, divadla, výstavy a debaty po nich.', cat: 'Kultura' },
-    { id: 'g4', name: 'Deskovky na Žižkově', icon: 'users', members: 56, next: 'Út 1. 12. • 19:00', desc: 'Každé úterý deskové hry. Začátečníci vítáni.', cat: 'Meetup' },
-    { id: 'g5', name: 'Noví v Praze', icon: 'pin', members: 211, next: 'So 28. 11. • 15:00 Náplavka', desc: 'Pro ty, kdo se přistěhovali a hledají kamarády.', cat: 'Komunita' },
-    { id: 'g6', name: 'Members Lounge', icon: 'lock', members: 64, next: 'Pá 4. 12. • 19:00', desc: 'Privátní večery a ochutnávky pro členy NEXO+.', cat: 'Privátní', membersOnly: true },
+    { id: 'g1', name: 'Běžci Stromovka', icon: 'run', members: 84, next: when(3, '18:00'), desc: 'Pohodové 5–8 km kolem Stromovky, pak pivo.', cat: 'Sport' },
+    { id: 'g2', name: 'NEXO Travel', icon: 'plane', members: 142, next: 'Výlet do Vídně ' + when(12), desc: 'Společné výlety, city breaky a vánoční trhy.', cat: 'Cestování' },
+    { id: 'g3', name: 'Kino & kultura', icon: 'sparkle', members: 97, next: when(7, '17:00') + ', Bio Oko', desc: 'Filmy, divadla, výstavy a debaty po nich.', cat: 'Kultura' },
+    { id: 'g4', name: 'Deskovky na Žižkově', icon: 'users', members: 56, next: when(9, '19:00'), desc: 'Každé úterý deskové hry. Začátečníci vítáni.', cat: 'Meetup' },
+    { id: 'g5', name: 'Noví v Praze', icon: 'pin', members: 211, next: when(6, '15:00') + ', Náplavka', desc: 'Pro ty, kdo se přistěhovali a hledají kamarády.', cat: 'Komunita' },
+    { id: 'g6', name: 'Members Lounge', icon: 'lock', members: 64, next: when(5, '19:00'), desc: 'Privátní večery a ochutnávky pro členy NEXO+.', cat: 'Privátní', membersOnly: true },
   ],
 
   rewards: [
@@ -88,3 +91,4 @@ window.NEXO_DATA = {
     { id: 'r4', name: 'Super Like balíček (5×)', cost: 120, icon: 'star' },
   ],
 };
+})();
