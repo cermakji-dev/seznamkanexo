@@ -1,19 +1,40 @@
-/* Shortcuts for authorized employees; normal member layout remains untouched. */
+/* Pracovní nástroje (Administrace, Odbavení) v horní liště webu a seznamky.
+   Jen pro lidi s rolí; cíle si oprávnění hlídají samy. Sedí v pravé skupině před běžným ovládáním,
+   oddělené tenkou čarou, tlumené (obrysová tlačítka), na užší obrazovce jen ikony. */
 .nexo-staff-nav[hidden], .nexo-staff-nav a[hidden] { display: none !important; }
-.nexo-staff-nav { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.nexo-staff-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--line-strong, var(--line2)); border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 650; color: var(--text); background: var(--soft, rgb(var(--hi) / .06)); white-space: nowrap; line-height: 1.2; text-decoration: none; }
-.nexo-staff-nav a[data-staff-role="door"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
-.nexo-staff-nav a:hover { background: var(--soft-2, rgb(var(--hi) / .1)); color: var(--fg); }
-.nexo-staff-nav a[data-staff-role="door"]:hover { background: var(--paper-hover); color: var(--ink); }
+.nexo-staff-nav { display: flex; align-items: center; gap: 6px; padding-right: 12px; margin-right: 2px; border-right: 1px solid var(--line2); flex: none; }
+.nexo-staff-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.nexo-staff-nav a:hover { background: rgb(var(--hi) / .06); border-color: rgb(var(--hi) / .28); color: var(--fg); }
+.nexo-staff-nav a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .nexo-staff-nav .staff-icon { display: grid; place-items: center; }
-.nexo-staff-nav .ic { width: 18px; height: 18px; }
-.dating-app .app-bar .nexo-staff-nav { margin-left: auto; }
-.site .topbar:has(> .nexo-staff-nav:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
-.site .topbar > .nexo-staff-nav { flex: 1 0 100%; justify-content: flex-end; }
-@media (max-width: 600px) {
-  .dating-app .app-bar:has(> .nexo-staff-nav:not([hidden])) { flex-wrap: wrap; row-gap: 8px; }
-  .dating-app .app-bar > .app-web { margin-left: auto; }
-  .dating-app .app-bar > .nexo-staff-nav { order: 3; flex-basis: 100%; margin-left: 0; }
-  .nexo-staff-nav a { flex: 1; min-height: 36px; padding: 7px 9px; font-size: 12px; }
-  .site .topbar > .nexo-staff-nav { justify-content: stretch; }
+.nexo-staff-nav .ic { width: 17px; height: 17px; }
+
+/* ovládání vpravo: jedna výška */
+.topbar-actions { flex-wrap: nowrap; }
+.topbar-actions .theme-btn, .app-actions .theme-btn { width: 40px; height: 40px; }
+.app-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.app-actions .theme-btn { margin-left: 0; }
+
+/* jen ikony, když není místo (popisek zůstává pro čtečky obrazovky) */
+.nexo-staff-nav .staff-label { white-space: nowrap; }
+@media (max-width: 1240px) {
+  .site .nexo-staff-nav a { width: 40px; padding: 0; }
+  .site .nexo-staff-nav .staff-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+@media (max-width: 980px) {
+  .dating-app .nexo-staff-nav a { width: 40px; padding: 0; }
+  .dating-app .nexo-staff-nav .staff-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .nexo-staff-nav { gap: 4px; padding-right: 8px; }
+  .nexo-staff-nav a, .topbar-actions .theme-btn, .app-actions .theme-btn { width: 36px; height: 36px; border-radius: 9px; }
+  .topbar-actions { gap: 6px; }
+  .topbar-actions .icon-btn { width: 36px; height: 36px; }
+  .app-actions { gap: 6px; }
+}
+@media (max-width: 480px) {
+  .dating-app .app-web-x { display: none; }
+  .dating-app .app-switch { min-width: 0; }
+}
+.dating-app .app-switch .app-web { gap: 0; }
+.app-web-x { white-space: pre; }
