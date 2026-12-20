@@ -20,7 +20,8 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: auto; }
+@media (min-width: 721px) { html { scrollbar-gutter: stable; } }
 body {
   margin: 0; background: var(--bg); color: var(--text);
   font-family: var(--body); font-size: 15px; line-height: 1.55;

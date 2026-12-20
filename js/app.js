@@ -444,7 +444,7 @@
   function authModal(mode) {
     if (!sb) { toast('Přihlašování teď není dostupné.'); return; }
     modal(authForm(mode), 'modal-auth');
-    setTimeout(() => $('#wAuth input[name=email]')?.focus(), 30);
+    setTimeout(() => $('#wAuth input[name=email]')?.focus({ preventScroll: true }), 30);
   }
   function ticketModal(t, fresh = false) {
     const [label, cls] = STATUS[t.status];
@@ -632,7 +632,7 @@
       <div class="chat-body" id="chatBody">${chatMsgs(m)}</div>
       <form class="chat-form" data-id="${id}"><input id="chatInput" autocomplete="off" placeholder="Napiš zprávu…" maxlength="500" /><button class="round" aria-label="Odeslat">${I('send')}</button></form>
     </div>`, 'modal-chat');
-    $('#chatInput').focus();
+    $('#chatInput').focus({ preventScroll: true });
     const b = $('#chatBody'); b.scrollTop = b.scrollHeight;
   }
   const chatMsgs = (m) => m.msgs.length ? m.msgs.map((x) => `<div class="msg ${x.me ? 'me' : ''}">${esc(x.t)}</div>`).join('') : `<p class="center muted small">Začni konverzaci. Tip: zeptej se na jeho zájmy 😉</p>`;
@@ -884,9 +884,13 @@
     const r = route();
     if (r.name === 'seznamka') { location.replace('app/'); return; }
     const view = r.name === '' ? views.home : views[r.name] || views.notfound;
+    const sameRoute = lastRoute === r.name;
+    const pageScroll = sameRoute ? window.scrollY : null;
     app.innerHTML = view(r.params);
     renderChrome(r.name);
-    if (lastRoute !== r.name) { window.scrollTo(0, 0); lastRoute = r.name; }
+    if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });
+    else if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });
+    lastRoute = r.name;
     document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' ? 'Košík' : 'NEXO'])[1]} — NEXO` : 'NEXO — People • Places • Experiences';
   }
   window.addEventListener('hashchange', () => { closeModal(); render(); });

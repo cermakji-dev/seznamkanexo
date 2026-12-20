@@ -15,23 +15,25 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/styles.css?v=2" />
   <link rel="stylesheet" href="../css/dating.css" />
-  <link rel="stylesheet" href="../css/dating-refined.css?v=9" />
+  <link rel="stylesheet" href="../css/dating-refined.css?v=10" />
   <link rel="stylesheet" href="../css/staff-nav.css?v=1" />
 </head>
 <body class="dating-app">
   <div class="bg-glow" aria-hidden="true"></div>
 
   <header class="topbar app-bar">
-    <a href="./" class="app-brand" aria-label="NEXO Seznamka">
-      <span class="logo">NEXO</span><span class="app-name">Seznamka</span>
-    </a>
+    <div class="app-switch">
+      <a href="./" class="app-brand" aria-label="NEXO Seznamka" aria-current="page">
+        <span class="logo">NEXO</span><span class="app-name">Seznamka</span>
+      </a>
+      <a href="../" class="app-web">Web NEXO</a>
+    </div>
     <nav id="staffNav" class="nexo-staff-nav" aria-label="Pracovní nástroje" hidden>
       <a href="../admin/" data-staff-role="admin" hidden><span class="staff-icon" aria-hidden="true"></span>Administrace</a>
       <a href="../vstup/" data-staff-role="door" hidden><span class="staff-icon" aria-hidden="true"></span>Odbavení</a>
     </nav>
-    <a href="../" class="app-web">Web NEXO</a>
   </header>
 
   <main class="container d-page">
@@ -46,7 +48,7 @@
   <script src="../js/portrait.js"></script>
   <script src="../js/icons.js?v=2"></script>
   <script src="../js/staff-nav.js?v=1"></script>
-  <script src="../js/dating.js?v=10"></script>
+  <script src="../js/dating.js?v=11"></script>
   <script>
     window.NexoDating && window.NexoDating.mount(document.getElementById('dating-root'));
   </script>

@@ -55,7 +55,7 @@
   let sb = null;
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
-    view: 'grid', authMode: 'login', busy: false,
+    view: 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
@@ -372,15 +372,20 @@
     if (!st.booted) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
+    const sameView = st.drawnView === st.view && st.drawnOwner === uid();
+    const pageScroll = sameView ? window.scrollY : null;
     const scrolls = ['.d-right-side', '#dSideChats', '.d-inline-filters'].map((selector) => {
       const node = $(selector);
       return [selector, node?.scrollTop || 0, node?.scrollLeft || 0];
     });
     st.root.innerHTML = shell();
+    st.drawnView = st.view; st.drawnOwner = uid();
     for (const [selector, top, left] of scrolls) {
       const node = $(selector);
       if (node) { node.scrollTop = top; node.scrollLeft = left; }
     }
+    // Background data updates must not reset the reading position.
+    if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });
     if (st.convos === null && !st.convosLoading) loadConvos();
     if (st.view === 'swipe') bindDrag();
     if (st.view === 'grid') observeGrid(); else st.gridObserver?.disconnect();
@@ -1521,7 +1526,7 @@
         if (st.view === 'interest') { loadInterest(); loadTaps(); }
         if (st.view === 'grid' && !st.grid) resetGrid();
         if (st.view === 'me') { st.album = null; st.meTab = 'profile'; }
-        draw(); window.scrollTo(0, 0); break;
+        draw(); window.scrollTo({ top: 0, behavior: 'instant' }); break;
       case 'grid-more': if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; } loadGrid(); break;
       case 'profile-step': stepProfile(Number(el.dataset.step)); break;
       case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
@@ -1620,7 +1625,7 @@
       case 'photo-cancel': if (st.chat?.photo) { URL.revokeObjectURL(st.chat.photo.url); st.chat.photo = null; drawComposePreview(); syncComposer(); } break;
       case 'msg-reply': {
         const chat = st.chat, m = chat && chatMessage(chat,id);
-        if (m && !m._state && st.chatFeatures) { chat.reply = m; chat.reactionOpen = null; drawChatBody(); drawComposePreview(); $('#dChatInput')?.focus(); }
+        if (m && !m._state && st.chatFeatures) { chat.reply = m; chat.reactionOpen = null; drawChatBody(); drawComposePreview(); $('#dChatInput')?.focus({ preventScroll: true }); }
         break;
       }
       case 'reply-jump': {
@@ -1920,7 +1925,7 @@
   document.addEventListener('keydown', (ev) => {
     if (ev.target.id === 'dChatInput' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && window.matchMedia('(pointer: fine)').matches) { ev.preventDefault(); $('#dChatForm')?.requestSubmit(); return; }
     if (ev.key === 'Escape' && st.chat?.reactionOpen) { st.chat.reactionOpen = null; drawChatBody(); return; }
-    if (ev.key === 'Escape' && $('#chatStickers:not([hidden])')) { toggleStickers(false); $('#dStickerToggle')?.focus(); return; }
+    if (ev.key === 'Escape' && $('#chatStickers:not([hidden])')) { toggleStickers(false); $('#dStickerToggle')?.focus({ preventScroll: true }); return; }
     if (ev.key === 'Escape' && $('#modal.open')) { closeModal(); return; }
     if (st.profileId && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.target.matches('input,textarea,select,[contenteditable]') && ['ArrowLeft','ArrowRight'].includes(ev.key)) {
       ev.preventDefault();
@@ -1950,7 +1955,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(loadMe, 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);

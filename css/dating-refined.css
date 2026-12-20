@@ -465,3 +465,21 @@ body.dating-app { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   .dating-app .modal-profile > .d-profile-entering, .dating-app .modal-profile > .d-profile-leaving { animation: none; }
 }
+
+
+/* The public website and dating app sit together in the header. */
+.dating-app .app-switch { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dating-app .app-switch .app-brand { flex: none; white-space: nowrap; }
+.dating-app .app-switch .app-name { color: var(--text); font-weight: 600; }
+.dating-app .app-switch .app-web { flex: none; white-space: nowrap; padding: 7px 10px; border: 1px solid var(--line2); border-radius: 7px; color: var(--text); font-size: 13px; }
+.dating-app .app-switch .app-web:hover { background: #242328; border-color: #514d5c; }
+@media (max-width: 600px) {
+  .dating-app .app-switch { gap: 8px; }
+  .dating-app .app-switch .app-brand { gap: 8px; }
+  .dating-app .app-switch .app-name { padding-left: 8px; font-size: 13px; }
+  .dating-app .app-switch .logo { font-size: 20px; }
+  .dating-app .app-switch .app-web { padding: 6px 8px; font-size: 12px; }
+}
+
+/* Keep the reading position stable when the feed is refreshed in place. */
+.dating-app #dating-root { overflow-anchor: none; }
