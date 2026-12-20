@@ -55,7 +55,7 @@
   let sb = null;
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
-    view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
+    view: 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
@@ -118,29 +118,6 @@
   }
 
   const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
-  /* ---------- Záložky v adrese: #okoli, #swipe, #zajem, #zpravy, #profil ---------- */
-  // (funkce, ne konstanta: volá se už při založení stavu st, dřív než proběhne tenhle řádek)
-  function viewSlugs() { return { grid: 'okoli', swipe: 'swipe', interest: 'zajem', chats: 'zpravy', me: 'profil' }; }
-  function viewFromHash() {
-    const h = decodeURIComponent((location.hash || '').slice(1)), m = viewSlugs();
-    return Object.keys(m).find((k) => m[k] === h) || null;
-  }
-  function goView(v, push = true) {
-    const VIEW_SLUG = viewSlugs();
-    if (!VIEW_SLUG[v]) v = 'grid';
-    if (push && location.hash !== '#' + VIEW_SLUG[v]) history.pushState({ view: v }, '', '#' + VIEW_SLUG[v]);
-    closeModal();
-    if (st.view === 'interest' && v !== 'interest') markInterestSeen();
-    st.view = v;
-    if (v === 'chats') { st.convos = null; st.convosError = false; }
-    if (v === 'interest') { loadInterest(); loadTaps(); }
-    if (v === 'grid' && !st.grid) resetGrid();
-    if (v === 'me') { st.album = null; st.meTab = 'profile'; }
-    draw(); window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-  // Zpět / vpřed v prohlížeči přepíná záložky
-  addEventListener('popstate', () => { if (st.me) goView(viewFromHash() || 'grid', false); });
-
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
     if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /></div>`;
@@ -884,9 +861,44 @@
     </div>`;
   }
 
+  const appearanceOptions = [['light', 'Světlý'], ['dark', 'Tmavý'], ['color', 'Barevný']];
+  let appearanceRevision = 0, appearanceQueue = Promise.resolve();
+  function appearanceSettings() {
+    const current = window.NexoTheme?.get() || 'dark';
+    return `<div class="d-appearance-grid" role="group" aria-label="Vzhled aplikace">${appearanceOptions.map(([key, title]) =>
+      `<button type="button" class="d-theme-choice" data-d="appearance" data-theme="${key}" aria-pressed="${current === key}">
+        <span class="d-theme-preview" data-preview="${key}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="d-theme-label">${title}<span class="d-theme-check">${I('check')}</span></span>
+      </button>`).join('')}</div>`;
+  }
+  async function loadAppearance(owner) {
+    if (!window.NexoTheme || !owner) return;
+    const revision = appearanceRevision;
+    try {
+      const { data, error } = await sb.from('member_preferences').select('appearance').eq('user_id', owner).maybeSingle();
+      if (!error && uid() === owner && revision === appearanceRevision) window.NexoTheme.apply(data?.appearance || 'dark');
+    } catch { /* cached appearance is available offline */ }
+  }
+  function changeAppearance(value) {
+    const theme = window.NexoTheme, owner = uid();
+    if (!theme?.valid(value) || !owner) return;
+    theme.apply(value);
+    const revision = ++appearanceRevision;
+    appearanceQueue = appearanceQueue.catch(() => {}).then(async () => {
+      if (uid() !== owner || revision !== appearanceRevision) return;
+      try {
+        const { error } = await sb.from('member_preferences').upsert({ user_id: owner, appearance: value }, { onConflict: 'user_id' });
+        if (error) throw error;
+      } catch {
+        if (uid() === owner && revision === appearanceRevision) toast('Vzhled je uložený v tomto prohlížeči, synchronizace se nezdařila.');
+      }
+    });
+  }
+
   function meSettings() {
     const m = st.me;
     return `<div class="d-pro-settings">
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
         <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
@@ -1541,7 +1553,15 @@
         el.innerHTML = I(show ? 'eyeOff' : 'eye');
         break;
       }
-      case 'view': goView(el.dataset.v); break;
+      case 'view':
+        closeModal();
+        if (st.view === 'interest' && el.dataset.v !== 'interest') markInterestSeen();
+        st.view = el.dataset.v;
+        if (st.view === 'chats') { st.convos = null; st.convosError = false; }
+        if (st.view === 'interest') { loadInterest(); loadTaps(); }
+        if (st.view === 'grid' && !st.grid) resetGrid();
+        if (st.view === 'me') { st.album = null; st.meTab = 'profile'; }
+        draw(); window.scrollTo({ top: 0, behavior: 'instant' }); break;
       case 'grid-more': if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; } loadGrid(); break;
       case 'profile-step': stepProfile(Number(el.dataset.step)); break;
       case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
@@ -1692,6 +1712,7 @@
         break;
       }
       case 'incognito': await setPrivacy({ incognito: false }); break;
+      case 'appearance': changeAppearance(el.dataset.theme); break;
       case 'me-tab': st.meTab = el.dataset.k; draw(); break;
       case 'goto-sec': {
         st.meTab = el.dataset.k === 'photos' ? 'photos' : 'profile'; draw();
@@ -1887,7 +1908,7 @@
       st.ob = null;
       st.busy = false;
       startLive();
-      st.view = 'grid'; history.replaceState(null, '', '#okoli');
+      st.view = 'grid';
       draw();
       return;
     }
@@ -1970,7 +1991,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(loadMe, 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
@@ -1983,8 +2004,9 @@
     const owner = uid();
     if (!owner) return;
     const account = loadAccount();
+    const appearance = loadAppearance(owner);
     const { data, error } = await sb.from('profiles').select('*').eq('id', owner).maybeSingle();
-    await account;
+    await Promise.all([account, appearance]);
     if (uid() !== owner) return;
     if (error) toast(esc(errText(error)));
     st.me = data || null;
