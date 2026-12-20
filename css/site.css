@@ -206,3 +206,49 @@
   .t-plans .btn-sm { padding: 0 10px; }
   .p-label { aspect-ratio: 2 / 1; }
 }
+
+/* ======================== Účet, vstupenky, přihlášení ======================== */
+.program-state { padding: 18px 0; border-top: 1px solid var(--rule); }
+.w-hint { margin-top: 18px; }
+.w-hint .link, .site button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .6); text-underline-offset: 4px; }
+.w-note { font-size: 13px; color: var(--muted); text-align: right; max-width: 160px; }
+
+.w-auth { display: grid; gap: 12px; }
+.w-auth h2 { margin: 0; font-family: var(--display); font-weight: 300; font-size: 28px; }
+.w-auth .field input { height: 46px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .04); padding: 0 14px; color: #fff; font: inherit; }
+.w-auth .link { justify-self: start; font-size: 14px; }
+.w-err { margin: 0; color: #ff8aa5; font-size: 14px; }
+.w-auth-inline { max-width: 420px; padding: 28px 0; }
+.modal-auth { width: min(420px, 100%); }
+
+.w-tickets { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.w-ticket { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.w-t-title { font-family: var(--display); font-weight: 300; font-size: 22px; display: block; }
+.w-t-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 13px; margin: 4px 0 6px; }
+.w-t-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.w-t-actions .ic { width: 15px; height: 15px; }
+.w-status { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
+.w-status.st-res { background: rgba(255, 194, 122, .14); color: #ffcf8a; }
+.w-status.st-paid { background: rgba(111, 240, 168, .12); color: #6ff0a8; }
+.w-status.st-in { background: rgba(169, 139, 255, .16); color: #cbbcff; }
+.w-status.st-cx { background: rgba(255, 255, 255, .06); color: var(--muted); }
+.w-ticket.st-cx .w-t-title, .w-ticket.st-in .w-t-title { color: var(--muted); }
+.w-past { margin-top: 24px; }
+.w-past summary { cursor: pointer; color: var(--muted); padding: 10px 0; }
+
+.modal-ticket { width: min(400px, 100%); text-align: center; }
+.w-ticket-modal h2 { font-family: var(--display); font-weight: 300; font-size: 26px; margin: 4px 0; }
+.w-fresh { color: #6ff0a8; font-weight: 600; margin: 0 0 4px; }
+.w-qr { display: grid; place-items: center; margin: 18px auto 10px; }
+.w-qr .real-qr { width: min(240px, 70vw); height: auto; border-radius: 12px; box-shadow: 0 0 0 6px #fff, 0 0 40px rgba(169, 139, 255, .35); }
+.qr-fallback { font-family: ui-monospace, monospace; font-size: 22px; padding: 30px; background: #fff; color: #000; border-radius: 12px; }
+.w-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; letter-spacing: .14em; margin: 6px 0 10px; color: var(--paper); }
+.center-meta { justify-content: center; align-items: center; }
+.w-book h2 { font-family: var(--display); font-weight: 300; font-size: 26px; margin: 0 0 4px; }
+.w-book p.muted { margin: 0 0 6px; }
+.site .acc-side .btn-row { margin-top: 6px; }
+@media (max-width: 720px) {
+  .w-ticket { grid-template-columns: 56px minmax(0, 1fr); }
+  .w-t-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}
+.site .mc-foot { text-transform: none; letter-spacing: .03em; font-size: 11px; }

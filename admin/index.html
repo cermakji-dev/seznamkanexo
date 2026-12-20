@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>NEXO Administrace</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#07060b" />
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/site.css" />
+  <link rel="stylesheet" href="../css/admin.css" />
+</head>
+<body class="site admin">
+  <header class="topbar app-bar">
+    <a href="./" class="app-brand"><span class="logo">NEXO</span><span class="app-name">Administrace</span></a>
+    <nav class="a-tabs" id="tabs" aria-label="Sekce administrace"></nav>
+    <a href="../" class="app-web">Web NEXO</a>
+  </header>
+  <main class="container a-main" id="app"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="modal-root" id="modal"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/icons.js"></script>
+  <script src="../js/vendor/jsQR.js"></script>
+  <script src="../js/admin.js"></script>
+</body>
+</html>

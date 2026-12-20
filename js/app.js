@@ -23,12 +23,61 @@
   if (S.likes.date !== today()) S.likes = { date: today(), n: 0 };
 
   /* ---------- Pomocné ---------- */
-  const isPlus = () => S.plan === 'plus';
-  const noAds = () => S.plan !== 'free';
+  /* ---------- Živá data: stejný účet jako seznamka (Supabase) ---------- */
+  const CFG = window.NEXO_CONFIG;
+  const sb = window.supabase && CFG ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  }) : null;
+  const live = { session: null, account: null, events: null, eventsErr: false, tickets: null, busy: false };
+  const curPlan = () => live.account?.plan || 'free';
+  const isPlus = () => curPlan() === 'plus';
+  const noAds = () => curPlan() !== 'free';
+  const errText = (e) => {
+    const m = e?.message || String(e);
+    if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
+    if (/already registered/i.test(m)) return 'Tento e-mail už je registrovaný. Přihlas se.';
+    if (/Password should|at least 8/i.test(m)) return 'Heslo musí mít aspoň 8 znaků.';
+    if (/Failed to fetch|NetworkError/i.test(m)) return 'Nepodařilo se spojit se serverem. Zkus to znovu.';
+    return m;
+  };
+  const dt = (iso) => new Date(iso);
+  const dayShort = (iso) => ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][dt(iso).getDay()];
+  const dmy = (iso) => `${dt(iso).getDate()}. ${dt(iso).getMonth() + 1}.`;
+  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const STATUS = { reserved: ['Platba u vstupu', 'st-res'], paid: ['Zaplaceno', 'st-paid'], checked_in: ['Odbaveno', 'st-in'], cancelled: ['Zrušeno', 'st-cx'] };
+
+  async function loadAccount() {
+    if (!sb || !live.session) { live.account = null; return; }
+    const { data, error } = await sb.rpc('my_account');
+    live.account = error ? null : (data && data[0]) || null;
+  }
+  async function loadEvents() {
+    if (!sb) { live.events = []; live.eventsErr = true; return; }
+    const { data, error } = await sb.rpc('event_list', { p_limit: 200 });
+    live.eventsErr = !!error;
+    live.events = error ? [] : data;
+  }
+  async function loadTickets() {
+    if (!sb || !live.session) { live.tickets = []; return; }
+    const { data, error } = await sb.rpc('my_tickets');
+    live.tickets = error ? [] : data;
+    if (error) toast(esc(errText(error)));
+  }
+
+  /* Skutečný QR kód (knihovna qrcode-generator) */
+  function realQr(text, px = 220) {
+    if (!window.qrcode) return `<div class="qr-fallback">${esc(text)}</div>`;
+    const q = window.qrcode(0, 'M');
+    q.addData(text); q.make();
+    const n = q.getModuleCount();
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return `<svg class="qr real-qr" viewBox="-3 -3 ${n + 6} ${n + 6}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR kód ${esc(text)}"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#0a0710"/></svg>`;
+  }
   const FREE_LIKES = 15;
   const kc = (n) => `${Math.round(n).toLocaleString('cs-CZ')} Kč`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const planName = (id = S.plan) => D.plans.find((p) => p.id === id).name;
+  const planName = (id = curPlan()) => D.plans.find((p) => p.id === id).name;
   const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
   const memberId = () => 'NX-' + String(hash(S.memberSince + (S.name || 'nexo')) % 1e6).padStart(6, '0');
   const fmtDate = (iso) => {
@@ -125,8 +174,16 @@
  $('#tabbar').innerHTML = tabs.map(([r, l, ic]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${I(ic)}<span>${l}</span></a>`).join('');
     const c = cartCount();
     $('#cartBtn').innerHTML = `${I('bag')}${c ? `<span class="badge">${c}</span>` : ''}`;
-    $('#planChip').className = `plan-chip ${S.plan}`;
-    $('#planChip').innerHTML = isPlus() ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${S.plan === 'adfree' ? 'Ad-Free' : 'Free'}</span>`;
+    const chip = $('#planChip');
+    if (!live.session) {
+      chip.className = 'plan-chip';
+      chip.setAttribute('href', '#ucet');
+      chip.innerHTML = `${I('user')}<span>Přihlásit</span>`;
+    } else {
+      const a = live.account;
+      chip.className = `plan-chip ${curPlan()}`;
+      chip.innerHTML = isPlus() ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(a?.display_name || (a?.email || '').split('@')[0] || 'Účet')}</span>`;
+    }
   }
 
   /* ---------- Stránky ---------- */
@@ -152,32 +209,32 @@
     const cell = (v) => (v === 'ano' ? `<span class="yes" aria-label="ano">${I('check')}</span>` : v ? esc(v) : '<span class="no" aria-label="ne">–</span>');
     return `<div class="t-wrap"><table class="t-plans">
       <thead><tr><th scope="col"><span class="sr">Funkce</span></th>${D.plans.map((p) => `
-        <th scope="col" class="${p.id === 'plus' ? 'is-plus' : ''} ${S.plan === p.id ? 'is-current' : ''}">
+        <th scope="col" class="${p.id === 'plus' ? 'is-plus' : ''} ${live.session && curPlan() === p.id ? 'is-current' : ''}">
           <span class="t-name">${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</span>
           <span class="t-price">${p.price ? `${p.price} Kč <small>měsíčně</small>` : 'Zdarma'}</span>
         </th>`).join('')}</tr></thead>
       <tbody>${PLAN_ROWS.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v, i) => `<td class="${i === 2 ? 'is-plus' : ''}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody>
-      <tfoot><tr><td></td>${D.plans.map((p) => `<td class="${p.id === 'plus' ? 'is-plus' : ''}">${S.plan === p.id
+      <tfoot><tr><td></td>${D.plans.map((p) => `<td class="${p.id === 'plus' ? 'is-plus' : ''}">${live.session && curPlan() === p.id
         ? '<span class="t-current">Tvůj tarif</span>'
         : `<button class="btn btn-sm ${p.id === 'plus' ? 'btn-plus' : 'btn-ghost'}" data-act="choose-plan" data-plan="${p.id}">${p.price ? 'Vybrat' : 'Přejít na Free'}</button>`}</td>`).join('')}</tr></tfoot>
     </table></div>`;
   }
 
   function upcoming(n) {
-    const today = new Date().toISOString().slice(0, 10);
-    return D.events.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, n);
+    const now = Date.now();
+    return (live.events || []).filter((e) => dt(e.starts_at).getTime() >= now - 3 * 3600e3).slice(0, n);
   }
   const venueRoute = (e) => (e.venue === 'heaven' ? 'heaven' : 'pitch');
   function programList(events, withPrice = false) {
-    return `<ol class="program">${events.map((e) => {
-      const d = new Date(e.date + 'T12:00:00');
-      return `<li><a href="#${venueRoute(e)}">
-        <span class="p-day">${['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()]}</span>
-        <span class="p-date">${d.getDate()}. ${d.getMonth() + 1}.</span>
-        <span class="p-what"><b>${esc(e.title)}</b><small>${venueName[e.venue]}, ${e.time}${e.membersOnly ? ', jen pro členy' : ''}</small></span>
-        ${withPrice ? `<span class="p-price">${e.price ? kc(eventPrice(e)) : 'Zdarma'}</span>` : ''}
-      </a></li>`;
-    }).join('')}</ol>`;
+    if (live.events === null) return `<p class="muted program-state">Načítám program…</p>`;
+    if (live.eventsErr) return `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`;
+    if (!events.length) return `<p class="muted program-state">Na příští dny zatím nic nevypsáno.</p>`;
+    return `<ol class="program">${events.map((e) => `<li><a href="#${venueRoute(e)}">
+        <span class="p-day">${dayShort(e.starts_at)}</span>
+        <span class="p-date">${dmy(e.starts_at)}</span>
+        <span class="p-what"><b>${esc(e.title)}</b><small>${venueName[e.venue]}, ${hm(e.starts_at)}${e.members_only ? ', jen pro členy' : ''}</small></span>
+        ${withPrice ? `<span class="p-price">${e.my_price ? kc(e.my_price) : 'Zdarma'}</span>` : ''}
+      </a></li>`).join('')}</ol>`;
   }
 
   const views = {
@@ -306,46 +363,63 @@
 
     /* ----- Účet ----- */
     ucet() {
-      const myTickets = S.tickets.map((t) => ({ ...t, e: D.events.find((e) => e.id === t.eventId) })).filter((t) => t.e);
-      const myGroups = D.groups.filter((g) => S.groups.includes(g.id));
+      if (!sb) return `<section class="container page narrow"><div class="empty glass"><h3>Účet teď není dostupný</h3><p class="muted">Nepodařilo se načíst přihlašování. Obnov stránku.</p></div></section>`;
+      if (!live.session) {
+        return `<section class="container page">
+          <header class="v-head"><h1 class="v-name">Účet</h1><p class="v-lead">Jeden účet pro web i seznamku: členský průkaz, vstupenky na akce a tvůj profil.</p></header>
+          <div class="w-auth-inline">${authForm('login')}</div>
+        </section>`;
+      }
+      if (live.tickets === null) { loadTickets().then(() => route().name === 'ucet' && render()); }
+      const a = live.account || {};
+      const name = a.display_name || (a.email || '').split('@')[0];
+      const no = a.member_no ? String(a.member_no).padStart(6, '0') : '······';
+      const all = live.tickets || [];
+      const now = Date.now();
+      const active = all.filter((t) => t.status !== 'cancelled' && dt(t.starts_at).getTime() > now - 12 * 3600e3);
+      const rest = all.filter((t) => !active.includes(t));
+      const row = (t) => {
+        const [label, cls] = STATUS[t.status];
+        const future = dt(t.starts_at).getTime() > now;
+        return `<li class="w-ticket ${cls}">
+          <div class="ev-date"><span class="p-day">${dayShort(t.starts_at)}</span><span class="p-date">${dmy(t.starts_at)}</span></div>
+          <div class="grow">
+            <b class="w-t-title">${esc(t.title)}</b>
+            <div class="w-t-meta"><span>${venueName[t.venue]}, ${hm(t.starts_at)}</span><span>${t.qty}× vstup</span><span>${t.total_czk ? kc(t.total_czk) : 'Zdarma'}</span></div>
+            <span class="w-status ${cls}">${label}</span>
+          </div>
+          <div class="w-t-actions">
+            ${t.status === 'reserved' || t.status === 'paid' ? `<button class="btn btn-sm btn-grad" data-act="show-ticket" data-id="${t.id}">${I('qr')} Vstupenka</button>` : ''}
+            ${(t.status === 'reserved' || t.status === 'paid') && future ? `<button class="btn btn-sm btn-ghost" data-act="cancel-ticket" data-id="${t.id}">Zrušit</button>` : ''}
+          </div>
+        </li>`;
+      };
       return `
       <section class="container page">
-        <header class="v-head"><h1 class="v-name">Ahoj${S.name ? ', ' + esc(S.name) : ''}</h1><p class="v-lead">Tvůj členský průkaz, body a vstupenky na jednom místě.</p></header>
+        <header class="v-head"><h1 class="v-name">Ahoj, ${esc(name)}</h1><p class="v-lead">Tvůj členský průkaz a vstupenky. Profil a fotky upravíš v <a class="link" href="app/">seznamce</a>.</p></header>
         <div class="account">
-          <div class="member-card ${S.plan}">
+          <div class="member-card ${curPlan()}">
             <div class="mc-top"><span class="logo logo-sm">NEXO</span><span class="mc-plan">${isPlus() ? 'NEXO+' : planName()}</span></div>
             <div class="mc-mid">
-              <div><div class="mc-name">${esc(S.name || 'Tvoje jméno')}</div><div class="mc-id">${memberId()}</div><div class="mc-since">Členem od ${new Date(S.memberSince).toLocaleDateString('cs-CZ')}</div></div>
-              ${qr(memberId(), 96)}
+              <div><div class="mc-name">${esc(name)}</div><div class="mc-id">Člen č. ${no}</div><div class="mc-since">Členem od ${a.created_at ? dt(a.created_at).toLocaleDateString('cs-CZ') : ''}</div></div>
             </div>
             <div class="mc-foot">Lidé, místa a noci v Praze</div>
           </div>
           <div class="acc-side">
-            <label class="field"><span>Jméno na průkazu</span><input id="nameInput" maxlength="24" value="${esc(S.name)}" placeholder="Např. Honza" /></label>
-            <div class="row-between"><span class="muted">Tarif</span><b>${planName()}</b></div>
-            <a href="#clenstvi" class="btn btn-ghost btn-block">Změnit tarif</a>
+            <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>
+            <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
+            <div class="btn-row" style="justify-content:flex-start">
+              <a href="#clenstvi" class="btn btn-ghost btn-sm">Tarify</a>
+              ${a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
+              <button class="btn btn-ghost btn-sm" data-act="logout">${I('logout')} Odhlásit</button>
+            </div>
           </div>
         </div>
 
-        <h2 class="sec-title">${I('gift')} NEXO Rewards</h2>
-        <div class="rewards glass">
-          <div class="points"><strong class="grad-text">${S.points}</strong><span>bodů</span>${isPlus() ? '' : '<small class="muted">Body sbíráš s NEXO+</small>'}</div>
-          <div class="reward-list">${D.rewards.map((r) => `
-            <div class="reward"><span class="r-ic">${I(r.icon)}</span><div class="grow"><b>${r.name}</b><div class="muted small">${r.cost} bodů</div></div>
-            <button class="btn btn-sm ${S.points >= r.cost && isPlus() ? 'btn-grad' : 'btn-ghost'}" data-act="redeem" data-id="${r.id}" ${S.points >= r.cost && isPlus() ? '' : 'disabled'}>Uplatnit</button></div>`).join('')}
-          </div>
-        </div>
-        ${S.redeemed.length ? `<p class="muted small">Uplatněno: ${S.redeemed.map((r) => esc(D.rewards.find((x) => x.id === r.id)?.name || '') + ' (' + r.code + ')').join(', ')}</p>` : ''}
-
-        <h2 class="sec-title">${I('ticket')} Moje vstupenky</h2>
-        ${myTickets.length ? `<div class="tickets">${myTickets.map((t) => `
-          <div class="ticket glass"><div class="grow"><b>${esc(t.e.title)}</b><div class="muted small">${venueName[t.e.venue]}, ${fmtDate(t.e.date)} v ${t.e.time}, ${t.qty}× vstup</div><div class="mono small">${t.code}</div></div>${qr(t.code, 84)}</div>`).join('')}</div>`
-          : `<p class="muted">Zatím žádné. <a class="link" href="#heaven">Podívej se na akce</a>.</p>`}
-
-        <h2 class="sec-title">${I('users')} Moje skupiny</h2>
-        ${myGroups.length ? `<div class="chips">${myGroups.map((g) => `<a class="chip on" href="#friends">${g.name}</a>`).join('')}</div>` : `<p class="muted">Ještě nejsi v žádné skupině. <a class="link" href="#friends">Najdi partu</a>.</p>`}
-
-        <div class="danger"><button class="btn btn-sm btn-ghost" data-act="reset-all">${I('logout')} Vymazat demo data</button></div>
+        <h2 class="sec-title">Moje vstupenky</h2>
+        ${live.tickets === null ? `<p class="muted">Načítám…</p>` : active.length ? `<ul class="w-tickets">${active.map(row).join('')}</ul>`
+          : `<p class="muted">Zatím žádné. Vyber si z programu <a class="link" href="#heaven">Heaven</a> nebo <a class="link" href="#pitch">The Pitch</a>.</p>`}
+        ${rest.length ? `<details class="w-past"><summary>Proběhlé a zrušené (${rest.length})</summary><ul class="w-tickets">${rest.map(row).join('')}</ul></details>` : ''}
       </section>`;
     },
 
@@ -355,6 +429,38 @@
   };
 
   /* ---------- Komponenty ---------- */
+  function authForm(mode) {
+    const up = mode === 'signup';
+    return `<form class="w-auth d-form" id="wAuth" data-mode="${mode}">
+      <h2>${up ? 'Nový účet' : 'Přihlášení'}</h2>
+      <p class="muted small">Stejný účet platí na webu i v seznamce.</p>
+      <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
+      <label class="field"><span>Heslo</span><input name="password" type="password" required minlength="8" autocomplete="${up ? 'new-password' : 'current-password'}" /></label>
+      ${up ? `<label class="check"><input type="checkbox" required /> Je mi 18 nebo více let</label>` : ''}
+      <p class="w-err" role="alert" hidden></p>
+      <button class="btn btn-grad btn-block">${up ? 'Založit účet' : 'Přihlásit se'}</button>
+      <button type="button" class="link" data-act="auth-mode" data-m="${up ? 'login' : 'signup'}">${up ? 'Už mám účet' : 'Založit nový účet'}</button>
+    </form>`;
+  }
+  function authModal(mode) {
+    if (!sb) { toast('Přihlašování teď není dostupné.'); return; }
+    modal(authForm(mode), 'modal-auth');
+    setTimeout(() => $('#wAuth input[name=email]')?.focus(), 30);
+  }
+  function ticketModal(t, fresh = false) {
+    const [label, cls] = STATUS[t.status];
+    modal(`<div class="w-ticket-modal">
+      ${fresh ? `<p class="w-fresh">${t.status === 'reserved' ? 'Rezervováno.' : 'Jsi zaregistrovaný.'}</p>` : ''}
+      <h2>${esc(t.title)}</h2>
+      <p class="muted">${venueName[t.venue]}, ${dayShort(t.starts_at)} ${dmy(t.starts_at)} v ${hm(t.starts_at)}</p>
+      <div class="w-qr">${realQr('NEXO-T:' + t.code, 240)}</div>
+      <p class="w-code" aria-label="Kód vstupenky">${esc(t.code)}</p>
+      <div class="w-t-meta center-meta"><span>${t.qty}× vstup</span><span>${t.total_czk ? kc(t.total_czk) : 'Zdarma'}</span><span class="w-status ${cls}">${label}</span></div>
+      <p class="muted small">${t.status === 'reserved' ? 'U vstupu ukaž QR kód a zaplať na místě. ' : 'U vstupu ukaž QR kód. '}Kód najdeš kdykoli v účtu.</p>
+      <a class="btn btn-ghost btn-block" href="#ucet" data-act="close-modal">Moje vstupenky</a>
+    </div>`, 'modal-ticket');
+  }
+
   function currentDeck() {
     const f = S.filters;
     const useFilters = noAds();
@@ -410,24 +516,26 @@
   }
 
   function eventCard(e) {
-    const owned = S.tickets.find((t) => t.eventId === e.id);
-    const locked = (e.membersOnly || e.priority) && !isPlus();
-    const d = eventDiscount(e);
-    const pct = e.capacity ? Math.round((e.taken / e.capacity) * 100) : null;
+    const left = e.capacity ? Math.max(0, e.capacity - e.taken) : null;
+    const prio = e.priority_until && dt(e.priority_until).getTime() > Date.now();
+    const pct = e.capacity ? Math.min(100, Math.round((e.taken / e.capacity) * 100)) : null;
     let action;
-    if (owned) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
-    else if (locked) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} ${e.priority ? 'Priorita NEXO+' : 'Jen NEXO+'}</a>`;
-    else action = `<button class="btn btn-sm btn-grad" data-act="buy" data-id="${e.id}">${e.price ? 'Získat vstupenku' : 'Registrovat'}</button>`;
+    if (e.my_ticket_status) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
+    else if (!live.session) action = `<button class="btn btn-sm btn-grad" data-act="login">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
+    else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen NEXO+</a>`;
+    else if (prio && !isPlus()) action = `<span class="w-note">Pro nečleny od ${dmy(e.priority_until)} ${hm(e.priority_until)}</span>`;
+    else if (left === 0) action = `<span class="w-note">Vyprodáno</span>`;
+    else action = `<button class="btn btn-sm btn-grad" data-act="book" data-id="${e.id}">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
     return `<article class="event">
-      <div class="ev-date"><span class="p-day">${fmtDate(e.date).split(' ')[0]}</span><span class="p-date">${new Date(e.date + 'T12:00:00').getDate()}. ${new Date(e.date + 'T12:00:00').getMonth() + 1}.</span></div>
+      <div class="ev-date"><span class="p-day">${dayShort(e.starts_at)}</span><span class="p-date">${dmy(e.starts_at)}</span></div>
       <div class="grow">
-        <div class="ev-tags"><span class="tag">${e.cat}</span>${e.membersOnly ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${e.priority ? `<span class="tag gold">Členové mají přednost</span>` : ''}</div>
+        <div class="ev-tags"><span class="tag">${esc(e.category)}</span>${e.members_only ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${prio ? `<span class="tag gold">Členové mají přednost do ${dmy(e.priority_until)}</span>` : ''}</div>
         <h3>${esc(e.title)}</h3>
-        <p class="muted small">${esc(e.desc)}</p>
-        <div class="ev-meta"><span>${I('clock')} ${e.time}</span><span>${I('pin')} ${venueName[e.venue]}</span>${pct !== null ? `<span><span class="cap"><i style="width:${pct}%"></i></span> volných míst: ${e.capacity - e.taken}</span>` : ''}</div>
+        ${e.description ? `<p class="muted small">${esc(e.description)}</p>` : ''}
+        <div class="ev-meta"><span>${I('clock')} ${hm(e.starts_at)}</span><span>${I('pin')} ${venueName[e.venue]}</span>${pct !== null ? `<span><span class="cap"><i style="width:${pct}%"></i></span> ${left ? `volných míst: ${left}` : 'vyprodáno'}</span>` : ''}</div>
       </div>
       <div class="ev-right">
-        <div class="pprice">${d ? `<s>${kc(e.price)}</s>` : ''}<b>${e.price ? kc(eventPrice(e)) : 'Zdarma'}</b></div>
+        <div class="pprice">${e.my_price !== e.price_czk ? `<s>${kc(e.price_czk)}</s>` : ''}<b>${e.my_price ? kc(e.my_price) : 'Zdarma'}</b></div>
         ${action}
       </div>
     </article>`;
@@ -435,8 +543,7 @@
 
   function venuePage(v) {
     const isHeaven = v === 'heaven';
-    const today = new Date().toISOString().slice(0, 10);
-    const evs = D.events.filter((e) => (e.venue === v || (!isHeaven && e.venue === 'nexo')) && e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    const evs = (live.events || []).filter((e) => e.venue === v || (!isHeaven && e.venue === 'nexo'));
     const facts = isHeaven
       ? [['Otevřeno', 'Pá a So 22:00–06:00'], ['Kde', 'Praha 1'], ['S NEXO+', 'Vstup −20 %, bez fronty, noci jen pro členy']]
       : [['Otevřeno', 'St–So od 18:00'], ['Kde', 'Praha 2, Vinohrady'], ['S NEXO+', 'Akce −20 %, přednostní registrace']];
@@ -448,7 +555,9 @@
           <dl class="v-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
         </header>
         <h2 class="sec-title">Program</h2>
-        <div class="events">${evs.map(eventCard).join('')}</div>
+        ${live.events === null ? `<p class="muted program-state">Načítám program…</p>` : live.eventsErr ? `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`
+          : evs.length ? `<div class="events">${evs.map(eventCard).join('')}</div>` : `<p class="muted program-state">Na příští dny zatím nic nevypsáno.</p>`}
+        ${!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`}
       </section>`;
   }
 
@@ -544,7 +653,7 @@
   }
 
   /* ---------- Události ---------- */
-  document.addEventListener('click', (ev) => {
+  document.addEventListener('click', async (ev) => {
     const el = ev.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act;
@@ -594,23 +703,47 @@
         toast(`${I('check')} Objednávka přijata${pts ? ` • +${pts} bodů` : ''}. Odešleme v diskrétním balení.`);
         break;
       }
-      case 'buy': {
-        const e = D.events.find((x) => x.id === id);
-        modal(`<div><p class="eyebrow">${venueName[e.venue]} • ${fmtDate(e.date)} ${e.time}</p><h2>${esc(e.title)}</h2>
-          <p class="muted">${esc(e.desc)}</p>
-          <div class="row-between buy-row"><span>Počet vstupenek</span><select id="qtySel">${[1, 2, 3, 4].map((n) => `<option>${n}</option>`).join('')}</select></div>
-          <div class="row-between"><span>Cena / ks</span><b>${e.price ? kc(eventPrice(e)) : 'Zdarma'}${eventDiscount(e) ? ` <span class="accent small">(−${eventDiscount(e) * 100} % NEXO+)</span>` : ''}</b></div>
-          <button class="btn btn-grad btn-block" data-act="confirm-buy" data-id="${e.id}">${e.price ? 'Koupit (demo)' : 'Potvrdit registraci'}</button></div>`);
+      case 'login': authModal('login'); break;
+      case 'auth-mode': {
+        const box = el.closest('.w-auth');
+        if (box) box.outerHTML = authForm(el.dataset.m);
         break;
       }
-      case 'confirm-buy': {
-        const e = D.events.find((x) => x.id === id);
-        const qty = Number($('#qtySel').value);
-        const code = `${e.venue.toUpperCase().slice(0, 3)}-${(hash(e.id + Date.now()) % 1e6).toString(36).toUpperCase().padStart(4, '0')}`;
-        S.tickets.push({ eventId: id, qty, code });
-        if (isPlus()) S.points += Math.floor((eventPrice(e) * qty) / 10);
-        save(); closeModal(); render();
-        toast(`${I('ticket')} Vstupenka je ve tvém účtu`);
+      case 'logout': {
+        await sb.auth.signOut();
+        toast('Odhlášeno');
+        break;
+      }
+      case 'book': {
+        const e = (live.events || []).find((x) => x.id === id);
+        if (!e) break;
+        const left = e.capacity ? Math.max(0, e.capacity - e.taken) : 4;
+        const max = Math.min(4, left);
+        modal(`<form class="w-book" id="wBook" data-id="${e.id}">
+          <h2>${esc(e.title)}</h2>
+          <p class="muted">${venueName[e.venue]}, ${dayShort(e.starts_at)} ${dmy(e.starts_at)} v ${hm(e.starts_at)}</p>
+          <div class="row-between buy-row"><span>Počet vstupenek</span>
+            <select name="qty" id="wQty" data-price="${e.my_price}">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></div>
+          <div class="row-between"><span>Cena za vstup</span><b>${e.my_price ? kc(e.my_price) : 'Zdarma'}${e.my_price !== e.price_czk ? ` <span class="muted small">(běžně ${kc(e.price_czk)})</span>` : ''}</b></div>
+          ${e.my_price ? `<div class="row-between"><span>Celkem</span><b id="wTotal">${kc(e.my_price)}</b></div>` : ''}
+          <p class="muted small">${e.my_price ? 'Platí se na místě u vstupu, hotově nebo kartou. ' : ''}Po rezervaci dostaneš kód a QR, který ukážeš u dveří. Rezervaci můžeš do začátku akce zrušit v účtu.</p>
+          <button class="btn btn-grad btn-block">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>
+        </form>`);
+        break;
+      }
+      case 'show-ticket': {
+        const t = (live.tickets || []).find((x) => x.id === id);
+        if (t) ticketModal(t);
+        break;
+      }
+      case 'cancel-ticket': {
+        if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.textContent = 'Opravdu zrušit?'; break; }
+        el.disabled = true;
+        const { error } = await sb.rpc('cancel_ticket', { p_ticket: id });
+        if (error) { toast(esc(errText(error))); el.disabled = false; break; }
+        toast('Vstupenka zrušena');
+        await Promise.all([loadTickets(), loadEvents()]);
+        render();
         break;
       }
       case 'join': {
@@ -620,41 +753,50 @@
         save(); render(); break;
       }
       case 'choose-plan': {
+        if (!live.session) { authModal('login'); break; }
         const p = D.plans.find((x) => x.id === el.dataset.plan);
-        modal(`<div class="center"><p class="eyebrow">Změna tarifu</p><h2>${p.id === 'plus' ? '<span class="grad-text">NEXO+</span> Membership' : p.name}</h2>
-          <div class="sum-big">${p.price} Kč <small class="muted">/ měsíc</small></div>
-          <p class="muted small">Demo — v produkci zde proběhne platba předplatného.</p>
-          <button class="btn btn-grad btn-block" data-act="confirm-plan" data-plan="${p.id}">${p.price ? 'Aktivovat' : 'Přejít na Free'}</button></div>`);
-        break;
-      }
-      case 'confirm-plan': {
-        const wasPlus = isPlus();
-        S.plan = el.dataset.plan;
-        if (S.plan === 'plus' && !wasPlus) S.points += 100;
-        save(); closeModal(); render();
-        toast(S.plan === 'plus' ? `${I('gem')} Vítej v NEXO+! Bonus +100 bodů.` : `Tarif změněn na ${planName()}`);
-        break;
-      }
-      case 'redeem': {
-        const r = D.rewards.find((x) => x.id === id);
-        if (S.points < r.cost) break;
-        S.points -= r.cost;
-        const code = 'RW-' + (hash(r.id + Date.now()) % 1e6).toString(36).toUpperCase();
-        S.redeemed.push({ id, code });
-        if (id === 'r4') S.superLikes += 5;
-        save(); render(); toast(`${I('gift')} Uplatněno: ${r.name}`);
-        break;
-      }
-      case 'reset-all': {
-        if (el.dataset.confirm) { localStorage.removeItem(KEY); S = defaults(); save(); render(); toast('Demo data vymazána'); }
-        else { el.dataset.confirm = '1'; el.innerHTML = 'Opravdu? Klikni znovu'; }
+        modal(`<div class="center"><h2>${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</h2>
+          <p class="muted">Placené tarify zatím aktivujeme ručně, online platby spustíme brzy. Řekni si o aktivaci u baru v Heaven nebo na akci v The Pitch. Stačí nahlásit číslo člena <b>${live.account?.member_no ? String(live.account.member_no).padStart(6, '0') : ''}</b>.</p>
+          <button class="btn btn-ghost" data-act="close-modal">Rozumím</button></div>`);
         break;
       }
     }
   });
 
-  document.addEventListener('submit', (ev) => {
+  document.addEventListener('submit', async (ev) => {
     const f = ev.target;
+    if (f.id === 'wAuth') {
+      ev.preventDefault();
+      const fd = new FormData(f);
+      const email = String(fd.get('email') || '').trim().toLowerCase();
+      const password = String(fd.get('password') || '');
+      const btn = f.querySelector('button.btn');
+      btn.disabled = true;
+      let res;
+      if (f.dataset.mode === 'signup') {
+        res = await sb.rpc('test_signup', { p_email: email, p_password: password });
+        if (!res.error) res = await sb.auth.signInWithPassword({ email, password });
+      } else {
+        res = await sb.auth.signInWithPassword({ email, password });
+      }
+      btn.disabled = false;
+      if (res.error) { const m = f.querySelector('.w-err'); m.textContent = errText(res.error); m.hidden = false; return; }
+      closeModal();
+      toast(f.dataset.mode === 'signup' ? 'Účet je založený, jsi přihlášený.' : 'Přihlášeno');
+      return;
+    }
+    if (f.id === 'wBook') {
+      ev.preventDefault();
+      const btn = f.querySelector('button.btn');
+      btn.disabled = true;
+      const { data, error } = await sb.rpc('book_ticket', { p_event: f.dataset.id, p_qty: Number(new FormData(f).get('qty')) });
+      if (error) { btn.disabled = false; toast(esc(errText(error))); return; }
+      await Promise.all([loadTickets(), loadEvents()]);
+      render();
+      const t = (live.tickets || []).find((x) => x.id === data.id);
+      if (t) ticketModal(t, true); else closeModal();
+      return;
+    }
     if (f.classList.contains('chat-form') && $('#chatInput')) {
       ev.preventDefault();
       const input = $('#chatInput');
@@ -681,6 +823,13 @@
       if (a > b) [a, b] = [b, a];
       S.filters = { ageMin: a, ageMax: b, km: Number(fd.get('km')), verified: !!fd.get('verified') };
       save(); closeModal(); render();
+    }
+  });
+
+  document.addEventListener('change', (ev) => {
+    if (ev.target.id === 'wQty') {
+      const tot = $('#wTotal');
+      if (tot) tot.textContent = kc(Number(ev.target.dataset.price) * Number(ev.target.value));
     }
   });
 
@@ -742,5 +891,22 @@
     document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' ? 'Košík' : 'NEXO'])[1]} — NEXO` : 'NEXO — People • Places • Experiences';
   }
   window.addEventListener('hashchange', () => { closeModal(); render(); });
-  render();
+
+  async function boot() {
+    render();
+    if (!sb) { live.events = []; live.eventsErr = true; render(); return; }
+    const { data } = await sb.auth.getSession();
+    live.session = data.session;
+    await Promise.all([loadAccount(), loadEvents()]);
+    render();
+    sb.auth.onAuthStateChange(async (event, session) => {
+      const changed = (session?.user?.id || null) !== (live.session?.user?.id || null);
+      live.session = session;
+      if (!changed) return;
+      live.tickets = null;
+      await Promise.all([loadAccount(), loadEvents()]);
+      render();
+    });
+  }
+  boot();
 })();

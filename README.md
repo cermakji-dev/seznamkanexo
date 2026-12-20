@@ -28,6 +28,29 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - 8 ukázkových profilů (`is_demo = true`) — lajkují zpět a v chatu automaticky odpoví. Smazání: `delete from auth.users where email like 'demo.%@nexo.invalid';`
 - Schéma je v migracích projektu (Supabase Dashboard → Database → Migrations).
 
+## Akce, vstupenky a administrace (naostro)
+
+- **Jeden účet** pro web i seznamku (Supabase Auth). Tabulka `members`: číslo člena, tarif (`free`/`adfree`/`plus`, volitelně do data), příznak admina.
+- **Akce** (`events`) a **vstupenky** (`tickets`): rezervace 1–4 vstupů, kapacita, akce jen pro NEXO+, přednostní registrace pro NEXO+, sleva NEXO+ (−20 %, akce NEXO −10 %).
+  Placené vstupenky se platí u vstupu (stav „Platba u vstupu“), zdarma jsou hned potvrzené. Zrušit lze do začátku akce.
+- Vstupenka má kód `XXXX-XXXX` a QR `NEXO-T:XXXX-XXXX` (bez 0/O a 1/I).
+- **Administrace** `/admin/` (jen `members.is_admin`):
+  - *Odbavení*: kód ručně nebo skenování QR kamerou (jen přes HTTPS), u neplacené „Zaplaceno, odbavit“, hlídá zrušené a už odbavené.
+  - *Akce*: vytvoření, úprava, zveřejnění, smazání; seznam vstupenek se změnou stavu.
+  - *Členové*: tarif a jeho platnost, role admina, smazání účtu.
+  - *Nahlášení*: skrytí profilu ze seznamky, smazání účtu.
+- Logika je v databázi (RLS + funkce `event_list`, `book_ticket`, `cancel_ticket`, `my_tickets`, `my_account`, `admin_*`) — viz `supabase/migrations/`.
+
+### Databázové migrace na serveru
+
+Nové soubory v `supabase/migrations/*.sql` se na serveru spustí samy po stažení nové verze (`deploy/update.sh`, každé 2 minuty),
+každý jednou a celý v transakci. Jednorázové zapnutí a přidání admina:
+
+```bash
+sudo git -C /var/www/nexo pull && sudo bash /var/www/nexo/deploy/install-auto-update.sh
+sudo bash /var/www/nexo/deploy/make-admin.sh tvuj@email.cz
+```
+
 ## Spuštění
 
 Žádný build. Stačí statický server:
@@ -54,7 +77,11 @@ js/icons.js       SVG ikony
 js/data.js        ukázková data: profily, produkty, akce, skupiny, tarify, odměny
 js/app.js         router a logika webu
 js/dating.js      seznamka (Supabase klient)
-js/config.js      URL a publishable klíč Supabase
+js/config.js      URL a publishable klíč Supabase (na serveru nahrazený /etc/nexo/config.js)
+js/admin.js       administrace
+js/vendor/        QR generátor a čtečka (licence v LICENSES.md)
+admin/            stránka administrace
+supabase/migrations/  databázové migrace
 css/dating.css    vzhled seznamky
 assets/           favicon
 docs/navrh.png    původní návrh
