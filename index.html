@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/site.css" />
+  <link rel="stylesheet" href="css/staff-nav.css?v=1" />
 </head>
 <body class="site">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -23,6 +24,10 @@
       <a href="#kosik" class="icon-btn" aria-label="Košík" id="cartBtn"></a>
       <a href="#ucet" class="plan-chip" id="planChip"></a>
     </div>
+    <nav id="staffNav" class="nexo-staff-nav" aria-label="Pracovní nástroje" hidden>
+      <a href="admin/" data-staff-role="admin" hidden><span class="staff-icon" aria-hidden="true"></span>Administrace</a>
+      <a href="vstup/" data-staff-role="door" hidden><span class="staff-icon" aria-hidden="true"></span>Odbavení</a>
+    </nav>
   </header>
 
   <main id="app" tabindex="-1"></main>
@@ -48,6 +53,7 @@
   <script src="js/portrait.js"></script>
   <script src="js/icons.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/staff-nav.js?v=1"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>

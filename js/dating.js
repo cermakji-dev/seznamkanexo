@@ -60,7 +60,7 @@
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
-    plan: 'free', interest: null, interestTab: 'likes', explore: null, seen: 0,
+    plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
     album: null, albumShares: null, ob: null, total: null,
   };
   const isPlus = () => st.plan === 'plus';
@@ -194,7 +194,6 @@
     st.hb = setInterval(() => heartbeat(), 60000);
     loadConvos(false);
     loadTaps();
-    loadAccount();
     loadInterest(false);
   }
   function stopLive() {
@@ -349,8 +348,15 @@
   const newSince = (list) => (list || []).filter((x) => new Date(x.at || x.created_at).getTime() > st.seen).length;
   const interestNew = () => (st.interest ? newSince(st.interest.likes) + newSince(st.interest.views) : 0) + st.taps.filter((t) => !t.seen).length;
   async function loadAccount() {
-    const { data } = await sb.rpc('my_account');
-    st.plan = (Array.isArray(data) ? data[0] : data)?.plan || 'free';
+    const owner = uid(), seq = ++st.accountSeq;
+    if (!owner || !sb) { window.NexoStaffNav?.update(null); return; }
+    try {
+      const { data, error } = await sb.rpc('my_account');
+      if (owner !== uid() || seq !== st.accountSeq) return;
+      const account = !error ? (Array.isArray(data) ? data[0] : data) : null;
+      st.plan = account?.plan || 'free';
+      window.NexoStaffNav?.update(account?.user_id === owner ? account : null);
+    } catch { if (owner === uid() && seq === st.accountSeq) window.NexoStaffNav?.update(null); }
   }
   async function loadTaps() {
     const { data } = await sb.from('taps').select('*').eq('to_id', uid()).order('created_at', { ascending: false }).limit(40);
@@ -1944,7 +1950,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(loadMe, 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
@@ -1954,13 +1960,19 @@
     draw();
   }
   async function loadMe(redraw = true) {
-    const { data, error } = await sb.from('profiles').select('*').eq('id', uid()).maybeSingle();
+    const owner = uid();
+    if (!owner) return;
+    const account = loadAccount();
+    const { data, error } = await sb.from('profiles').select('*').eq('id', owner).maybeSingle();
+    await account;
+    if (uid() !== owner) return;
     if (error) toast(esc(errText(error)));
     st.me = data || null;
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
     if (redraw) draw();
   }
+  window.addEventListener('focus', () => { if (st.session && sb) loadAccount(); });
   function passwordModal() {
     modal(`<form id="dNewPass" class="d-form"><h2>Nové heslo</h2><label class="field"><span>Heslo</span><input name="p" type="password" minlength="8" required autocomplete="new-password" /></label><button class="btn btn-grad btn-block">Uložit</button></form>`);
     $('#dNewPass').addEventListener('submit', async (e) => {

@@ -125,7 +125,7 @@
     const allowed = TABS.filter((t) => can(...t[3]));
     if (!allowed.find((t) => t[0] === st.tab)) st.tab = allowed[0][0];
     tabs.innerHTML = allowed.map(([k, l, ic]) => `<a href="#${k}" class="${st.tab === k ? 'on' : ''}">${I(ic)}<span>${l}</span></a>`).join('')
-      + (can('admin', 'tester', 'door') ? `<a href="../vstup/" class="a-door-link" title="Kontrola vstupenek u dveří (samostatná aplikace)">${I('qr')}<span>Vstup</span></a>` : '')
+      + (can('admin', 'tester', 'door') ? `<a href="../vstup/" class="a-door-link" title="Kontrola vstupenek u dveří (samostatná aplikace)">${I('qr')}<span>Odbavení</span></a>` : '')
       + `<span class="a-who" title="${esc(st.account.email)}">${roles().map((r) => ROLES[r]).join(', ')}</span>`
       + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
     const view = {

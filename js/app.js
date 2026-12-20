@@ -28,7 +28,7 @@
   const sb = window.supabase && CFG ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   }) : null;
-  const live = { session: null, account: null, events: null, eventsErr: false, tickets: null, busy: false };
+  const live = { session: null, account: null, accountSeq: 0, events: null, eventsErr: false, tickets: null, busy: false };
   let C = window.nexoMergeContent ? window.nexoMergeContent([]) : window.NEXO_CONTENT_DEFAULTS;
   const planPrice = (id) => (id === 'plus' ? Number(C.plans.plus_price) : id === 'adfree' ? Number(C.plans.adfree_price) : 0);
   async function loadContent() {
@@ -54,9 +54,15 @@
   const STATUS = { reserved: ['Platba u vstupu', 'st-res'], paid: ['Zaplaceno', 'st-paid'], checked_in: ['Odbaveno', 'st-in'], cancelled: ['Zrušeno', 'st-cx'] };
 
   async function loadAccount() {
-    if (!sb || !live.session) { live.account = null; return; }
-    const { data, error } = await sb.rpc('my_account');
-    live.account = error ? null : (data && data[0]) || null;
+    const owner = live.session?.user?.id, seq = ++live.accountSeq;
+    if (!sb || !owner) { live.account = null; window.NexoStaffNav?.update(null); return; }
+    try {
+      const { data, error } = await sb.rpc('my_account');
+      if (owner !== live.session?.user?.id || seq !== live.accountSeq) return;
+      const account = error ? null : (Array.isArray(data) ? data[0] : data) || null;
+      live.account = account?.user_id === owner ? account : null;
+      window.NexoStaffNav?.update(live.account);
+    } catch { if (owner === live.session?.user?.id && seq === live.accountSeq) { live.account = null; window.NexoStaffNav?.update(null); } }
   }
   async function loadEvents() {
     if (!sb) { live.events = []; live.eventsErr = true; return; }
@@ -402,8 +408,8 @@
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
               <a href="#clenstvi" class="btn btn-ghost btn-sm">Tarify</a>
-              ${(a.roles || []).some((r) => r !== 'door') || a.is_admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
-              ${(a.roles || []).some((r) => ['admin', 'tester', 'door'].includes(r)) ? `<a href="vstup/" class="btn btn-ghost btn-sm">${I('qr')} Vstup</a>` : ''}
+              ${window.NexoStaffNav?.access(a).admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
+              ${window.NexoStaffNav?.access(a).door ? `<a href="vstup/" class="btn btn-ghost btn-sm">${I('qr')} Odbavení</a>` : ''}
               <button class="btn btn-ghost btn-sm" data-act="logout">${I('logout')} Odhlásit</button>
             </div>
           </div>
@@ -892,14 +898,18 @@
     live.session = data.session;
     await Promise.all([loadAccount(), loadEvents(), loadContent()]);
     render();
-    sb.auth.onAuthStateChange(async (event, session) => {
+    sb.auth.onAuthStateChange((event, session) => {
       const changed = (session?.user?.id || null) !== (live.session?.user?.id || null);
       live.session = session;
       if (!changed) return;
+      live.accountSeq++; live.account = null; window.NexoStaffNav?.update(null);
       live.tickets = null;
-      await Promise.all([loadAccount(), loadEvents()]);
-      render();
+      setTimeout(async () => {
+        await Promise.all([loadAccount(), loadEvents()]);
+        render();
+      }, 0);
     });
   }
+  window.addEventListener('focus', () => { if (live.session && sb) loadAccount().then(() => renderChrome(route().name)); });
   boot();
 })();

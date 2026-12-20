@@ -115,7 +115,7 @@
         <button class="btn btn-ghost" data-a="logout">Odhlásit</button></div>`;
       return;
     }
-    bar.innerHTML = `${roles().includes('admin') ? `<a class="door-admin" href="../admin/">Administrace</a>` : ''}
+    bar.innerHTML = `${roles().some(r => ['admin','tester','moderator'].includes(r)) ? `<a class="door-admin" href="../admin/">Administrace</a>` : ''}
       <button class="icon-btn" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
     if (st.events === null) { app.innerHTML = `<div class="door-empty"><span class="spin"></span></div>`; loadEvents().then(draw); return; }
     app.innerHTML = `
