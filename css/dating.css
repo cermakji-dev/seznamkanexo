@@ -344,3 +344,95 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: #d7
 
 .d-gallery > .d-av-card, .d-gallery > img { flex: 0 0 100%; width: 100%; height: 100%; }
 .d-gallery { aspect-ratio: auto; max-height: none; height: min(58vh, 620px); }
+
+/* ======================================================================
+   Vizuální systém seznamky
+   - přechod = láska (srdce, match); nic jiného ho nepoužívá
+   - světlá = vybráno a hlavní akce
+   - fialová = fokus a zvýraznění
+   ====================================================================== */
+.dating-app {
+  --ink: #0a0710;
+  --paper: #f3eef9;
+  --violet: #a98bff;
+  --love: linear-gradient(120deg, #8f7dff 0%, #c46bff 45%, #ff6fb5 100%);
+}
+
+/* hlavička: logo a název aplikace normálním písmem, bez odznaku */
+.app-name { font-family: var(--display); font-weight: 300; font-size: 17px; letter-spacing: .04em; color: #cbbff0; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .14); line-height: 1; }
+.app-brand { gap: 12px; }
+
+/* hlavní akce: světlá, plná */
+.dating-app .btn-grad { background: var(--paper); color: var(--ink); box-shadow: none; font-weight: 600; }
+.dating-app .btn-grad:hover:not([disabled]) { background: #fff; box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
+.dating-app .btn-grad .ic { stroke-width: 2; }
+.dating-app .btn-ghost { background: transparent; border-color: rgba(255, 255, 255, .14); }
+.dating-app .btn-ghost:hover:not([disabled]) { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .28); }
+/* láska: jediný přechod v aplikaci */
+.dating-app .round-like, .dating-app .d-match .m-spark { background: var(--love); }
+.dating-app [data-d=like] .ic { color: #ff6fb5; }
+
+/* záložky: bez barevné výplně, aktivní je neonová linka */
+.dating-app .d-tabs { background: rgba(10, 7, 16, .82); border: 0; border-bottom: 1px solid rgba(255, 255, 255, .07); border-radius: 0; padding: 0; gap: 0; }
+.dating-app .d-tabs button { border-radius: 0; padding: 13px 6px 12px; color: #8f88a3; position: relative; }
+.dating-app .d-tabs button.on { background: none; color: #fff; }
+.dating-app .d-tabs button.on::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: -1px; height: 2px; border-radius: 2px; background: var(--violet); box-shadow: 0 0 12px var(--violet), 0 0 2px #fff; }
+.dating-app .d-badge { background: #ff4f8b; }
+
+/* vybráno = světlá */
+.dating-app .chip { border-color: rgba(255, 255, 255, .12); color: #b7b0c8; }
+.dating-app .chip.on, .dating-app .d-chk input:checked + span { background: var(--paper); color: var(--ink); border-color: var(--paper); font-weight: 600; }
+.dating-app .chip.on .dot { box-shadow: none; }
+.dating-app .d-fbtn .d-badge { background: var(--ink); color: var(--paper); }
+.dating-app .seg { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .08); }
+.dating-app .seg button.on { background: var(--paper); color: var(--ink); }
+.dating-app .tags .lf { background: rgba(169, 139, 255, .18); color: #e2d8ff; }
+
+/* posuvníky: jedna barva */
+.dating-app .d-track i { background: linear-gradient(90deg, rgba(255, 255, 255, .1) var(--a), var(--violet) var(--a), var(--violet) var(--b), rgba(255, 255, 255, .1) var(--b)); }
+.dating-app .d-track input[type=range]::-webkit-slider-thumb { border-color: var(--violet); box-shadow: 0 0 10px rgba(169, 139, 255, .6); background: radial-gradient(circle, var(--paper) 0 5px, var(--ink) 5.5px); }
+.dating-app .d-track input[type=range]::-moz-range-thumb { border-color: var(--violet); background: radial-gradient(circle, var(--paper) 0 5px, var(--ink) 5.5px); }
+
+/* lidé bez rámečků: mřížka od kraje ke kraji, ostré hrany */
+.dating-app .d-grid { border-radius: 2px; gap: 2px; }
+.dating-app .d-tile-pos { background: none; backdrop-filter: none; padding: 0; top: 8px; left: 9px; font-weight: 500; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 6px #000; }
+
+/* zprávy bez karet, jen oddělovače */
+.dating-app .d-thread { border-radius: 0; border-bottom: 1px solid rgba(255, 255, 255, .05); padding: 12px 6px; }
+.dating-app .d-thread:hover { background: rgba(255, 255, 255, .025); }
+.dating-app .d-thread.unread .grow span { color: var(--paper); }
+.dating-app .col-title .ic { color: var(--violet); }
+
+/* zprávy v chatu: moje světlé, cizí tmavé */
+.dating-app .msg { background: #221a33; }
+.dating-app .msg.me { background: var(--paper); color: var(--ink); }
+.dating-app .msg.me .msg-time { color: var(--ink); }
+.dating-app .chat-form .round:not(.d-attach) { background: var(--paper); color: var(--ink); }
+
+/* údaje o člověku místo řetězce s puntíky */
+.d-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 0; font-size: 13px; color: var(--muted); }
+.d-meta span { display: inline-flex; gap: 5px; align-items: center; }
+.d-meta .ic { width: 14px; height: 14px; }
+.d-meta .is-on { color: #6ff0a8; }
+.d-meta .is-on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
+
+/* přihlášení: mozaika nasvícených siluet */
+.d-auth { grid-template-columns: minmax(0, 420px) minmax(0, 440px); gap: 56px; }
+.d-auth-art { margin: 0; display: grid; gap: 14px; }
+.d-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 4px; overflow: hidden; }
+.d-mosaic .d-av { aspect-ratio: 4 / 5; }
+.d-mosaic .d-av:nth-child(2), .d-mosaic .d-av:nth-child(6), .d-mosaic .d-av:nth-child(7) { filter: brightness(.55); }
+.d-auth-art figcaption { font-family: var(--display); font-weight: 200; font-size: 34px; letter-spacing: .03em; color: var(--paper); }
+.d-auth-card .logo { font-size: 30px; }
+@media (max-width: 860px) {
+  .d-auth { grid-template-columns: 1fr; gap: 18px; }
+  .d-auth-art { order: -1; }
+  .d-auth-art figcaption { font-size: 24px; }
+  .d-mosaic { grid-template-columns: repeat(5, 1fr); }
+  .d-mosaic .d-av:nth-child(n+6) { display: none; }
+}
+@media (max-width: 720px) {
+  .dating-app .d-tabs { border-top: 1px solid rgba(255, 255, 255, .07); border-bottom: 0; }
+  .dating-app .d-tabs button { padding: 8px 4px 6px; }
+  .dating-app .d-tabs button.on::after { top: -1px; bottom: auto; left: 30%; right: 30%; }
+}

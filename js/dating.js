@@ -246,8 +246,6 @@
     const signup = st.authMode === 'signup';
     return `<div class="d-auth">
       <div class="d-auth-card glass">
-        <div class="logo">NEXO</div>
-        <p class="d-tagline">Lidé, místa a noci v Praze.</p>
         <h2 class="center">${signup ? 'Vytvoř si účet' : st.authMode === 'reset' ? 'Obnova hesla' : 'Přihlášení'}</h2>
         <form id="dAuth" class="d-form">
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
@@ -257,16 +255,14 @@
           <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : st.authMode === 'reset' ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
         <div class="d-auth-links">
-          ${signup ? `<button class="link" data-d="auth-mode" data-m="login">Už mám účet</button>` : `<button class="link" data-d="auth-mode" data-m="signup">Nemám účet — registrovat</button>`}
+          ${signup ? `<button class="link" data-d="auth-mode" data-m="login">Už mám účet</button>` : `<button class="link" data-d="auth-mode" data-m="signup">Založit nový účet</button>`}
           ${st.authMode === 'reset' ? `<button class="link" data-d="auth-mode" data-m="login">Zpět na přihlášení</button>` : ''}
         </div>
       </div>
-      <ul class="d-auth-why">
-        <li>${I('users')} Mřížka lidí v okolí podle vzdálenosti</li>
-        <li>${I('heart')} Swipe a matche</li>
-        <li>${I('chat')} Chat v reálném čase s fotkami</li>
-        <li>${I('shield')} Blokování a nahlášení, pouze 18+</li>
-      </ul>
+      <figure class="d-auth-art" aria-hidden="true">
+        <div class="d-mosaic">${['vinohrady', 'karlin', 'zizkov', 'letna', 'smichov', 'holesovice', 'nusle', 'stare-mesto', 'liben'].map((k) => `<div class="d-av">${window.NexoPortrait ? window.NexoPortrait('mozaika-' + k) : ''}</div>`).join('')}</div>
+        <figcaption>Praha, dnes v noci.</figcaption>
+      </figure>
     </div>`;
   }
 
@@ -512,14 +508,14 @@
   function facts(p) {
     const rows = [];
     const add = (l, v) => v && rows.push(`<dt>${l}</dt><dd>${v}</dd>`);
-    add('Výška / váha', [p.height_cm && `${p.height_cm} cm`, p.weight_kg && `${p.weight_kg} kg`].filter(Boolean).join(' • '));
+    add('Výška / váha', [p.height_cm && `${p.height_cm} cm`, p.weight_kg && `${p.weight_kg} kg`].filter(Boolean).join(', '));
     add('Postava', p.body_type && label('body_type', p.body_type));
     add('Pozice', p.position && label('position', p.position));
     add('Kmeny', (p.tribes || []).map((t) => label('tribes', t)).join(', '));
     add('Vztah', p.relationship && label('relationship', p.relationship));
     add('Kde se setkat', (p.meet_at || []).map((t) => label('meet_at', t)).join(', '));
     add('NSFW fotky', p.nsfw && label('nsfw', p.nsfw));
-    add('Identita', [p.gender && label('gender', p.gender), p.pronouns && esc(p.pronouns)].filter(Boolean).join(' • '));
+    add('Identita', [p.gender && label('gender', p.gender), p.pronouns && `(${esc(p.pronouns)})`].filter(Boolean).join(' '));
     add('HIV status', p.hiv_status && label('hiv_status', p.hiv_status) + (p.last_tested ? ` <span class="muted">(test ${new Date(p.last_tested).toLocaleDateString('cs-CZ')})</span>` : ''));
     add('Kouření', p.smoking && label('smoking', p.smoking));
     add('Jazyky', (p.languages || []).map(esc).join(', '));
@@ -533,7 +529,7 @@
       <div class="d-gallery">${ph.length ? ph.map((x) => `<img src="${esc(photoUrl(x))}" alt="" />`).join('') : avatar(p, 'd-av-card')}</div>
       <div class="d-profile-body">
         <h2>${esc(p.display_name)}, ${p.age} ${p.online ? '<i class="dot"></i>' : ''}</h2>
-        <p class="muted small">${[fmtDist(p.distance_m), p.online ? 'online' : ago(p.last_active)].filter(Boolean).join(' • ')}${p.is_demo ? ' • <span class="tag">Ukázkový profil</span>' : ''}</p>
+        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)} od tebe</span>` : ''}<span class="${p.online ? 'is-on' : ''}">${p.online ? 'Online' : ago(p.last_active)}</span>${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
         <div class="tags">${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
         ${facts(p)}
