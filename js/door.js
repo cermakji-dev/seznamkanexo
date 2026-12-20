@@ -14,7 +14,7 @@
   const ALLOWED = ['admin', 'tester', 'door'];
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
   const st = {
-    session: null, account: null, events: null, event: null, mode: 'scan',
+    session: null, account: null, accountSeq: 0, events: null, event: null, mode: 'scan',
     guests: null, q: '', busy: false, current: null,
   };
   const scan = { stream: null, raf: 0, last: '', lastAt: 0, paused: false, lock: null };
@@ -136,11 +136,12 @@
   function loginView() {
     return `<form class="door-login d-form" id="dLogin">
       <h1>Kontrola vstupenek</h1>
-      <p class="muted">Přihlas se účtem NEXO, který má roli Vstup, Tester nebo Správce.</p>
+      <p class="muted">Použij svůj účet NEXO s rolí Vstup, Tester nebo Správce.</p>
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
       <label class="field"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password" /></label>
       <p class="w-err" role="alert" hidden></p>
-      <button class="btn btn-grad btn-block">Přihlásit se</button>
+      <button class="btn btn-grad btn-block" type="submit">Přihlásit se</button>
+      <a class="door-back" href="../">Zpět na NEXO</a>
     </form>`;
   }
 
@@ -390,29 +391,48 @@
     }
     const err = f.querySelector('.w-err'), btn = f.querySelector('button');
     err.hidden = true; btn.disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim(), password: f.password.value });
-    btn.disabled = false;
-    if (error) { err.textContent = errText(error); err.hidden = false; }
+    btn.textContent = 'Přihlašuji…';
+    try {
+      const { error } = await sb.auth.signInWithPassword({ email: f.email.value.trim().toLowerCase(), password: f.password.value });
+      if (error) throw error;
+    } catch (error) {
+      err.textContent = errText(error); err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = 'Přihlásit se'; }
   });
 
   /* ---------- start ---------- */
   async function loadAccount() {
-    const { data } = await sb.rpc('my_account');
-    st.account = (Array.isArray(data) ? data[0] : data) || { email: st.session?.user?.email, roles: [] };
+    const owner = st.session?.user?.id, seq = ++st.accountSeq;
+    if (!owner) return;
+    let account = null;
+    try {
+      const { data, error } = await sb.rpc('my_account');
+      if (!error) account = Array.isArray(data) ? data[0] : data;
+    } catch { /* fail closed */ }
+    if (st.session?.user?.id !== owner || seq !== st.accountSeq) return;
+    st.account = account?.user_id === owner ? account : { email: st.session?.user?.email, roles: [] };
+    draw();
   }
   async function boot() {
     if (!sb) { draw(); return; }
-    const { data } = await sb.auth.getSession();
-    st.session = data.session;
-    if (st.session) await loadAccount();
-    draw();
-    sb.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'TOKEN_REFRESHED') { st.session = session; return; }
+    app.innerHTML = '<div class="door-empty" role="status"><span class="spin"></span></div>';
+    try {
+      const { data } = await sb.auth.getSession();
+      st.session = data.session;
+    } catch { st.session = null; }
+    sb.auth.onAuthStateChange((event, session) => {
+      const changed = st.session?.user?.id !== session?.user?.id;
       st.session = session;
-      st.account = null; st.events = null; st.guests = null;
-      if (session) await loadAccount();
+      if (!changed) return;
+      st.accountSeq++;
+      stopScan(); closeModal(); hideResult();
+      st.account = null; st.events = null; st.event = null; st.guests = null; st.current = null; st.q = '';
+      bar.innerHTML = '';
       draw();
+      // Supabase's auth listener must finish before calling other Supabase APIs.
+      if (session) setTimeout(() => { if (st.session?.user?.id === session.user.id) loadAccount(); }, 0);
     });
+    if (st.session) await loadAccount(); else draw();
     // víc lidí u dveří: počty se obnovují samy
     setInterval(() => { if (document.visibilityState === 'visible' && st.session && allowed()) refreshCounts(); }, 20000);
   }

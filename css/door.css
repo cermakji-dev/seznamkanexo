@@ -10,6 +10,18 @@
 .door-main { width: min(1180px, 100%); margin: 0 auto; padding: 14px 16px calc(28px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
 .door-empty, .door-login { max-width: 420px; margin: 12vh auto 0; display: grid; gap: 12px; text-align: left; }
 .door-empty h1, .door-login h1 { font-family: var(--display); font-weight: 300; font-size: 34px; margin: 0; }
+/* Přihlášení — vlastní styly, nezávislé na formulářích veřejného webu. */
+.door-login { width: min(440px, 100%); max-width: none; margin: clamp(24px, 8vh, 80px) auto 0; padding: 28px; gap: 18px; border: 1px solid var(--line2); border-radius: 16px; background: #15141a; color-scheme: dark; }
+.door-login h1 { font-family: var(--body); font-size: clamp(24px, 5vw, 29px); font-weight: 650; letter-spacing: -.025em; }
+.door-login > .muted { font-size: 14px; line-height: 1.5; margin: -7px 0 2px; }
+.door-login .field { gap: 7px; color: #d3cedb; font-weight: 500; }
+.door-login .field input { display: block; width: 100%; min-width: 0; height: 48px; padding: 0 13px; border: 1px solid #3b3944; border-radius: 9px; background: #101015; color: #f1eef8; font: inherit; font-size: 16px; }
+.door-login .field input:focus { outline: 2px solid #bba8ec; outline-offset: 1px; border-color: #bba8ec; }
+.door-login .field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px #101015 inset; -webkit-text-fill-color: #f1eef8; caret-color: #f1eef8; }
+.door-login .btn { min-height: 48px; border-radius: 9px; }
+.door-login .door-back { justify-self: center; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.door-login .door-back:hover { color: var(--text); }
+@media (max-width: 480px) { .door-login { margin-top: 20px; padding: 21px; } }
 .door-empty .spin { justify-self: center; }
 .door-pad { padding: 18px 4px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -128,3 +140,4 @@ body.door-has-result { overflow: hidden; }
   .door-res-in { min-height: min(640px, 100%); }
 }
 .door .door-seg button.on { background: var(--paper); color: var(--ink); box-shadow: none; }
+
