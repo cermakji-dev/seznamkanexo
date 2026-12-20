@@ -38,11 +38,6 @@ mem_gb=$(awk '/MemTotal/ {printf "%d", $2/1024/1024}' /proc/meminfo)
 
 # ---------- 1. Instalace Supabase ----------
 if [ ! -f "$SB_DIR/.env" ]; then
-  for p in 5432 6543; do
-    if ss -ltnH "( sport = :$p )" 2>/dev/null | grep -q .; then
-      die "Port $p už používá jiná služba (Supabase ho potřebuje). Pošli výpis: sudo ss -ltnp | grep :$p"
-    fi
-  done
   say "Instaluji Docker a Supabase (stahování obrazů může trvat i 10 minut)"
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq && apt-get install -y -qq curl git python3 openssl jq >/dev/null
@@ -59,18 +54,32 @@ envset() {
 }
 port_busy() { ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
 
-# Port API brány Supabase: zachovat dřívější volbu, jinak první volný (8000 bývá obsazený)
-GW_PORT=$(envget NEXO_GW_PORT)
-if [ -z "$GW_PORT" ]; then
-  for p in 8000 8100 8200 8300 8400 18000; do
-    if ! port_busy "$p"; then GW_PORT=$p; break; fi
-  done
-  [ -n "$GW_PORT" ] || die "Nenašel jsem volný port pro Supabase (zkoušel jsem 8000–8400 a 18000)."
-  envset NEXO_GW_PORT "$GW_PORT"
-fi
-envset API_GW_HTTP_PORT "$GW_PORT"
-envset KONG_HTTP_PORT "$GW_PORT"
-say "Supabase API brána poběží na portu $GW_PORT"
+# Oddělení od ostatních Supabase na serveru: vlastní názvy kontejnerů a porty jen na 127.0.0.1
+pick_port() {  # $1 = klíč v .env, zbytek = kandidáti
+  local key=$1; shift
+  local v; v=$(envget "$key")
+  if [ -z "$v" ]; then
+    for p in "$@"; do if ! port_busy "$p"; then v=$p; break; fi; done
+    [ -n "$v" ] || die "Nenašel jsem volný port pro $key (zkoušel jsem: $*)."
+    envset "$key" "$v"
+  fi
+  printf '%s' "$v"
+}
+GW_PORT=$(pick_port NEXO_GW_PORT 8200 8300 8400 8500 18000 18100)
+PG_PORT=$(pick_port NEXO_PG_PORT 5434 5435 5436 5437 5438)
+POOL_PORT=$(pick_port NEXO_POOLER_PORT 6545 6546 6547 6548 6549)
+[ -n "$GW_PORT" ] && [ -n "$PG_PORT" ] && [ -n "$POOL_PORT" ] || die "Nepodařilo se najít volné porty."
+envset API_GW_HTTP_PORT "127.0.0.1:$GW_PORT"
+envset KONG_HTTP_PORT "127.0.0.1:$GW_PORT"
+sed -i -E \
+  -e 's/container_name: supabase-/container_name: nexo-/' \
+  -e 's/container_name: realtime-dev\.supabase-realtime/container_name: realtime-dev.nexo-realtime/' \
+  -e 's/^(\s+)- \$\{POSTGRES_PORT\}:5432/\1- 127.0.0.1:${NEXO_PG_PORT}:5432/' \
+  -e 's/^(\s+)- \$\{POOLER_PROXY_PORT_TRANSACTION\}:6543/\1- 127.0.0.1:${NEXO_POOLER_PORT}:6543/' \
+  docker-compose.yml
+grep -q 'container_name: nexo-db' docker-compose.yml || die "Nepodařilo se přejmenovat kontejnery v docker-compose.yml."
+grep -q 'NEXO_PG_PORT' docker-compose.yml || die "Nepodařilo se upravit porty databáze v docker-compose.yml."
+say "Kontejnery nexo-*, API brána 127.0.0.1:$GW_PORT, databáze 127.0.0.1:$PG_PORT, pooler 127.0.0.1:$POOL_PORT"
 
 say "Nastavuji Supabase pro https://$DOMAIN"
 envset SUPABASE_PUBLIC_URL "https://$DOMAIN"
@@ -91,7 +100,7 @@ SERVICE_KEY=$(envget SERVICE_ROLE_KEY)
 PGPW=$(envget POSTGRES_PASSWORD)
 [ -n "$ANON_KEY" ] && [ -n "$SERVICE_KEY" ] && [ -n "$PGPW" ] || die "V $SB_DIR/.env chybí klíče."
 
-psql_admin() { docker exec -i -e PGPASSWORD="$PGPW" supabase-db psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
+psql_admin() { docker exec -i -e PGPASSWORD="$PGPW" nexo-db psql -h 127.0.0.1 -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -q "$@"; }
 
 # ---------- 2. Přenos dat z cloudu (jen jednou) ----------
 if [ ! -f "$SB_DIR/.nexo-imported" ]; then
@@ -278,8 +287,9 @@ echo "  Auth: HTTP $h_auth   REST: HTTP $h_rest   config.js: $([ "$h_cfg" = 1 ] 
 IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "  Seznamka (místní síť):  http://$IP:$PORT/app/"
-echo "  Správa databáze (Studio, jen místní síť): http://$IP:$GW_PORT"
-echo "  Přihlášení do Studia:   sudo grep -E '^DASHBOARD_(USERNAME|PASSWORD)=' $SB_DIR/.env"
+echo "  Správa databáze (Studio): ze svého počítače  ssh -L $GW_PORT:127.0.0.1:$GW_PORT ${SUDO_USER:-root}@$IP"
+echo "                            a pak v prohlížeči http://localhost:$GW_PORT"
+echo "  Přihlášení do Studia:     sudo grep -E '^DASHBOARD_(USERNAME|PASSWORD)=' $SB_DIR/.env"
 echo
 echo "  Hotovo. Pošli tento výpis zpět a já v cloudu smažu exportní funkci."
 }
