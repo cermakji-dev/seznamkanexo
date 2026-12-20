@@ -92,7 +92,7 @@
     const dn = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()];
     return `${dn} ${d.getDate()}. ${d.getMonth() + 1}.`;
   };
-  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', nexo: 'NEXO' };
+  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
 
   const shopDiscount = (p) => (isPlus() ? (p.exclusive ? 0.1 : 0.05) : 0);
   const shopPrice = (p) => Math.round(p.price * (1 - shopDiscount(p)));
@@ -198,7 +198,7 @@
     { href: 'app/', t: 'Seznamka', lead: C.places.seznamka, go: 'Otevřít' },
     { href: '#heaven', t: 'Heaven', lead: C.places.heaven, go: 'Program' },
     { href: '#pitch', t: 'The Pitch', lead: C.places.pitch, go: 'Program' },
-    { href: '#friends', t: 'Friends', lead: C.places.friends, go: 'Skupiny' },
+    { href: '#friends', t: 'Friends', lead: C.places.friends, go: 'Program' },
     { href: '#shop', t: 'E-shop', lead: C.places.shop, go: 'Nakoupit' },
   ];
 
@@ -208,7 +208,7 @@
     ['Filtry a vrácení swipu', '', 'ano', 'ano'],
     ['Sleva v e-shopu', '', '', '5–10 %'],
     ['Vstup do Heaven a na akce v The Pitch', '', '', '−20 %'],
-    ['Akce a skupiny jen pro členy', '', '', 'ano'],
+    ['Akce jen pro členy', '', '', 'ano'],
     ['Přednostní registrace na akce', '', '', 'ano'],
     ['Body NEXO Rewards', '', '', '1 bod za 10 Kč'],
   ];
@@ -231,7 +231,7 @@
     const now = Date.now();
     return (live.events || []).filter((e) => dt(e.starts_at).getTime() >= now - 3 * 3600e3).slice(0, n);
   }
-  const venueRoute = (e) => (e.venue === 'heaven' ? 'heaven' : 'pitch');
+  const venueRoute = (e) => (e.venue === 'nexo' ? 'pitch' : e.venue);
   function programList(events, withPrice = false) {
     if (live.events === null) return `<p class="muted program-state">Načítám program…</p>`;
     if (live.eventsErr) return `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`;
@@ -339,18 +339,7 @@
     heaven() { return venuePage('heaven'); },
     pitch() { return venuePage('pitch'); },
 
-    /* ----- Friends ----- */
-    friends() {
-      return `
-      <section class="container page">
-        <header class="v-head"><h1 class="v-name">Friends</h1><p class="v-lead">Parta na běh, výlet nebo deskovky. Bez rande, bez tlaku, jen lidi z komunity.</p></header>
-        <div class="groups">${D.groups.map(groupCard).join('')}</div>
-        <div class="split glass">
-          <div><h3>Hledáš kamarády, ne rande?</h3><p class="muted">V seznamce zvol „Hledám: Přátelé“ a uvidíš lidi se stejnými zájmy.</p></div>
-          <a class="btn btn-ghost" href="app/">Otevřít seznamku</a>
-        </div>
-      </section>`;
-    },
+    friends() { return venuePage('friends'); },
 
     /* ----- Členství ----- */
     clenstvi() {
@@ -495,7 +484,7 @@
   }
 
   function eventMini(e) {
-    return `<a class="ev-mini" href="#${e.venue === 'nexo' ? 'pitch' : e.venue}"><span class="date-box"><b>${new Date(e.date).getDate()}.</b><small>${new Date(e.date).getMonth() + 1}.</small></span><div class="grow"><b>${esc(e.title)}</b><span class="muted small">${venueName[e.venue]} • ${e.time}</span></div>${I('arrowRight')}</a>`;
+    return `<a class="ev-mini" href="#${venueRoute(e)}"><span class="date-box"><b>${new Date(e.date).getDate()}.</b><small>${new Date(e.date).getMonth() + 1}.</small></span><div class="grow"><b>${esc(e.title)}</b><span class="muted small">${venueName[e.venue]} • ${e.time}</span></div>${I('arrowRight')}</a>`;
   }
 
   function productCard(p) {
@@ -544,38 +533,39 @@
     </article>`;
   }
 
+  const VENUE_TITLE = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends' };
+  const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   function venuePage(v) {
-    const isHeaven = v === 'heaven';
-    const evs = (live.events || []).filter((e) => e.venue === v || (!isHeaven && e.venue === 'nexo'));
-    const V = isHeaven ? C.heaven : C.pitch;
-    const facts = [['Otevřeno', V.hours], ['Kde', V.where], ['S NEXO+', V.plus]];
+    const V = C[v];
+    const evs = (live.events || []).filter((e) => e.venue === v || (v === 'pitch' && e.venue === 'nexo'));
+    const tel = (V.phone || '').replace(/\s+/g, '');
+    const site = (V.web || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '');
+    const contact = [
+      V.phone ? `<a class="link" href="tel:${esc(tel)}">${esc(V.phone)}</a>` : '',
+      V.web ? `<a class="link" href="${esc(V.web)}" target="_blank" rel="noopener">${esc(site)}</a>` : '',
+      V.instagram ? `<a class="link" href="https://www.instagram.com/${esc(V.instagram.replace(/^@/, ''))}/" target="_blank" rel="noopener">Instagram</a>` : '',
+    ].filter(Boolean);
+    const facts = [
+      ['Otevřeno', lines(V.hours).map(esc).join('<br>')],
+      ['Adresa', V.where ? `<a class="link" href="https://mapy.cz/zakladni?q=${encodeURIComponent(V.where)}" target="_blank" rel="noopener">${esc(V.where)}</a>` : ''],
+      ['Kontakt', contact.join('<br>')],
+      ['S NEXO+', esc(V.plus)],
+    ].filter(([, x]) => x);
+    const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
       <section class="container page">
         <header class="v-head">
-          <h1 class="v-name ${isHeaven ? 'v-heaven' : 'v-pitch'}">${isHeaven ? 'Heaven' : 'The Pitch'}</h1>
+          <h1 class="v-name v-${v}">${VENUE_TITLE[v]}</h1>
           <p class="v-lead">${esc(V.lead)}</p>
-          <dl class="v-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+          <dl class="v-facts">${facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>
         </header>
-        <h2 class="sec-title">Program</h2>
+        ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
+        <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
+        <h2 class="sec-title">Akce s rezervací přes NEXO</h2>
         ${live.events === null ? `<p class="muted program-state">Načítám program…</p>` : live.eventsErr ? `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`
-          : evs.length ? `<div class="events">${evs.map(eventCard).join('')}</div>` : `<p class="muted program-state">Na příští dny zatím nic nevypsáno.</p>`}
-        ${!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`}
+          : evs.length ? `<div class="events">${evs.map(eventCard).join('')}</div>` : `<p class="muted program-state">Teď tu nic vypsaného nemáme.${V.web ? ` Celý program podniku je na <a class="link" href="${esc(V.web)}" target="_blank" rel="noopener">${esc(site)}</a>.` : ''}</p>`}
+        ${evs.length ? (!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`) : ''}
       </section>`;
-  }
-
-  function groupCard(g) {
-    const joined = S.groups.includes(g.id);
-    const locked = g.membersOnly && !isPlus();
-    return `<article class="group glass">
-      <div class="g-ic">${I(g.icon)}</div>
-      <div class="grow">
-        <div class="ev-tags"><span class="tag">${g.cat}</span>${g.membersOnly ? `<span class="tag gold">${I('lock', 'ic-xs')} Pro členy</span>` : ''}</div>
-        <h3>${g.name}</h3>
-        <p class="muted small">${g.desc}</p>
-        <div class="ev-meta"><span>${I('users')} ${g.members + (joined ? 1 : 0)} členů</span><span>${I('calendar')} ${g.next}</span></div>
-      </div>
-      ${locked ? `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} NEXO+</a>` : `<button class="btn btn-sm ${joined ? 'btn-ghost' : 'btn-grad'}" data-act="join" data-id="${g.id}">${joined ? 'Odejít' : 'Přidat se'}</button>`}
-    </article>`;
   }
 
   /* ---------- Seznamka: akce ---------- */

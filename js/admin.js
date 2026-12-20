@@ -17,7 +17,7 @@
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, testers: null, audit: null, aq: '',
   };
-  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', nexo: 'NEXO' };
+  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'NEXO+' };
   const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester' };
   const TSTATUS = { reserved: 'Platba u vstupu', paid: 'Zaplaceno', checked_in: 'Odbaveno', cancelled: 'Zrušeno' };
@@ -424,8 +424,9 @@
   const CONTENT_FORMS = [
     ['home', 'Úvodní stránka', [['claim', 'Hlavní věta', 'line'], ['lead', 'Podtitul', 'text'], ['dating_title', 'Nadpis sekce seznamky', 'line'], ['dating_text', 'Text sekce seznamky', 'text'], ['plans_text', 'Text u tarifů', 'text']]],
     ['places', 'Rejstřík míst na úvodu', [['seznamka', 'Seznamka', 'line'], ['heaven', 'Heaven', 'line'], ['pitch', 'The Pitch', 'line'], ['friends', 'Friends', 'line'], ['shop', 'E-shop', 'line']]],
-    ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['where', 'Kde', 'line'], ['plus', 'Výhody NEXO+', 'line']]],
-    ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['where', 'Kde', 'line'], ['plus', 'Výhody NEXO+', 'line']]],
+    ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
+    ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
+    ['friends', 'Friends', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
     ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena NEXO+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
   ];
   function contentView() {

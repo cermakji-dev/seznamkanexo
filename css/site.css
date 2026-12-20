@@ -116,10 +116,22 @@
 .v-name { font-family: var(--display); font-weight: 200; font-size: clamp(56px, 9vw, 120px); line-height: .9; letter-spacing: .04em; margin: 0 0 18px -0.04em; color: var(--paper); }
 .v-heaven { text-shadow: 0 0 8px rgba(255, 255, 255, .5), 0 0 30px rgba(169, 139, 255, .8), 0 0 70px rgba(196, 107, 255, .5); }
 .v-pitch { color: #ffeef0; text-shadow: 0 0 8px rgba(255, 255, 255, .45), 0 0 30px rgba(255, 79, 106, .75), 0 0 70px rgba(255, 60, 90, .45); }
+.v-friends { color: #fff4e6; text-shadow: 0 0 8px rgba(255, 255, 255, .45), 0 0 30px rgba(255, 170, 80, .7), 0 0 70px rgba(255, 140, 60, .4); }
 .v-lead { font-size: 18px; color: #cfc8de; max-width: 58ch; margin: 0 0 24px; }
 .v-facts { display: flex; flex-wrap: wrap; gap: 12px 48px; margin: 0; }
 .v-facts dt { font-size: 13px; color: var(--muted); }
-.v-facts dd { margin: 2px 0 0; color: var(--paper); }
+.v-facts dd { margin: 2px 0 0; color: var(--paper); line-height: 1.55; }
+.v-facts dd .link { color: var(--paper); text-decoration-color: rgba(243, 238, 249, .35); }
+.v-facts > div { max-width: 46ch; }
+/* pravidelné večery */
+.v-regular { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--rule); }
+.v-regular li { display: grid; grid-template-columns: 7ch minmax(0, 22ch) minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+.v-r-day { font-family: var(--display); font-weight: 300; font-size: 20px; color: #a98bff; }
+.v-regular b { font-weight: 500; font-size: 17px; color: var(--paper); }
+@media (max-width: 640px) {
+  .v-regular li { grid-template-columns: 7ch minmax(0, 1fr); gap: 2px 14px; }
+  .v-regular li .muted { grid-column: 2; font-size: 14px; }
+}
 .site .page { padding-top: 24px; }
 .site .page-head { align-items: flex-end; border-bottom: 1px solid var(--rule); padding-bottom: 24px; margin-bottom: 20px; }
 .site .page-head .v-name { margin-bottom: 14px; }
