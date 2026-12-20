@@ -40,7 +40,6 @@
     ['Smíchov', 50.0700, 14.4030], ['Dejvice', 50.1010, 14.3920], ['Vršovice', 50.0700, 14.4600], ['Nusle', 50.0620, 14.4370],
     ['Libeň', 50.1050, 14.4750], ['Pankrác', 50.0520, 14.4380], ['Chodov', 50.0310, 14.4910], ['Stodůlky', 50.0460, 14.3320],
   ];
-  const QUICK_DEFAULT = ['Ahoj, jak se máš?', 'Co dnes večer?', 'Pošleš další fotku?', 'Kde jsi teď?', 'Dáme kafe?', 'Musím běžet, napíšu později 🙂'];
   const RULES = [
     ['Jen 18+', 'NEXO je pro dospělé. Profil, který vypadá na nezletilého, hned nahlas.'],
     ['Souhlas je základ', 'Ne znamená ne, i v chatu. Nevyžádané intimní fotky posílej jen tomu, kdo o ně stojí.'],
@@ -48,7 +47,7 @@
     ['Pravdivý profil', 'Vlastní fotky a skutečný věk. Cizí fotky, prodej a reklama vedou ke smazání účtu.'],
     ['Bezpečné setkání', 'Poprvé se potkej na veřejném místě a řekni kamarádovi, kde budeš. Polohu sdílej, až když chceš.'],
   ];
-  const QUICK_KEY = 'nexo-dating-quick', EXPLORE_KEY = 'nexo-dating-explore', SEEN_KEY = 'nexo-dating-seen';
+  const EXPLORE_KEY = 'nexo-dating-explore', SEEN_KEY = 'nexo-dating-seen';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez úložiště */ } };
   const REASONS = { fake: 'Falešný profil', spam: 'Spam / reklama', harassment: 'Obtěžování', underage: 'Pravděpodobně nezletilý', inappropriate: 'Nevhodný obsah', other: 'Jiné' };
@@ -62,7 +61,7 @@
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', interest: null, interestTab: 'likes', explore: null, seen: 0,
-    album: null, albumShares: null, ob: null, quick: null, total: null,
+    album: null, albumShares: null, ob: null, total: null,
   };
   const isPlus = () => st.plan === 'plus';
   const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí NEXO+. <a class="link" href="../#clenstvi">Tarify</a>`);
@@ -212,7 +211,8 @@
     } else {
       st.unreadMsgs++;
       const p = await person(m.sender);
-      const what = m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
+      const sticker = messageSticker(m);
+      const what = sticker ? `Samolepka: ${sticker.label}` : m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
       toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
@@ -606,10 +606,48 @@
   }
   const emptyInt = (ic, h, p, btn) => `<div class="d-empty">${I(ic)}<h3>${h}</h3><p class="muted">${p}</p>${btn ? `<div class="btn-row">${btn}</div>` : ''}</div>`;
 
+  // Versioned built-in stickers are stored through the existing text-message API.
+  // Only a known sticker ID can render artwork; all other content stays escaped text.
+  const STICKERS = Object.freeze([
+    { id: 'hello', label: 'Ahoj!', mood: 'happy', tone: 'lilac', mark: '✦' },
+    { id: 'wink', label: 'Mrk!', mood: 'wink', tone: 'mint', mark: '✧' },
+    { id: 'cute', label: 'Jsi cute', mood: 'blush', tone: 'rose', mark: '♡' },
+    { id: 'love', label: 'Líbíš se mi', mood: 'heart', tone: 'rose', mark: '♥' },
+    { id: 'laugh', label: 'Haha!', mood: 'laugh', tone: 'peach', mark: '✦' },
+    { id: 'kiss', label: 'Pusu', mood: 'kiss', tone: 'lilac', mark: '♥' },
+    { id: 'hug', label: 'Objímám', mood: 'hug', tone: 'mint', mark: '♡' },
+    { id: 'thanks', label: 'Díky!', mood: 'happy', tone: 'peach', mark: '✧' },
+    { id: 'wow', label: 'Wow!', mood: 'wow', tone: 'lilac', mark: '!' },
+    { id: 'oops', label: 'Ups…', mood: 'sad', tone: 'mint', mark: '?' },
+    { id: 'night', label: 'Dobrou', mood: 'sleepy', tone: 'blue', mark: '☾' },
+    { id: 'coffee', label: 'Kafíčko?', mood: 'wink', tone: 'peach', mark: '☕' },
+  ]);
+  const getSticker = (id) => STICKERS.find((item) => item.id === id);
+  const stickerToken = (item) => `[[nexo-sticker:v1:${item.id}]]`;
+  const parseSticker = (body) => {
+    const match = typeof body === 'string' && /^\[\[nexo-sticker:v1:([a-z]+)\]\]$/.exec(body);
+    return match ? getSticker(match[1]) : undefined;
+  };
+  const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
+  const stickerArt = (item) => `<span class="d-sticker-art tone-${item.tone} mood-${item.mood}" role="img" aria-label="${esc(item.label)}"><span class="d-sticker-mark" aria-hidden="true">${item.mark}</span><span class="d-sticker-face" aria-hidden="true"><i class="d-sticker-ear left"></i><i class="d-sticker-ear right"></i><i class="d-sticker-eye left"></i><i class="d-sticker-eye right"></i><i class="d-sticker-cheek left"></i><i class="d-sticker-cheek right"></i><i class="d-sticker-mouth"></i></span><span class="d-sticker-label" aria-hidden="true">${esc(item.label)}</span></span>`;
+  function stickerPicker() {
+    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid">${STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}">${stickerArt(item)}</button>`).join('')}</div></section>`;
+  }
+  function toggleStickers(show) {
+    const panel = $('#chatStickers'), button = $('#dStickerToggle');
+    if (!panel || !button) return;
+    panel.hidden = !show;
+    button.classList.toggle('on', show);
+    button.setAttribute('aria-expanded', String(show));
+    if (show) { $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', ''); }
+  }
+
   const preview = (c) => {
     if (c.last_kind === 'location') return `${I('pin', 'ic-xs')} Poloha`;
     if (c.last_kind === 'album') return `${I('lock', 'ic-xs')} Soukromé album`;
     if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Fotka`;
+    const sticker = !c.last_has_image && (!c.last_kind || c.last_kind === 'text') && parseSticker(c.last_body);
+    if (sticker) return `${I('sticker', 'ic-xs')} Samolepka: ${esc(sticker.label)}`;
     return esc(c.last_body);
   };
   function sideChatRows() {
@@ -669,7 +707,6 @@
     const pct = items.reduce((a, [w, ok]) => a + (ok ? w : 0), 0);
     return { pct, missing: items.filter(([, ok]) => !ok).map(([, , l, sec]) => [l, sec]) };
   }
-  function quickReplies() { return st.quick || (st.quick = lsGet(QUICK_KEY, QUICK_DEFAULT)); }
 
   function meView() {
     const m = st.me;
@@ -762,8 +799,7 @@
           <label class="d-switch"><input type="checkbox" data-d="hide-distance-toggle" ${m.hide_distance ? 'checked' : ''} /><span class="d-switch-ui"></span>
             <span><b>Skrýt vzdálenost</b><small class="muted">Ostatní neuvidí, jak daleko od nich jsi. V Okolí budeš dál řazený podle vzdálenosti.</small></span></label>
         </div></section>
-      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Rychlé odpovědi</h3><p class="muted small">Fráze, které v chatu pošleš jedním klepnutím (tlačítko ⚡ vedle psaní). Jedna na řádek, nejvýš 8.</p></div>
-        <form id="dQuick" class="d-form"><textarea name="q" rows="6" maxlength="800">${esc(quickReplies().join('\n'))}</textarea><button class="btn btn-ghost btn-sm">Uložit odpovědi</button></form></section>
+
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
         <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'NEXO+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí NEXO+</a>`}</dd></div></dl>
         <div class="btn-row" style="justify-content:flex-start">
@@ -912,7 +948,7 @@
     modal(`<div class="chat">
       <div class="chat-head" id="chatHead">${chatHead(p)}</div>
       <div class="chat-body" id="chatBody" role="log" aria-label="Konverzace" aria-live="polite"><div class="d-loading" role="status"><span class="spin"></span></div></div>
-      <div class="chat-quick" id="chatQuick" hidden>${quickReplies().map((q, i) => `<button type="button" class="chip" data-d="quick" data-i="${i}">${esc(q)}</button>`).join('')}</div>
+      ${stickerPicker()}
       <form class="chat-form" id="dChatForm">
         <div class="d-menu d-attach-wrap"><button type="button" class="round" data-d="attach" aria-label="Přiložit" aria-haspopup="true">${I('plus')}</button>
           <div class="d-menu-pop d-menu-up" id="attachMenu" hidden>
@@ -920,7 +956,7 @@
             <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
           </div></div>
-        <button type="button" class="round round-ghost" data-d="quick-toggle" aria-label="Rychlé odpovědi" aria-expanded="false" title="Rychlé odpovědi">${I('bolt')}</button>
+        <button type="button" class="round round-ghost" id="dStickerToggle" data-d="stickers-toggle" aria-label="Samolepky" aria-controls="chatStickers" aria-expanded="false" title="Samolepky">${I('sticker')}</button>
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div>`, 'modal-chat');
@@ -970,6 +1006,8 @@
     return d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
   };
   function msgBody(m, mine) {
+    const sticker = messageSticker(m);
+    if (sticker) return stickerArt(sticker);
     if (m.kind === 'location') {
       const dist = st.coords ? fmtDist(Math.round(distM(st.coords.lat, st.coords.lng, m.lat, m.lng) / 10) * 10) : '';
       return `<a class="msg-loc" href="https://mapy.cz/zakladni?x=${m.lng}&y=${m.lat}&z=17&source=coor&id=${m.lng}%2C${m.lat}" target="_blank" rel="noopener">${I('map')}<span><b>${mine ? 'Poslal jsi polohu' : 'Poloha'}</b><small>${dist && !mine ? `${dist} od tebe, ` : ''}otevřít v Mapy.cz</small></span></a>`;
@@ -994,10 +1032,10 @@
       const day = new Date(m.created_at).toDateString();
       const sep = day !== lastDay ? `<div class="msg-day">${dayLabel(m.created_at)}</div>` : '';
       lastDay = day;
-      const mine = m.sender === me, first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
+      const mine = m.sender === me, sticker = messageSticker(m), first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
       return `${sep}<div class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
         ${mine ? '' : `<div class="msg-face">${first ? avatar(st.chat.p, 'd-av-round') : ''}</div>`}
-        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${msgBody(m, mine)}</div></div>
+        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${msgBody(m, mine)}</div></div>
         ${last || m === lastMine ? `<small class="msg-time">${time(m.created_at)}${m === lastMine ? ` <span aria-label="${m.read_at ? 'Přečteno' : 'Odesláno'}" title="${m.read_at ? 'Přečteno ' + time(m.read_at) : 'Odesláno'}">${I(m.read_at ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}</small>` : ''}</div></div>`;
     }).join('')
       : st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`
@@ -1005,7 +1043,7 @@
         <h3>${profileName(st.chat.p)}</h3>
         ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
         ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
-        <div class="chat-starters">${['👋 Ahoj!', 'Ahoj, jak se máš?', 'Co dnes večer?'].map((q) => `<button type="button" class="chip" data-d="starter" data-t="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>`;
+        <p class="muted small">Napiš zprávu nebo pošli samolepku.</p></div>`;
     b.scrollTop = forceScroll || atBottom ? b.scrollHeight : scrollTop;
   }
   function syncComposer() {
@@ -1014,6 +1052,7 @@
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 132) + 'px';
     submit.disabled = !!st.chat?.sending || !input.value.trim();
+    document.querySelectorAll('.d-sticker-choice').forEach((button) => { button.disabled = !!st.chat?.sending; });
   }
   const distM = (a1, o1, a2, o2) => {
     const r = (x) => (x * Math.PI) / 180;
@@ -1233,11 +1272,18 @@
         if (g) { const i = Math.round(g.scrollLeft / (g.clientWidth || 1)); g.scrollTo({ left: Math.max(0, Math.min(g.children.length - 1, i + Number(el.dataset.step))) * g.clientWidth, behavior: 'smooth' }); }
         break;
       }
-      case 'chat-menu': { const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
-      case 'attach': { const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
-      case 'quick-toggle': { const q = $('#chatQuick'); q.hidden = !q.hidden; el.classList.toggle('on', !q.hidden); el.setAttribute('aria-expanded', String(!q.hidden)); break; }
-      case 'quick': { const t = quickReplies()[Number(el.dataset.i)]; if (t) { $('#chatQuick').hidden = true; const toggle = $('[data-d=quick-toggle]'); toggle?.classList.remove('on'); toggle?.setAttribute('aria-expanded', 'false'); await sendMessage(t); } break; }
-      case 'starter': await sendMessage(el.dataset.t); break;
+      case 'chat-menu': { toggleStickers(false); const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
+      case 'attach': { toggleStickers(false); const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
+      case 'stickers-toggle': { const panel = $('#chatStickers'); if (panel) toggleStickers(panel.hidden); break; }
+      case 'sticker-send': {
+        const sticker = getSticker(el.dataset.sticker), chat = st.chat;
+        if (!sticker || !chat || chat.sending) break;
+        chat.sending = true; syncComposer();
+        try { if (await sendMessage(stickerToken(sticker)) && st.chat === chat) toggleStickers(false); }
+        catch (error) { toast(esc(errText(error))); }
+        finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
+        break;
+      }
       case 'send-location': {
         $('#attachMenu')?.setAttribute('hidden', '');
         toast(`${I('pin')} Zjišťuji polohu…`);
@@ -1393,16 +1439,9 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
-    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dQuick'].includes(f.id)) return;
+    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters'].includes(f.id)) return;
     ev.preventDefault();
     const fd = new FormData(f);
-    if (f.id === 'dQuick') {
-      st.quick = String(fd.get('q') || '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 8).map((x) => x.slice(0, 100));
-      if (!st.quick.length) st.quick = [...QUICK_DEFAULT];
-      lsSet(QUICK_KEY, st.quick);
-      toast(`${I('check')} Rychlé odpovědi uloženy`);
-      return;
-    }
     if (f.id === 'dChatForm') {
       const inp = $('#dChatInput');
       const t = inp.value.trim();
@@ -1515,6 +1554,7 @@
 
   document.addEventListener('keydown', (ev) => {
     if (ev.target.id === 'dChatInput' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && window.matchMedia('(pointer: fine)').matches) { ev.preventDefault(); $('#dChatForm')?.requestSubmit(); return; }
+    if (ev.key === 'Escape' && $('#chatStickers:not([hidden])')) { toggleStickers(false); $('#dStickerToggle')?.focus(); return; }
     if (ev.key === 'Escape' && $('#modal.open')) closeModal();
     if (!st.mounted || st.view !== 'swipe' || $('#modal.open') || ev.target.matches('input,textarea,select')) return;
     if (ev.key === 'ArrowLeft') doSwipe(false);

@@ -310,3 +310,61 @@
   .dating-app .d-profile-footer .d-actions .btn { font-size: 12px; padding: 0 7px; }
   .dating-app .d-profile-footer .d-tapbar .btn { padding: 0 5px; font-size: 11px; }
 }
+
+/* Original NEXO sticker set — expressive fox-like characters, no external service. */
+.d-sticker-picker { flex: none; min-height: 0; max-height: min(270px,40dvh); overflow-y: auto; overscroll-behavior: contain; padding: 8px 14px 12px; background: #19191d; border-top: 1px solid var(--line); scrollbar-width: thin; }
+.d-sticker-picker[hidden] { display: none; }
+.d-sticker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.d-sticker-head h3 { margin: 0; font: 650 14px var(--body); }
+.d-sticker-head .icon-btn { width: 30px; height: 30px; }
+.d-sticker-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(78px,1fr)); gap: 5px; }
+.d-sticker-choice { min-width: 0; border: 1px solid transparent; background: transparent; padding: 3px 1px; border-radius: 9px; display: grid; justify-items: center; align-items: center; }
+.d-sticker-choice:hover, .d-sticker-choice:focus-visible { background: #29282f; border-color: #3d3b43; }
+.d-sticker-choice:disabled { opacity: .5; cursor: default; }
+.d-sticker-art { --fur: #d3b8f5; --inner: #e8d8ff; --accent: #c97a99; --outline: #29232f; display: inline-block; vertical-align: middle; position: relative; width: 7em; height: 6.35em; font-size: 18px; user-select: none; isolation: isolate; line-height: 1; white-space: normal; }
+.d-sticker-choice .d-sticker-art { font-size: 12px; }
+.d-sticker-art.tone-mint { --fur: #a7dccc; --inner: #d8f6e8; --accent: #70a99d; }
+.d-sticker-art.tone-rose { --fur: #f0adbf; --inner: #ffe1e8; --accent: #d96f8c; }
+.d-sticker-art.tone-peach { --fur: #f6c68b; --inner: #ffe7c0; --accent: #d9945d; }
+.d-sticker-art.tone-blue { --fur: #aebfe8; --inner: #dce5fc; --accent: #8496cb; }
+.d-sticker-face { position: absolute; z-index: 1; width: 4.65em; height: 3.65em; left: 1.16em; top: 1em; background: var(--fur); border: .13em solid var(--outline); border-radius: 46% 46% 44% 44%; box-shadow: 0 0 0 .11em #f4edf1; }
+.d-sticker-ear { position: absolute; z-index: -1; top: -.6em; width: 1.5em; height: 1.6em; border: .13em solid var(--outline); background: var(--fur); border-radius: .25em .95em .5em .95em; box-shadow: 0 0 0 .09em #f4edf1; }
+.d-sticker-ear.left { left: .08em; transform: rotate(-17deg); }
+.d-sticker-ear.right { right: .08em; transform: rotate(17deg) scaleX(-1); }
+.d-sticker-ear::after { content: ''; position: absolute; top: .22em; left: .22em; width: .69em; height: .83em; background: var(--inner); border-radius: .16em .5em .3em .55em; }
+.d-sticker-eye { position: absolute; top: 1.38em; width: .35em; height: .49em; border-radius: 50%; background: var(--outline); }
+.d-sticker-eye.left { left: 1.06em; }
+.d-sticker-eye.right { right: 1.06em; }
+.d-sticker-eye::after { content: ''; position: absolute; top: .06em; left: .07em; width: .09em; height: .09em; background: #fff; border-radius: 50%; }
+.d-sticker-cheek { position: absolute; top: 2.01em; width: .63em; height: .28em; border-radius: 50%; background: var(--accent); opacity: .75; }
+.d-sticker-cheek.left { left: .55em; }
+.d-sticker-cheek.right { right: .55em; }
+.d-sticker-mouth { position: absolute; top: 1.96em; left: 50%; transform: translateX(-50%); width: .78em; height: .47em; border: .13em solid var(--outline); border-top: 0; border-radius: 0 0 .8em .8em; }
+.d-sticker-mark { position: absolute; z-index: 3; right: .43em; top: .26em; font-size: 1.33em; color: var(--fur); font-weight: 800; text-shadow: 1px 1px var(--outline), -1px -1px #fff, 1px -1px #fff, -1px 1px #fff; transform: rotate(10deg); }
+.d-sticker-label { position: absolute; z-index: 4; left: 50%; bottom: .1em; transform: translateX(-50%) rotate(-3deg); background: #f7f2ef; border: .11em solid var(--outline); border-radius: .45em; color: #24202b; font-family: var(--body); font-size: .73em; font-weight: 800; line-height: 1.05; padding: .3em .45em; white-space: nowrap; box-shadow: 0 0 0 .075em #f7f2ef; }
+.d-sticker-art.mood-wink .d-sticker-eye.right, .d-sticker-art.mood-sleepy .d-sticker-eye { height: .13em; width: .59em; border-radius: .3em; top: 1.57em; }
+.d-sticker-art.mood-wink .d-sticker-eye.right::after, .d-sticker-art.mood-sleepy .d-sticker-eye::after { display: none; }
+.d-sticker-art.mood-heart .d-sticker-eye { width: auto; height: auto; background: none; color: #a52c55; font-size: .85em; top: 1.39em; }
+.d-sticker-art.mood-heart .d-sticker-eye::before { content: '♥'; }
+.d-sticker-art.mood-heart .d-sticker-eye::after { display: none; }
+.d-sticker-art.mood-heart .d-sticker-eye.left { left: .92em; }
+.d-sticker-art.mood-heart .d-sticker-eye.right { right: .92em; }
+.d-sticker-art.mood-blush .d-sticker-cheek, .d-sticker-art.mood-kiss .d-sticker-cheek { opacity: 1; width: .78em; height: .33em; }
+.d-sticker-art.mood-kiss .d-sticker-mouth { border: 0; background: var(--outline); height: .36em; width: .36em; top: 2.08em; border-radius: 50%; }
+.d-sticker-art.mood-wow .d-sticker-mouth { border: .12em solid var(--outline); border-radius: 50%; height: .55em; width: .47em; }
+.d-sticker-art.mood-wow .d-sticker-eye { height: .63em; width: .42em; top: 1.25em; }
+.d-sticker-art.mood-laugh .d-sticker-mouth { width: 1.1em; height: .68em; background: var(--outline); }
+.d-sticker-art.mood-laugh .d-sticker-eye { border: .1em solid var(--outline); border-bottom: 0; background: transparent; border-radius: .5em .5em 0 0; width: .61em; height: .28em; top: 1.54em; }
+.d-sticker-art.mood-laugh .d-sticker-eye::after { display: none; }
+.d-sticker-art.mood-sad .d-sticker-mouth { border: .11em solid var(--outline); border-bottom: 0; border-radius: .5em .5em 0 0; height: .35em; top: 2.16em; }
+.d-sticker-art.mood-sleepy .d-sticker-mouth { border: 0; background: var(--outline); width: .22em; height: .22em; border-radius: 50%; top: 2.1em; }
+.d-sticker-art.mood-hug .d-sticker-face::after, .d-sticker-art.mood-hug .d-sticker-face::before { content: ''; position: absolute; width: .75em; height: .92em; background: var(--inner); border: .11em solid var(--outline); bottom: -.14em; border-radius: .7em; }
+.d-sticker-art.mood-hug .d-sticker-face::before { left: -.05em; transform: rotate(-27deg); }
+.d-sticker-art.mood-hug .d-sticker-face::after { right: -.05em; transform: rotate(27deg); }
+.dating-app .modal-chat .msg.msg-sticker { background: transparent; padding: 5px 0 0; border-radius: 0; }
+.dating-app .modal-chat .msg-sticker .d-sticker-art { font-size: 21px; }
+@media (max-width: 720px) {
+  .d-sticker-picker { max-height: min(260px,38dvh); padding: 6px 9px 10px; }
+  .d-sticker-grid { grid-template-columns: repeat(auto-fill,minmax(73px,1fr)); gap: 3px; }
+  .d-sticker-choice .d-sticker-art { font-size: 11px; }
+}

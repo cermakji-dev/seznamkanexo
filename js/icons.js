@@ -13,6 +13,7 @@ window.ICONS = (() => {
     star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',
     checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+    sticker: '<path d="M12 3a9 9 0 1 0 0 18h2l7-7v-2a9 9 0 0 0-9-9Z"/><path d="M14 21v-4a3 3 0 0 1 3-3h4"/><path d="M8.5 9.5h.01M14.5 9.5h.01M8 13a4 4 0 0 0 5 1.8" stroke-linecap="round"/>',
     chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
     pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
