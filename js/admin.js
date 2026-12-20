@@ -265,7 +265,7 @@
       <div class="a-table-wrap"><table class="a-table">
         <thead><tr><th>Č.</th><th>Jméno</th><th>E-mail</th><th>Tarif</th><th>Platí do</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
         <tbody>${st.members.map((m) => `<tr data-user="${m.user_id}">
-          <td>${m.member_no}</td>
+          <td><button type="button" class="btn btn-ghost btn-sm" data-a="member-number" data-id="${esc(m.user_id)}" title="Změnit členské číslo" aria-label="Změnit členské číslo: ${esc(m.display_name || m.email)}">${esc(m.member_no)}</button></td>
           <td><b>${esc(m.display_name || '–')}</b>${m.is_demo ? ' <span class="a-pill">ukázkový</span>' : ''}${m.is_test ? ' <span class="a-pill">testovací</span>' : ''}${m.reports ? ` <span class="a-pill bad" title="Otevřená nahlášení">${m.reports}× nahlášen</span>` : ''}</td>
           <td class="small">${esc(m.email)}</td>
           <td><select name="plan" aria-label="Tarif">${Object.entries(PLANS).map(([k, l]) => `<option value="${k}" ${m.plan === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
@@ -276,6 +276,27 @@
             ${m.user_id === st.account.user_id ? '' : `<button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${m.user_id}">Smazat</button>`}</td>
         </tr>`).join('')}</tbody></table></div>
     </section>`;
+  }
+
+  function memberNumberModal(id) {
+    const m = st.members?.find(x => x.user_id === id);
+    if (!m || !can('admin')) return;
+    modal(`<form id="aMemberNumber" class="d-form" data-id="${esc(id)}"><h2>Členské číslo</h2>
+      <p>${esc(m.display_name || m.email)} · aktuálně č. ${esc(m.member_no)}</p>
+      <label class="field"><span>Nové členské číslo</span><input name="number" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required value="${esc(m.member_no)}" /></label>
+      <p class="muted small">Nejprve se zkontroluje, zda je číslo volné. Případnou výměnu potvrď až v dalším kroku.</p>
+      <button class="btn btn-grad btn-block">Zkontrolovat</button></form>`);
+  }
+  async function memberNumberPreview(id, number) {
+    const m = st.members?.find(x => x.user_id === id);
+    if (!m || !can('admin')) return;
+    const r = await rpc('admin_member_number',{p_user:id,p_number:number});
+    modal(`<form id="aMemberNumberApply" class="d-form" data-id="${esc(id)}" data-number="${esc(r.new)}" data-old="${esc(r.old)}" data-occupant="${esc(r.occupant || '')}">
+      <h2>Potvrdit přečíslování</h2><p><b>${esc(m.display_name || m.email)}</b>: č. ${esc(r.old)} → č. ${esc(r.new)}</p>
+      ${r.occupant ? `<p class="notice">Číslo č. ${esc(r.new)} má ${esc(r.occupant_name)}. Potvrzením se čísla vymění a tento člen dostane č. ${esc(r.old)}.</p>` : '<p class="muted small">Číslo není obsazené žádným jiným členem.</p>'}
+      <button class="btn btn-grad btn-block">${r.occupant ? 'Potvrdit výměnu čísel' : 'Uložit nové číslo'}</button>
+      <button type="button" class="btn btn-ghost btn-block" data-a="member-number" data-id="${esc(id)}">Zpět</button>
+    </form>`);
   }
 
   /* ================= SEZNAMKA (moderace profilů) ================= */
@@ -481,6 +502,7 @@
         closeModal(); toast('Akce smazána'); reload('events', 'stats');
         break;
       }
+      case 'member-number': memberNumberModal(id); break;
       case 'save-member': {
         const tr = el.closest('tr');
         const until = tr.querySelector('[name=plan_until]').value;
@@ -552,7 +574,7 @@
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
     if (!sb) return;
-    const known = ['aLogin', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo'];
+    const known = ['aLogin', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo', 'aMemberNumber', 'aMemberNumberApply'];
     if (!known.includes(f.id) && !f.classList.contains('a-content') && !f.classList.contains('a-resolve')) return;
     ev.preventDefault();
     const fd = new FormData(f);
@@ -560,6 +582,22 @@
     if (f.id === 'aLogin') {
       const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')).trim().toLowerCase(), password: String(fd.get('password')) });
       if (error) { const m = f.querySelector('.w-err'); m.textContent = errText(error); m.hidden = false; }
+      return;
+    }
+    if (f.id === 'aMemberNumber') {
+      const n = Number(fd.get('number'));
+      if (!Number.isSafeInteger(n) || n < 1 || n > 1000000000 || !can('admin')) return;
+      if (btn) btn.disabled = true;
+      try { await memberNumberPreview(f.dataset.id,n); } catch { if (btn) btn.disabled = false; }
+      return;
+    }
+    if (f.id === 'aMemberNumberApply') {
+      if (!can('admin') || btn?.disabled) return;
+      if (btn) btn.disabled = true;
+      try {
+        await rpc('admin_member_number',{p_user:f.dataset.id,p_number:Number(f.dataset.number),p_apply:true,p_expected_old:Number(f.dataset.old),p_expected_occupant:f.dataset.occupant || null});
+        closeModal(); toast('Členské číslo uloženo'); await loadAccount(); reload('members','audit');
+      } catch { if (btn) btn.disabled = false; }
       return;
     }
     if (f.id === 'aSearch') { st.q = String(fd.get('q') || '').trim(); reload('members'); return; }
