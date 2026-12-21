@@ -1,0 +1,45 @@
+/* NEXO app motion — short, consistent transitions without layout movement. */
+html:has(body.dating-app) { scrollbar-gutter: stable; scroll-behavior: auto; }
+.dating-app {
+  --motion-fast: 120ms;
+  --motion-panel: 170ms;
+  --motion-ease: cubic-bezier(.22,.72,.25,1);
+}
+.dating-app .btn, .dating-app .round, .dating-app .chip,
+.dating-app .d-nav a, .dating-app .d-nav button, .dating-app .app-web,
+.dating-app .modal-x {
+  transition: background-color var(--motion-fast), border-color var(--motion-fast),
+    color var(--motion-fast), opacity var(--motion-fast), box-shadow var(--motion-fast);
+}
+.dating-app .btn:hover, .dating-app .btn:active,
+.dating-app .round:hover:not([disabled]), .dating-app .round:active:not([disabled]) {
+  transform: none;
+}
+.dating-app .d-tile img { transition: none; }
+.dating-app .d-tile:hover img { transform: none; }
+.dating-app .motion-view-enter { animation: nexo-view-in 140ms var(--motion-ease) both; }
+@keyframes nexo-view-in { from { opacity: .8; } to { opacity: 1; } }
+.dating-app .modal-root.open .modal-backdrop { animation: nexo-overlay-in 150ms ease-out both; }
+.dating-app .modal-root.open .modal { animation: nexo-dialog-in var(--motion-panel) var(--motion-ease) both; overscroll-behavior: contain; }
+.dating-app .modal-root.open.is-replacing .modal-backdrop,
+.dating-app .modal-root.open.is-replacing .modal { animation: none; }
+@keyframes nexo-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nexo-dialog-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.dating-app .modal-profile > .d-profile-entering { animation: nexo-profile-soft-in 150ms var(--motion-ease) both; }
+.dating-app .modal-profile > .d-profile-leaving { animation: nexo-profile-soft-out 150ms ease-out both; }
+@keyframes nexo-profile-soft-in {
+  from { opacity: .35; transform: translateX(calc(var(--profile-direction,1) * 4px)); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nexo-profile-soft-out { from { opacity: 1; } to { opacity: 0; } }
+.dating-app .d-match .m-l, .dating-app .d-match .m-r { animation: nexo-dialog-in 200ms var(--motion-ease) both; }
+.dating-app .d-match .m-spark { animation: nexo-overlay-in 180ms 70ms ease-out both; }
+.dating-app .toast { transform: translate(-50%, 4px); transition: opacity 150ms ease, transform var(--motion-panel) var(--motion-ease); }
+.dating-app .toast.show { transform: translate(-50%, 0); }
+.dating-app .modal-chat .msg { animation: none; }
+.dating-app .d-switch-ui, .dating-app .d-switch-ui::after { transition-duration: var(--motion-panel); transition-timing-function: var(--motion-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .dating-app *, .dating-app *::before, .dating-app *::after {
+    animation: none !important; transition: none !important; scroll-behavior: auto !important;
+  }
+}
