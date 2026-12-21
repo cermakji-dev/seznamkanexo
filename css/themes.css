@@ -112,15 +112,22 @@ html[data-theme=color] .dating-app .modal-backdrop { background:rgba(68,37,54,.2
 html[data-theme=color] .dating-app .modal-chat .chat-body { background:#fdf8f6; }
 html[data-theme=color] .dating-app .modal-chat .msg:not(.me):not(.msg-sticker) { background:var(--ui-incoming); }
 html[data-theme=color] .dating-app .modal-chat .msg.me:not(.msg-sticker) { background:var(--ui-outgoing); color:var(--ui-outgoing-text); }
-html[data-theme=color] .dating-app .theme-menu { border-color:var(--line2); box-shadow:0 12px 30px rgba(90,47,63,.12); }
+/* A floating menu must mask the navigation beneath it, including inside a blurred header. */
+html[data-theme=color] .dating-app .theme-menu {
+  background:var(--panel-solid);
+  background-image:linear-gradient(145deg,#fffdfa,#fbf3f4);
+  border-color:var(--line2);
+  box-shadow:0 12px 30px rgba(90,47,63,.16),inset 0 1px 0 #fff;
+}
+html[data-theme=color] .dating-app .theme-menu button:hover { background:var(--ui-hover); }
+html[data-theme=color] .dating-app .theme-menu button[aria-checked=true] { background:var(--ui-selected); }
 @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
   html[data-theme=color] .dating-app .topbar,
   html[data-theme=color] .dating-app .d-pro-save,
   html[data-theme=color] .dating-app .d-profile-top,
   html[data-theme=color] .dating-app .d-profile-footer,
   html[data-theme=color] .dating-app .modal-chat .chat-head,
-  html[data-theme=color] .dating-app .modal-chat .chat-form,
-  html[data-theme=color] .dating-app .theme-menu {
+  html[data-theme=color] .dating-app .modal-chat .chat-form {
     background:var(--nexo-glass); -webkit-backdrop-filter:blur(14px) saturate(115%); backdrop-filter:blur(14px) saturate(115%);
   }
   html[data-theme=color] .dating-app .modal:has(.chat),
