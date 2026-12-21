@@ -238,3 +238,35 @@ body.dating-app *::-webkit-scrollbar {
   width: 0;
   height: 0;
 }
+
+/* Swipe categories are a static selector, not a horizontally scrolling strip.
+   Give them their own width while keeping the profile card at its existing size. */
+.dating-app .d-main > .d-swipe {
+  max-width: 560px;
+  container-type: inline-size;
+  container-name: swipe-layout;
+}
+.dating-app .d-main > .d-swipe > .deck {
+  width: min(420px, 100%);
+  align-self: center;
+}
+.dating-app .d-main > .d-swipe > .d-seg {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,auto));
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  gap: 2px;
+}
+.dating-app .d-main > .d-swipe > .d-seg button {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 5px;
+  text-align: center;
+}
+@container swipe-layout (max-width: 460px) {
+  .dating-app .d-main > .d-swipe > .d-seg { grid-template-columns: repeat(12,minmax(0,1fr)); }
+  .dating-app .d-main > .d-swipe > .d-seg button { grid-column: span 3; }
+  .dating-app .d-main > .d-swipe > .d-seg button:nth-child(n+5) { grid-column: span 4; }
+}
