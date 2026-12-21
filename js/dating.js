@@ -55,6 +55,15 @@
   const REASONS = { fake: 'Falešný profil', spam: 'Spam / reklama', harassment: 'Obtěžování', underage: 'Pravděpodobně nezletilý', inappropriate: 'Nevhodný obsah', other: 'Jiné' };
 
   let sb = null;
+  const requests = new Map();
+  // Reuse an outstanding read for this account, never reuse data across accounts.
+  function sharedRead(key, read) {
+    const scoped = JSON.stringify([uid(), key]);
+    if (requests.has(scoped)) return requests.get(scoped);
+    const pending = Promise.resolve().then(read).finally(() => { if (requests.get(scoped) === pending) requests.delete(scoped); });
+    requests.set(scoped, pending);
+    return pending;
+  }
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
     view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
@@ -119,7 +128,7 @@
       m.innerHTML = '';
       document.body.style.overflow = '';
     }
-    st.profileId = null; st.profilePending = null; st.profileSeq++; st.chatSeq++;
+    st.profileId = null; st.profilePending = null; st.profileSeq++; st.chatSeq++; st.chatOpening = null;
     if (st.chat) { disposeChat(); if (st.view === 'chats' && st.session && st.me) draw(); }
   }
 
@@ -152,7 +161,7 @@
 
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
-    if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /></div>`;
+    if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" decoding="async" /></div>`;
     return `<div class="d-av ${cls}">${window.NexoPortrait ? window.NexoPortrait(p.id || p.other || 'x') : ''}</div>`;
   }
 
@@ -195,9 +204,11 @@
     });
   }
   async function heartbeat(withLocation = true) {
-    if (!uid() || !st.me) return;
+    const owner = uid();
+    if (!owner || !st.me) return;
     const c = withLocation && st.geo !== 'denied' ? await locate() : st.coords;
-    await sb.rpc('heartbeat', c ? { p_lat: c.lat, p_lng: c.lng } : {});
+    if (owner !== uid()) return;
+    try { await sb.rpc('heartbeat', c ? { p_lat: c.lat, p_lng: c.lng } : {}); } catch { /* transient connection failure */ }
   }
 
   /* ---------- Realtime ---------- */
@@ -250,6 +261,8 @@
   }
   function onMessageUpdate(m) {
     const chat = st.chat;
+    const pending = st.chatOpening;
+    if (pending && pending.owner === uid() && (m.sender === pending.other || m.recipient === pending.other)) pending.updates.set(String(m.id), m);
     if (chat && (m.sender === chat.other || m.recipient === chat.other)) {
       const row = chat.msgs.find((x) => String(x.id) === String(m.id));
       if (row) { Object.assign(row, m); drawChatBody(); }
@@ -258,6 +271,8 @@
     clearTimeout(st.convoTimer); st.convoTimer = setTimeout(() => loadConvos(), 160);
   }
   async function onIncoming(m) {
+    const pending = st.chatOpening;
+    if (pending && pending.owner === uid() && pending.other === m.sender) pending.incoming.set(String(m.id), m);
     markDelivered(m.sender);
     if (st.chat && st.chat.other === m.sender) {
       if (!st.chat.msgs.some((x) => x.id === m.id)) st.chat.msgs.push(m);
@@ -276,14 +291,17 @@
 
   async function person(id, fresh = false) {
     if (st.people[id] && !fresh) return st.people[id];
-    const { data } = await sb.rpc('profile_cards', { p_ids: [id] });
-    if (data?.[0]) st.people[id] = { ...st.people[id], ...data[0] };
-    return st.people[id];
+    const owner = uid();
+    const { data, error } = await sharedRead('person:' + id, () => sb.rpc('profile_cards', { p_ids: [id] }));
+    if (owner !== uid() || error || !data?.[0]) return null;
+    return st.people[id] = { ...st.people[id], ...data[0] };
   }
   async function people(ids) {
+    const owner = uid();
     const need = [...new Set(ids)].filter((x) => !st.people[x]);
     if (need.length) {
-      const { data } = await sb.rpc('profile_cards', { p_ids: need });
+      const { data } = await sharedRead('people:' + [...need].sort().join(','), () => sb.rpc('profile_cards', { p_ids: need }));
+      if (owner !== uid()) return [];
       (data || []).forEach((p) => (st.people[p.id] = p));
     }
     return ids.map((x) => st.people[x]).filter(Boolean);
@@ -336,8 +354,16 @@
     if (st.swipePending) return;
     const owner = uid(), previous = st.deck, mode = st.deckMode;
     const f = withExplore({ ...st.filters, looking: mode ? [mode] : st.filters.looking });
-    const { data, error } = await sb.rpc('nearby', { p_filters: f, p_limit: 40, p_exclude_swiped: true });
-    if (owner !== uid() || mode !== st.deckMode || previous !== st.deck || st.swipePending) return;
+    const key = JSON.stringify(f);
+    const request = { owner, key, previous };
+    if (st.deckRequest?.owner === owner && st.deckRequest.key === key && st.deckRequest.previous === previous) return;
+    st.deckRequest = request;
+    let result;
+    try { result = await sb.rpc('nearby', { p_filters: f, p_limit: 40, p_exclude_swiped: true }); } catch (error) { result = {error}; }
+    if (st.deckRequest !== request) return;
+    st.deckRequest = null;
+    if (owner !== uid() || mode !== st.deckMode || previous !== st.deck || st.swipePending || key !== JSON.stringify(withExplore({ ...st.filters, looking: mode ? [mode] : st.filters.looking }))) return;
+    const { data, error } = result;
     if (error) { toast(esc(errText(error))); st.deck = []; } else st.deck = data || [];
     st.deck.forEach((p) => (st.people[p.id] = p));
     if (st.view === 'swipe') draw();
@@ -345,6 +371,7 @@
   async function loadConvos(redraw = true) {
     const owner = uid();
     if (!owner) return;
+    if (st.convosLoading) { st.convosQueued = true; return; }
     const seq = ++st.convoSeq;
     st.convosLoading = true;
     st.convosError = false;
@@ -359,8 +386,9 @@
       toast(esc(errText(result.error)));
     } else st.convos = result.data || [];
     st.unreadMsgs = st.convos.reduce((a, c) => a + (Number(c.unread) || 0), 0);
-    if (redraw && st.view === 'chats' && !st.chat) draw();
+    if (st.view === 'chats' && !st.chat) draw();
     else { drawBadge(); drawChatSide(); }
+    if (st.convosQueued) { st.convosQueued = false; loadConvos(); }
   }
   function drawChatSide() {
     const list = $('#dSideChats');
@@ -369,16 +397,26 @@
     list.innerHTML = sideChatRows();
     list.scrollTop = pos;
   }
-  async function loadInterest(redraw = true) {
-    const { data, error } = await sb.rpc('interest');
-    if (error) { toast(esc(errText(error))); st.interest = { likes: [], views: [], favorites: [] }; }
-    else {
-      const all = [...data.likes, ...data.views, ...data.favorites].map((x) => x.id);
-      await people(all);
-      st.interest = data;
-    }
-    drawBadge();
-    if (redraw && st.view === 'interest') draw();
+  async function loadInterest() {
+    const owner = uid();
+    if (!owner) return;
+    return sharedRead('interest', async () => {
+      try {
+        const { data, error } = await sb.rpc('interest');
+        if (error) throw error;
+        if (owner !== uid()) return;
+        const all = [...data.likes, ...data.views, ...data.favorites].map((x) => x.id);
+        await people(all);
+        if (owner !== uid()) return;
+        st.interest = data;
+      } catch (error) {
+        if (owner !== uid()) return;
+        if (!st.interest) st.interest = { likes: [], views: [], favorites: [] };
+        toast(esc(errText(error)));
+      }
+      drawBadge();
+      if (st.view === 'interest') draw();
+    });
   }
   const newSince = (list) => (list || []).filter((x) => new Date(x.at || x.created_at).getTime() > st.seen).length;
   const interestNew = () => (st.interest ? newSince(st.interest.likes) + newSince(st.interest.views) : 0) + st.taps.filter((t) => !t.seen).length;
@@ -394,16 +432,26 @@
     } catch { if (owner === uid() && seq === st.accountSeq) window.NexoStaffNav?.update(null); }
   }
   async function loadTaps() {
-    const { data } = await sb.from('taps').select('*').eq('to_id', uid()).order('created_at', { ascending: false }).limit(40);
-    await people((data || []).map((t) => t.from_id));
-    st.taps = (data || []).map((t) => ({ ...t, p: st.people[t.from_id] })).filter((t) => t.p);
-    drawBadge();
+    const owner = uid();
+    if (!owner) return;
+    return sharedRead('taps', async () => {
+      try {
+        const { data, error } = await sb.from('taps').select('*').eq('to_id', owner).order('created_at', { ascending: false }).limit(40);
+        if (error || owner !== uid()) return;
+        await people((data || []).map((t) => t.from_id));
+        if (owner !== uid()) return;
+        st.taps = (data || []).map((t) => ({ ...t, p: st.people[t.from_id] })).filter((t) => t.p);
+        drawBadge();
+        if (st.view === 'interest' && st.interestTab === 'taps') draw();
+      } catch { /* leave current taps visible */ }
+    });
   }
 
   /* ---------- Vykreslení ---------- */
   function draw() {
     if (!st.mounted || !st.root) return;
     if (!window.supabase) { st.root.innerHTML = `<div class="empty glass">${I('x')}<h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a obnov stránku.</p></div>`; return; }
+    if (st.loadError) { st.root.innerHTML = `<div class="empty glass"><h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a zkus to znovu.</p><button class="btn btn-grad" data-d="retry-load">Zkusit znovu</button></div>`; return; }
     if (!st.booted) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
@@ -670,7 +718,7 @@
   function swipeCard(p, isTop) {
     const ph = p.photos || [];
     return `<article class="pcard ${isTop ? 'top' : ''}" data-id="${p.id}" data-i="0">
-      ${ph.length ? `<img class="pcard-img" src="${esc(photoUrl(ph[0]))}" alt="" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
+      ${ph.length ? `<img class="pcard-img" src="${esc(photoUrl(ph[0]))}" alt="" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
       <div class="stamp stamp-like" aria-hidden="true">Líbí</div><div class="stamp stamp-nope" aria-hidden="true">Další</div>
       <div class="pcard-info">
         <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
@@ -737,13 +785,18 @@
     return match ? getSticker(match[1]) : undefined;
   };
   const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
-  const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" draggable="false" />`;
+  const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" decoding="async" loading="lazy" draggable="false" />`;
+  function stickerChoices() {
+    return STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}" ${st.chat?.sending ? 'disabled' : ''}>${stickerArt(item)}<small aria-hidden="true">${esc(item.label)}</small></button>`).join('');
+  }
   function stickerPicker() {
-    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid">${STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}">${stickerArt(item)}<small aria-hidden="true">${esc(item.label)}</small></button>`).join('')}</div></section>`;
+    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid"></div></section>`;
   }
   function toggleStickers(show) {
     const panel = $('#chatStickers'), button = $('#dStickerToggle');
     if (!panel || !button) return;
+    const grid = panel.querySelector('.d-sticker-grid');
+    if (show && grid && !grid.childElementCount) grid.innerHTML = stickerChoices();
     panel.hidden = !show;
     button.classList.toggle('on', show);
     button.setAttribute('aria-expanded', String(show));
@@ -1118,7 +1171,7 @@
     try {
       if (self) p = { ...st.me, id: uid(), age: ageOf(st.me.birthdate) };
       else {
-        const { data, error } = await sb.rpc('profile_cards', { p_ids: [id] });
+        const { data, error } = await sharedRead('person:' + id, () => sb.rpc('profile_cards', { p_ids: [id] }));
         if (error) throw error;
         if (seq !== st.profileSeq) return;
         if (data?.[0]) p = st.people[id] = { ...st.people[id], ...data[0] };
@@ -1248,8 +1301,15 @@
   }
   async function openChat(other) {
     const seq = ++st.chatSeq; st.profileSeq++;
-    const p = await person(other, true);
-    if (seq !== st.chatSeq) return;
+    const owner = uid();
+    const pending = st.chatOpening = { owner, other, incoming: new Map(), updates: new Map() };
+    const history = Promise.resolve(sb.from('messages').select('*')
+      .or(`and(sender.eq.${owner},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${owner})`)
+      .order('created_at', { ascending: false }).limit(300)).catch(error => ({error}));
+    let p;
+    try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
+    if (st.chatOpening === pending) st.chatOpening = null;
+    if (seq !== st.chatSeq || owner !== uid()) return;
     if (!p) return toast('Profil není dostupný');
     disposeChat();
     modal(`<div class="chat">
@@ -1269,6 +1329,7 @@
       </form>
     </div>`, 'modal-chat');
     const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true };
+    chat.msgs.push(...pending.incoming.values());
     $('#dChatInput').value = loadDraft(chat);
     syncComposer(); bindChatDrop(chat);
     const body = $('#chatBody');
@@ -1286,13 +1347,11 @@
     }
     openTyping(other);
     const me = uid();
-    const { data, error } = await sb.from('messages').select('*')
-      .or(`and(sender.eq.${me},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${me})`)
-      .order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await history;
     if (st.chat !== chat) return;
     if (error) { st.chat.historyError = true; toast(esc(errText(error))); }
     // Keep the newest history and any messages delivered while the query was running.
-    const merged = new Map((data || []).map((m) => [m.id, m]));
+    const merged = new Map((data || []).map((m) => [m.id, { ...m, ...pending.updates.get(String(m.id)) }]));
     chat.msgs.forEach((m) => {
       if (!m.client_nonce || !(data || []).some((x) => x.client_nonce === m.client_nonce)) merged.set(m.id, m);
       else if (m._state) removeOutbox(m);
@@ -1357,7 +1416,7 @@
         ? `<span class="msg-album">${I('lock')}<span><b>Sdílel jsi soukromé album</b><small>Zrušit můžeš v menu chatu</small></span></span>`
         : `<button class="msg-album" data-d="album-open" data-id="${m.sender}">${I('lock')}<span><b>Sdílí s tebou soukromé album</b><small>Otevřít</small></span></button>`;
     }
-    return `${m._localUrl || m.image_path ? `<img class="msg-img" src="${esc(m._localUrl || photoUrl(m.image_path))}" alt="Fotka" />` : ''}${m.body ? esc(m.body) : ''}`;
+    return `${m._localUrl || m.image_path ? `<img class="msg-img" src="${esc(m._localUrl || photoUrl(m.image_path))}" alt="Fotka" loading="lazy" decoding="async" />` : ''}${m.body ? esc(m.body) : ''}`;
   }
   function scrollChatBottom(body = $('#chatBody')) {
     if (!body) return;
@@ -1620,8 +1679,10 @@
     const closer = ev.target.closest('[data-act="close-modal"]');
     if (closer) { closeModal(); return; }
     const el = ev.target.closest('[data-d]');
-    if (!el || !sb) return;
+    if (!el) return;
     const d = el.dataset.d, id = el.dataset.id;
+    if (d === 'retry-load') { window.location.reload(); return; }
+    if (!sb) return;
     switch (d) {
       case 'auth-mode': if (!st.busy) { st.authMode = el.dataset.m; draw(); } break;
       case 'auth-password': {
@@ -1638,7 +1699,7 @@
       case 'grid-more': if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; } loadGrid(); break;
       case 'profile-step': stepProfile(Number(el.dataset.step)); break;
       case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
-      case 'reload': await heartbeat(); resetGrid(); draw(); break;
+      case 'reload': resetGrid(); draw(); heartbeat(false); break;
       case 'int-tab': st.interestTab = el.dataset.k; draw(); break;
       case 'int-swipe': {
         el.closest('.d-int')?.classList.add('is-gone');
@@ -2064,7 +2125,8 @@
     st.filters = emptyFilters();
     st.explore = lsGet(EXPLORE_KEY, null);
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
-    const { data } = await sb.auth.getSession();
+    const { data, error } = await sb.auth.getSession();
+    if (error) throw error;
     st.session = data.session;
     st.filters = loadFilters();
     if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
@@ -2073,9 +2135,9 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
-      else if (changed && session) setTimeout(loadMe, 0);
+      else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });
     if (st.session) await loadMe(false);
@@ -2086,12 +2148,12 @@
     const owner = uid();
     if (!owner) return;
     const account = loadAccount();
-    const appearance = loadAppearance(owner);
+    loadAppearance(owner);
     const { data, error } = await sb.from('profiles').select('*').eq('id', owner).maybeSingle();
-    await Promise.all([account, appearance]);
+    await account;
     if (uid() !== owner) return;
-    if (error) toast(esc(errText(error)));
-    st.me = data || null;
+    if (error) { st.loadError = true; draw(); return; }
+    st.loadError = false; st.me = data || null;
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
     if (redraw) draw();
@@ -2112,7 +2174,7 @@
       st.root = root;
       st.mounted = true;
       if (!window.supabase) { draw(); return; }
-      if (!st.booted) { draw(); boot(); } else draw();
+      if (!st.booted) { draw(); boot().catch(() => { st.loadError = true; draw(); }); } else draw();
     },
     unmount() { st.mounted = false; st.root = null; },
   };
