@@ -120,6 +120,7 @@ body.dating-app:has(.d-shell) {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
+  padding: 0; /* The shell itself reserves room for mobile navigation. */
   display: flex;
   flex-direction: column;
   overflow: hidden;
