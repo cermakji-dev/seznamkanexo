@@ -222,3 +222,19 @@ body.dating-app:has(.d-shell) {
   .dating-app .d-main > .d-swipe > .deck { min-height: 220px; }
   .dating-app .d-main > .d-swipe .pcard-info { padding-top: 42px; }
 }
+
+/* Hide visual tracks throughout the dating module only. Scroll containers
+   retain overflow:auto and remain usable with wheel, touch and keyboard. */
+html:has(body.dating-app),
+body.dating-app,
+body.dating-app * {
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+}
+html:has(body.dating-app)::-webkit-scrollbar,
+body.dating-app::-webkit-scrollbar,
+body.dating-app *::-webkit-scrollbar {
+  display: none !important;
+  width: 0;
+  height: 0;
+}
