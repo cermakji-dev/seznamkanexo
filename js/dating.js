@@ -141,12 +141,20 @@
     const m = viewSlugs();
     return Object.keys(m).find((k) => m[k] === h) || null;
   }
+  // Once signed in, only the central column scrolls. Login/onboarding
+  // still use the document so shorter devices retain normal form scrolling.
+  function viewScrollTop() { return $('.d-main')?.scrollTop ?? window.scrollY; }
+  function scrollViewTo(top) {
+    const main = $('.d-main');
+    if (main) main.scrollTop = top;
+    else window.scrollTo({ top, behavior: 'instant' });
+  }
   function goView(v, push = true) {
     const VIEW_SLUG = viewSlugs();
     if (!VIEW_SLUG[v]) v = 'grid';
     if (push && location.hash !== '#' + VIEW_SLUG[v]) history.pushState({ view: v }, '', '#' + VIEW_SLUG[v]);
     if (st.view === v) { closeModal(); return; }
-    viewScroll.set(st.view, window.scrollY);
+    viewScroll.set(st.view, viewScrollTop());
     closeModal();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
     st.view = v;
@@ -154,7 +162,7 @@
     if (v === 'interest') { loadInterest(); loadTaps(); }
     if (v === 'grid' && !st.grid) resetGrid();
     draw();
-    window.scrollTo({ top: viewScroll.get(v) || 0, behavior: 'instant' });
+    scrollViewTo(viewScroll.get(v) || 0);
   }
   // Zpět / vpřed v prohlížeči přepíná záložky
   addEventListener('popstate', () => { if (st.me) goView(viewFromHash() || 'grid', false); });
@@ -350,7 +358,7 @@
     if (!marker || st.gridError || typeof IntersectionObserver === 'undefined') return;
     st.gridObserver = new IntersectionObserver((entries) => {
       if (entries.some((e) => e.isIntersecting) && st.view === 'grid' && !st.gridRequest && st.gridMore) loadGrid();
-    }, { rootMargin: '400px' });
+    }, { root: $('.d-main'), rootMargin: '400px 0px' });
     st.gridObserver.observe(marker);
   }
   async function loadDeck() {
@@ -459,7 +467,7 @@
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
     const sameView = st.drawnView === st.view && st.drawnOwner === uid();
-    const pageScroll = sameView ? window.scrollY : null;
+    const pageScroll = sameView ? viewScrollTop() : null;
     const scrolls = ['.d-right-side', '#dSideChats', '.d-inline-filters'].map((selector) => {
       const node = $(selector);
       return [selector, node?.scrollTop || 0, node?.scrollLeft || 0];
@@ -479,7 +487,7 @@
       if (node) { node.scrollTop = top; node.scrollLeft = left; }
     }
     // Background data updates must not reset the reading position.
-    if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });
+    if (Number.isFinite(pageScroll) && Math.abs(viewScrollTop() - pageScroll) > 1) scrollViewTo(pageScroll);
     if (st.convos === null && !st.convosLoading) loadConvos();
     if (st.view === 'swipe') bindDrag();
     if (st.view === 'grid') observeGrid(); else st.gridObserver?.disconnect();
@@ -588,7 +596,7 @@
         <header class="d-side-head"><h2>Zprávy <span class="d-badge" id="dSideUnread" ${n ? '' : 'hidden'}>${n}</span></h2><button class="icon-btn" type="button" data-d="view" data-v="chats" title="Všechny zprávy" aria-label="Všechny zprávy">${I('chat')}</button></header>
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
-      <section class="d-main">
+      <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
         <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
         ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat čtvrť</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}

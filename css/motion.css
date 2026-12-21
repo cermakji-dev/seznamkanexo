@@ -107,3 +107,78 @@ html[data-theme=color] .dating-app .modal-profile > .d-profile-detail {
   }
   .dating-app .d-pro-save { bottom: calc(65px + env(safe-area-inset-bottom)); }
 }
+
+/* Signed-in app is a viewport shell, not a document sliding under a sticky
+   header. The central column has its own clipped scrollport. Side columns
+   scroll independently only when they have more content than fits. */
+html:has(body.dating-app .d-shell) {
+  height: 100%;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+body.dating-app:has(.d-shell) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dating-app:has(.d-shell) .app-bar {
+  position: relative;
+  top: auto;
+  flex: none;
+}
+.dating-app:has(.d-shell) .d-page {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-block: 0;
+}
+.dating-app #dating-root:has(.d-shell),
+.dating-app .d-shell {
+  height: 100%;
+  min-height: 0;
+}
+.dating-app .d-shell {
+  grid-template-rows: minmax(0,1fr);
+  padding-block: 18px;
+}
+.dating-app .d-shell .d-main {
+  height: 100%;
+  min-height: 0;
+  padding: 0 8px 18px 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 12px;
+}
+.dating-app .d-main:focus:not(:focus-visible) { outline: none; }
+.dating-app .d-main:focus-visible { outline: 1px solid var(--violet); outline-offset: -1px; }
+.dating-app .d-shell .d-pro-save { bottom: 0; }
+.dating-app .d-shell .d-pro-sec { scroll-margin-top: 12px; }
+.dating-app .d-shell .d-me-side { top: 0; }
+@media (min-width: 721px) {
+  .dating-app .d-shell .d-chat-side,
+  .dating-app .d-shell .d-right-side,
+  .dating-app .d-shell .d-tabs {
+    position: relative;
+    top: auto;
+    max-height: 100%;
+    min-height: 0;
+  }
+  .dating-app .d-shell .d-right-side { overscroll-behavior-y: contain; }
+  .dating-app .d-shell .d-side-list { overscroll-behavior-y: contain; }
+  .dating-app .d-shell .d-tabs { overflow-y: auto; }
+}
+@media (max-width: 720px) {
+  .dating-app .d-shell {
+    padding-top: 12px;
+    padding-bottom: calc(65px + env(safe-area-inset-bottom));
+  }
+  .dating-app .d-shell .d-main {
+    padding-right: 0;
+    padding-bottom: 12px;
+    scrollbar-gutter: auto;
+  }
+}
