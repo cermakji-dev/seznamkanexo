@@ -14,16 +14,16 @@
 .d-theme-preview[data-preview=dark] { background:#101012; border-color:#3a3740; }
 .d-theme-preview[data-preview=dark] i { background:#302d37; }
 .d-theme-preview[data-preview=dark] i:last-child { background:#c3adf7; }
-.d-theme-preview[data-preview=color] { background:#fff1ed; border-color:#f0c7ca; }
-.d-theme-preview[data-preview=color] i:first-child { background:#f9c2d3; }
-.d-theme-preview[data-preview=color] i:nth-child(2) { background:#efcee9; }
-.d-theme-preview[data-preview=color] i:nth-child(3) { background:#ffd3b8; }
-.d-theme-preview[data-preview=color] i:last-child { background:#d56b8c; }
+.d-theme-preview[data-preview=color] { background:#f6efed; border-color:#e1cdd3; }
+.d-theme-preview[data-preview=color] i:first-child { background:#e7cdd6; }
+.d-theme-preview[data-preview=color] i:nth-child(2) { background:#f1e4e8; }
+.d-theme-preview[data-preview=color] i:nth-child(3) { background:#ffffff; }
+.d-theme-preview[data-preview=color] i:last-child { background:#a44865; }
 @media(max-width:360px) { .d-appearance-grid { gap:6px; } .d-theme-choice { padding:6px; } .d-theme-label { font-size:12px; } .d-theme-preview { height:57px; } }
 
 /* Light: calm warm neutrals, plum text, restrained lavender. */
 html[data-theme=light] { background:#f7f5f2; color-scheme:light; }
-html[data-theme=color] { background:#fff1ed; color-scheme:light; }
+html[data-theme=color] { background:#f6efed; color-scheme:light; }
 html:is([data-theme=light],[data-theme=color]) .dating-app {
   --hi:48 41 54; --lo:247 245 242;
   --bg:#f7f5f2; --bg2:#f0edf0; --text:#302936; --paper:#302936; --ink:#fff;
@@ -44,29 +44,108 @@ html:is([data-theme=light],[data-theme=color]) .dating-app {
   --pink-ink:var(--love); --danger-ink:var(--ui-danger); --ok-ink:var(--ui-online); --gold-ink:var(--ui-gold);
   color-scheme:light; background:var(--bg); color:var(--text);
 }
-/* Color: raspberry and blush for attraction, apricot for warmth, lilac for play. */
+/* Color: a restrained, editorial lifestyle palette, built around dusty raspberry. */
 html[data-theme=color] .dating-app {
-  --hi:65 39 55; --lo:255 241 237; --coral:#e981a4; --sun:#ffd4b9; --mint:#cbe9df; --sky:#754591;
-  --bg:#fff1ed; --bg2:#fce5e7; --text:#412737; --paper:#412737; --ink:#fff;
-  --muted:#765564; --panel:#fffafa; --panel-solid:#fffafa; --line:#f0d7da; --line2:#dcb9c4;
-  --violet:#754591; --purple:#804396; --pink:#b13d68; --love:#ac315e;
-  --ui-hover:#fce0e8; --ui-selected:#f6c6d9; --ui-input:#fff8f6; --ui-header:#fff1ed;
-  --ui-primary:#b63d66; --ui-primary-text:#fff; --ui-primary-hover:#982e55;
-  --ui-incoming:#f5e1e9; --ui-outgoing:#f2b9d1; --ui-outgoing-text:#50243d;
-  --ui-danger:#a52a48; --ui-online:#1e7058; --ui-verified:#386f92; --ui-badge:#f5b9ce;
-  --ui-likes:#ffc9d9; --ui-gold:#94531b; --ui-peach:#ffd4b9; --ui-mint:#cbe9df;
+  --hi:68 37 54; --lo:246 239 237;
+  --bg:#f6efed; --bg2:#eee2e4; --text:#442536; --paper:#442536; --ink:#fff;
+  --muted:#735761; --panel:#fffaf8; --panel-solid:#fffaf8; --line:#eadce0; --line2:#dbc8ce;
+  --violet:#925469; --purple:#925469; --pink:#a44865; --love:#a44865;
+  --coral:#a44865; --sun:#e7cdd6; --mint:#e2eee8; --sky:#925469;
+  --ui-hover:#f2e4e7; --ui-selected:#e7cdd6; --ui-input:#fdf8f6; --ui-header:#f6efed;
+  --ui-primary:#a44865; --ui-primary-text:#fff; --ui-primary-hover:#89374f;
+  --ui-incoming:#f1e5e8; --ui-outgoing:#e7cdd6; --ui-outgoing-text:#442536;
+  --ui-danger:#a52a48; --ui-online:#1e7058; --ui-verified:#386f92; --ui-badge:#e7cdd6;
+  --ui-likes:#f2e3e8; --ui-gold:#94631d;
+  --ui-peach:#f1e3dc; --ui-mint:#e2eee8;
+  --nexo-glass:rgba(255,250,248,.83);
+  --nexo-elevation:0 6px 24px rgba(90,47,63,.065);
+  background:radial-gradient(ellipse at 92% 3%,#eddde3 0%, transparent 48%),var(--bg);
 }
 
-/* Each selection has a semantic color; photos keep their natural appearance. */
-html[data-theme=color] .dating-app .d-tabs button[data-v=grid].on { background:#e8c9f1; }
-html[data-theme=color] .dating-app .d-tabs button[data-v=swipe].on, html[data-theme=color] .dating-app .d-tabs button[data-v=interest].on { background:var(--ui-likes); }
-html[data-theme=color] .dating-app .d-tabs button[data-v=chats].on { background:var(--ui-mint); }
-html[data-theme=color] .dating-app .d-tabs button[data-v=me].on { background:var(--ui-peach); }
-html[data-theme=color] .dating-app .d-card-actions button:first-child { background:#f8e3f1; color:#67437d; }
-html[data-theme=color] .dating-app .d-card-actions button:last-child { background:#ffe0e8; color:#a23560; }
-html[data-theme=color] .dating-app .d-card-actions button:hover { background:var(--ui-selected); }
-html[data-theme=color] .dating-app .d-profile-footer .btn-ghost { background:var(--ui-likes); color:var(--love); }
-html[data-theme=color] .dating-app .d-side-thread.unread { background:#fce0e8; }
+/* Photo-first cards: the name and actions are below the photo instead of fighting it. */
+html[data-theme=color] .dating-app .d-person-card {
+  background:var(--panel-solid); border:1px solid var(--line); border-radius:15px;
+  box-shadow:var(--nexo-elevation); display:flex; flex-direction:column; min-width:0;
+}
+html[data-theme=color] .dating-app .d-person-card .d-tile {
+  --text:#442536; --muted:#735761; --paper:#442536; --ink:#fff;
+  display:flex; flex-direction:column; aspect-ratio:auto; border-radius:0; background:var(--panel-solid); flex:1;
+}
+html[data-theme=color] .dating-app .d-person-card .d-tile > .d-av {
+  position:relative; inset:auto; width:100%; aspect-ratio:8/9; overflow:hidden; flex:none;
+}
+html[data-theme=color] .dating-app .d-person-card .d-tile-info {
+  position:relative; inset:auto; width:100%; min-height:53px; padding:11px 12px 5px;
+  background:none; color:var(--text); text-align:left; grid-template-columns:minmax(0,1fr); align-content:start;
+}
+html[data-theme=color] .dating-app .d-person-card .d-tile-info b { color:var(--text); font-size:17px; min-width:0; }
+html[data-theme=color] .dating-app .d-person-card .d-tile-info small { color:var(--muted); font-size:12px; }
+html[data-theme=color] .dating-app .d-person-card .d-tile-top .d-tile-new { background:#fffaf8; color:#442536; }
+html[data-theme=color] .dating-app .d-person-card .d-card-actions {
+  background:none; display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); gap:7px; padding:7px 10px 11px;
+}
+html[data-theme=color] .dating-app .d-card-actions button { min-height:39px; border-radius:9px; font-size:13px; }
+html[data-theme=color] .dating-app .d-card-actions button:first-child { background:var(--ui-likes); color:#744052; }
+html[data-theme=color] .dating-app .d-card-actions button:last-child { background:var(--ui-primary); color:#fff; }
+html[data-theme=color] .dating-app .d-card-actions button:first-child:hover { background:var(--ui-selected); }
+html[data-theme=color] .dating-app .d-card-actions button:last-child:hover { background:var(--ui-primary-hover); }
+html[data-theme=color] .dating-app .d-tabs button.on { background:var(--ui-selected); color:var(--text); }
+html[data-theme=color] .dating-app .d-side-thread.unread { background:var(--ui-hover); }
+html[data-theme=color] .dating-app .d-profile-footer .btn-ghost { background:var(--ui-likes); color:var(--love); border-color:var(--line2); }
+html[data-theme=color] .dating-app .d-profile-footer .is-liked { color:var(--love); }
+html[data-theme=color] .dating-app .d-view-head h1 { font-weight:650; letter-spacing:-.04em; }
+
+/* Frosted surfaces — real translucent layers, solid readable content underneath. */
+html[data-theme=color] .dating-app .topbar,
+html[data-theme=color] .dating-app .d-pro-save,
+html[data-theme=color] .dating-app .d-profile-top,
+html[data-theme=color] .dating-app .d-profile-footer,
+html[data-theme=color] .dating-app .modal-chat .chat-head,
+html[data-theme=color] .dating-app .modal-chat .chat-form {
+  background:var(--panel-solid); border-color:var(--line2);
+}
+html[data-theme=color] .dating-app .modal:has(.chat),
+html[data-theme=color] .dating-app .modal:has(.d-profile-detail) {
+  border-color:rgba(255,255,255,.82); box-shadow:0 18px 56px rgba(69,36,51,.18);
+}
+html[data-theme=color] .dating-app .modal-backdrop { background:rgba(68,37,54,.28); }
+html[data-theme=color] .dating-app .modal-chat .chat-body { background:#fdf8f6; }
+html[data-theme=color] .dating-app .modal-chat .msg:not(.me):not(.msg-sticker) { background:var(--ui-incoming); }
+html[data-theme=color] .dating-app .modal-chat .msg.me:not(.msg-sticker) { background:var(--ui-outgoing); color:var(--ui-outgoing-text); }
+html[data-theme=color] .dating-app .theme-menu { border-color:var(--line2); box-shadow:0 12px 30px rgba(90,47,63,.12); }
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
+  html[data-theme=color] .dating-app .topbar,
+  html[data-theme=color] .dating-app .d-pro-save,
+  html[data-theme=color] .dating-app .d-profile-top,
+  html[data-theme=color] .dating-app .d-profile-footer,
+  html[data-theme=color] .dating-app .modal-chat .chat-head,
+  html[data-theme=color] .dating-app .modal-chat .chat-form,
+  html[data-theme=color] .dating-app .theme-menu {
+    background:var(--nexo-glass); -webkit-backdrop-filter:blur(14px) saturate(115%); backdrop-filter:blur(14px) saturate(115%);
+  }
+  html[data-theme=color] .dating-app .modal:has(.chat),
+  html[data-theme=color] .dating-app .modal:has(.d-profile-detail) {
+    background:rgba(255,250,248,.9); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  }
+  html[data-theme=color] .dating-app .modal-profile > .d-profile-detail { background:rgba(255,250,248,.76); }
+}
+@media(min-width:1050px) {
+  html[data-theme=color] .dating-app .d-chat-side {
+    border:1px solid var(--line); background:rgba(255,250,248,.65); border-radius:14px; padding:12px 9px;
+  }
+}
+@media(max-width:720px) {
+  html[data-theme=color] .dating-app .d-tabs { background:var(--panel-solid); }
+  html[data-theme=color] .dating-app .d-person-card { border-radius:12px; }
+  html[data-theme=color] .dating-app .d-person-card .d-tile-info { padding:9px 9px 4px; min-height:48px; }
+  html[data-theme=color] .dating-app .d-person-card .d-tile-info b { font-size:15px; }
+  html[data-theme=color] .dating-app .d-person-card .d-card-actions { padding:6px 7px 8px; gap:5px; }
+  html[data-theme=color] .dating-app .d-card-actions button { min-height:44px; font-size:12px; padding-inline:4px; }
+  @supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
+    html[data-theme=color] .dating-app .d-tabs { background:var(--nexo-glass); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); }
+  }
+}
+
 html:is([data-theme=light],[data-theme=color]) .dating-app .d-badge { background:var(--ui-badge); color:var(--text); }
 html:is([data-theme=light],[data-theme=color]) .dating-app .d-ver { background:var(--ui-verified); color:#fff; }
 html:is([data-theme=light],[data-theme=color]) .dating-app .d-meta .is-on { color:var(--ui-online); }
@@ -79,3 +158,5 @@ html:is([data-theme=light],[data-theme=color]) .dating-app .round-like { backgro
 html:is([data-theme=light],[data-theme=color]) .dating-app :is(.msg-failed,.d-pro-danger .link) { color:var(--ui-danger); }
 html:is([data-theme=light],[data-theme=color]) .dating-app * { scrollbar-color:var(--line2) transparent; }
 html:is([data-theme=light],[data-theme=color]) .dating-app ::-webkit-scrollbar-thumb { background:var(--line2); background-clip:padding-box; }
+
+html[data-theme=color] .dating-app .d-int .d-tile-info small { color:#eee; }
