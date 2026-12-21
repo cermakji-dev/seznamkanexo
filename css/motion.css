@@ -43,3 +43,67 @@ html:has(body.dating-app) { scrollbar-gutter: stable; scroll-behavior: auto; }
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
 }
+
+/* Scroll layers: no live backdrop copies on moving/sticky surfaces.
+   The solid, softly lit materials retain the appearance without sampling
+   photographs, text or controls as they pass behind the navigation. */
+.dating-app {
+  --nexo-header-height: 69px;
+  --nexo-sticky-top: calc(var(--nexo-header-height) + 18px);
+}
+.dating-app .topbar,
+.dating-app .d-tabs,
+.dating-app .d-pro-save,
+.dating-app .d-tile-ic,
+.dating-app .glass,
+.dating-app .modal-profile .modal-x {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dating-app .topbar { background: var(--bg); z-index: 60; }
+.dating-app .d-main { position: relative; z-index: 0; }
+.dating-app .d-pro-save { background: var(--bg); }
+.dating-app .motion-view-enter { animation-fill-mode: none; }
+.dating-app .modal-root.open .modal { animation-fill-mode: backwards; }
+html[data-theme=color] .dating-app .topbar,
+html[data-theme=color] .dating-app .d-pro-save,
+html[data-theme=color] .dating-app .d-profile-top,
+html[data-theme=color] .dating-app .d-profile-footer,
+html[data-theme=color] .dating-app .modal-chat .chat-head,
+html[data-theme=color] .dating-app .modal-chat .chat-form {
+  background: linear-gradient(180deg,var(--panel-solid),var(--bg));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme=color] .dating-app .modal:has(.chat),
+html[data-theme=color] .dating-app .modal:has(.d-profile-detail),
+html[data-theme=color] .dating-app .modal-profile > .d-profile-detail {
+  background: var(--panel-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (min-width: 721px) {
+  html:has(body.dating-app) { overscroll-behavior-y: none; }
+  .dating-app .d-tabs { top: var(--nexo-sticky-top); }
+  .dating-app .d-me-side { top: calc(var(--nexo-header-height) + 24px); }
+  .dating-app .d-side-list, .dating-app .d-right-side { overscroll-behavior-y: auto; }
+}
+@media (min-width: 1050px) {
+  .dating-app .d-chat-side, .dating-app .d-right-side {
+    top: var(--nexo-sticky-top);
+    max-height: calc(100dvh - var(--nexo-sticky-top) - 18px);
+    min-height: 0;
+    z-index: 10;
+  }
+  .dating-app .d-right-side { scrollbar-gutter: stable; }
+  html[data-theme=color] .dating-app .d-chat-side { background: var(--panel-solid); }
+}
+@media (max-width: 720px) {
+  .dating-app .d-tabs { background: var(--bg2); }
+  html[data-theme=color] .dating-app .d-tabs {
+    background: linear-gradient(180deg,var(--panel-solid),var(--bg));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .dating-app .d-pro-save { bottom: calc(65px + env(safe-area-inset-bottom)); }
+}

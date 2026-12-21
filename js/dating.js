@@ -326,6 +326,8 @@
     catch (error) { result = { error }; }
     if (st.gridRequest !== request || seq !== st.gridSeq || key !== gridKey()) return;
     st.gridRequest = null;
+    const previousCount = st.grid?.length || 0;
+    let appended = [];
     if (result.error) {
       st.gridError = true;
       if (initial) st.grid = [];
@@ -333,12 +335,13 @@
     } else {
       const rows = result.data || [];
       const seen = new Set((st.grid || []).map((p) => p.id));
-      st.grid = [...(st.grid || []), ...rows.filter((p) => !seen.has(p.id))];
+      appended = rows.filter((p) => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
+      st.grid = [...(st.grid || []), ...appended];
       st.gridPage = offset + rows.length;
       st.gridMore = rows.length === GRID_BATCH;
       rows.forEach((p) => { st.people[p.id] = p; });
     }
-    if (st.view === 'grid') draw();
+    if (st.view === 'grid' && !(previousCount && appendGridCards(previousCount, appended))) draw();
     if (st.profileId) updateProfileNav();
   }
   function observeGrid() {
@@ -463,7 +466,13 @@
     });
     const animateView = st.drawnOwner === uid() && st.drawnView && !sameView;
     st.root.innerHTML = shell();
-    if (animateView && !reducedMotion()) $('.d-main')?.classList.add('motion-view-enter');
+    if (animateView && !reducedMotion()) {
+      const main = $('.d-main');
+      if (main) {
+        main.classList.add('motion-view-enter');
+        main.addEventListener('animationend', (ev) => { if (ev.target === main && ev.animationName === 'nexo-view-in') main.classList.remove('motion-view-enter'); });
+      }
+    }
     st.drawnView = st.view; st.drawnOwner = uid();
     for (const [selector, top, left] of scrolls) {
       const node = $(selector);
@@ -613,12 +622,36 @@
       <span class="d-tile-info"><span class="d-tile-name">${p.online ? '<i class="dot" title="Online"></i>' : ''}<b>${esc(p.display_name)}${Number.isFinite(p.age) ? ', ' + p.age : ''}</b>${verBadge(p)}</span><small>${note || (p.distance_m != null ? I('pin', 'ic-xs') + ' ' + fmtDist(p.distance_m) : '')}</small></span>
     </button>`;
   }
-  function gridView() {
-    if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`; }
+  function gridCard(p) {
+    return `<article class="d-person-card">${tile(p)}<div class="d-card-actions"><button data-d="open-profile" data-id="${p.id}">Profil</button><button data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button></div></article>`;
+  }
+  function gridHeader() {
     const online = st.grid.filter((p) => p.online).length;
     const where = st.explore ? `kolem čtvrti ${esc(st.explore.name)}` : 'v okolí';
-    const head = st.grid.length ? `<div class="d-gridhead"><span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}</span>${online ? `<span class="d-online-count"><i class="dot"></i> ${online} online</span>` : ''}</div>` : '';
-    return filterBar() + head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map((p) => `<article class="d-person-card">${tile(p)}<div class="d-card-actions"><button data-d="open-profile" data-id="${p.id}">Profil</button><button data-d="chat" data-id="${p.id}">${I('chat')} Napsat</button></div></article>`).join('')}</div>` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + ((st.gridMore || st.gridError) ? `<div id="dGridMore" class="d-grid-more"><button class="btn btn-ghost btn-sm" data-d="grid-more" ${st.gridRequest ? 'disabled' : ''}>${st.gridError ? 'Zkusit znovu' : st.gridRequest ? 'Načítám…' : 'Načíst další profily'}</button></div>` : '');
+    return `<span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}</span>${online ? `<span class="d-online-count"><i class="dot"></i> ${online} online</span>` : ''}`;
+  }
+  function gridMoreMarkup() {
+    return (st.gridMore || st.gridError) ? `<div id="dGridMore" class="d-grid-more"><button class="btn btn-ghost btn-sm" data-d="grid-more" ${st.gridRequest ? 'disabled' : ''}>${st.gridError ? 'Zkusit znovu' : st.gridRequest ? 'Načítám…' : 'Načíst další profily'}</button></div>` : '';
+  }
+  function appendGridCards(previousCount, appended) {
+    const grid = $('.d-grid-browse'), head = $('.d-gridhead'), marker = $('#dGridMore');
+    // Keep existing nodes, sticky columns and photo textures mounted during pagination.
+    if (!grid || !head || grid.children.length !== previousCount || st.drawnOwner !== uid() || st.drawnView !== 'grid') return false;
+    if (appended.length) grid.insertAdjacentHTML('beforeend', appended.map(gridCard).join(''));
+    head.innerHTML = gridHeader();
+    if (marker) {
+      if (st.gridMore || st.gridError) {
+        const button = marker.querySelector('button');
+        if (button) { button.disabled = false; button.textContent = st.gridError ? 'Zkusit znovu' : 'Načíst další profily'; }
+      } else marker.remove();
+    } else if (st.gridMore || st.gridError) grid.insertAdjacentHTML('afterend', gridMoreMarkup());
+    observeGrid();
+    return true;
+  }
+  function gridView() {
+    if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`; }
+    const head = st.grid.length ? `<div class="d-gridhead">${gridHeader()}</div>` : '';
+    return filterBar() + head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
@@ -2171,12 +2204,17 @@
 
   window.NexoDating = {
     mount(root) {
+      const header = $('.app-bar');
+      if (header && typeof ResizeObserver !== 'undefined' && !st.headerObserver) {
+        const sync = () => document.body.style.setProperty('--nexo-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+        sync(); st.headerObserver = new ResizeObserver(sync); st.headerObserver.observe(header);
+      }
       st.root = root;
       st.mounted = true;
       if (!window.supabase) { draw(); return; }
       if (!st.booted) { draw(); boot().catch(() => { st.loadError = true; draw(); }); } else draw();
     },
-    unmount() { st.mounted = false; st.root = null; },
+    unmount() { st.headerObserver?.disconnect(); st.headerObserver = null; st.mounted = false; st.root = null; },
   };
 })();
 
