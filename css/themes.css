@@ -37,6 +37,8 @@ html:is([data-theme=light],[data-theme=color]) .dating-app {
   --fg:var(--text); --text-2:var(--muted); --paper-hover:var(--ui-primary-hover);
   --field:var(--ui-input); --card:var(--panel-solid); --hover:var(--ui-hover);
   --soft:var(--ui-incoming); --soft-2:var(--ui-selected); --line-strong:var(--line2);
+  /* Rebind selected controls locally: the old website palette inherited a yellow --sel. */
+  --sel:var(--ui-selected); --sel-fg:var(--text);
   --sel-soft:var(--ui-selected); --sel-line:var(--violet); --sel-fg-soft:var(--text);
   --accent:var(--ui-outgoing); --on-accent:var(--ui-outgoing-text); --accent-hover:var(--ui-selected); --accent-ink:var(--violet);
   --act:var(--ui-primary); --act-fg:var(--ui-primary-text); --act-hover:var(--ui-primary-hover);
@@ -90,6 +92,7 @@ html[data-theme=color] .dating-app .d-card-actions button:last-child { backgroun
 html[data-theme=color] .dating-app .d-card-actions button:first-child:hover { background:var(--ui-selected); }
 html[data-theme=color] .dating-app .d-card-actions button:last-child:hover { background:var(--ui-primary-hover); }
 html[data-theme=color] .dating-app .d-tabs button.on { background:var(--ui-selected); color:var(--text); }
+html[data-theme=color] .dating-app .d-tabs button.on .ic { color:var(--violet); }
 html[data-theme=color] .dating-app .d-side-thread.unread { background:var(--ui-hover); }
 html[data-theme=color] .dating-app .d-profile-footer .btn-ghost { background:var(--ui-likes); color:var(--love); border-color:var(--line2); }
 html[data-theme=color] .dating-app .d-profile-footer .is-liked { color:var(--love); }
