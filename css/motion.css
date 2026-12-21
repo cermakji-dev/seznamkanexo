@@ -183,3 +183,42 @@ body.dating-app:has(.d-shell) {
     scrollbar-gutter: auto;
   }
 }
+
+/* Swipe fits the available central scrollport, not the full browser height.
+   On very short screens scrolling stays possible, but no scrollbar is shown. */
+.dating-app .d-shell .d-main:has(> .d-swipe) {
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  padding-right: 0;
+}
+.dating-app .d-shell .d-main:has(> .d-swipe)::-webkit-scrollbar { display: none; }
+.dating-app .d-main:has(> .d-swipe) > :not(.d-swipe) { flex-shrink: 0; }
+.dating-app .d-main > .d-swipe {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: min-content;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dating-app .d-main > .d-swipe > .d-seg { flex: none; margin-bottom: 0; scrollbar-width: none; }
+.dating-app .d-main > .d-swipe > .deck {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 260px;
+  max-height: 540px;
+}
+.dating-app .d-main > .d-swipe > .deck .deck-empty {
+  position: relative;
+  min-height: 100%;
+  padding: 18px;
+}
+.dating-app .d-main > .d-swipe > .swipe-btns { flex: none; margin-top: 0; }
+.dating-app .d-main > .d-swipe > .d-hint { flex: none; margin: 0; }
+@media (max-height: 720px) {
+  .dating-app .d-main > .d-swipe { gap: 8px; }
+  .dating-app .d-main > .d-swipe > .deck { min-height: 220px; }
+  .dating-app .d-main > .d-swipe .pcard-info { padding-top: 42px; }
+}
