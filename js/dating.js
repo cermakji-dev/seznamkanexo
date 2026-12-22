@@ -195,7 +195,7 @@
     const blob = await processImage(file);
     if (!owner || uid() !== owner) throw new Error('Účet se změnil.');
     const path = `${owner}/${sub}${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+    const { error } = await sb.storage.from(sub === 'chat/' ? 'chat-media' : 'photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false, ...(sub === 'chat/' ? {cacheControl: '0'} : {}) });
     if (error) throw error;
     return path;
   }
@@ -1302,7 +1302,9 @@
     const chat = st.chat;
     if (!chat) return;
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
-    chat.resizeObserver?.disconnect(); clearTimeout(chat.typingT);
+    chat.resizeObserver?.disconnect(); chat.mediaObserver?.disconnect();
+    for (const url of chat.media?.values() || []) URL.revokeObjectURL(url);
+    clearTimeout(chat.typingT);
     closeTyping(); st.chat = null;
   }
   function stagePhoto(file) {
@@ -1369,7 +1371,7 @@
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div>`, 'modal-chat');
-    const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true };
+    const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true, media: new Map(), mediaPending: new Set(), mediaFailed: new Set() };
     chat.msgs.push(...pending.incoming.values());
     $('#dChatInput').value = loadDraft(chat);
     syncComposer(); bindChatDrop(chat);
@@ -1457,7 +1459,45 @@
         ? `<span class="msg-album">${I('lock')}<span><b>Sdílel jsi soukromé album</b><small>Zrušit můžeš v menu chatu</small></span></span>`
         : `<button class="msg-album" data-d="album-open" data-id="${m.sender}">${I('lock')}<span><b>Sdílí s tebou soukromé album</b><small>Otevřít</small></span></button>`;
     }
-    return `${m._localUrl || m.image_path ? `<img class="msg-img" src="${esc(m._localUrl || photoUrl(m.image_path))}" alt="Fotka" loading="lazy" decoding="async" />` : ''}${m.body ? esc(m.body) : ''}`;
+    const url = m._localUrl || st.chat?.media.get(m.image_path);
+    return `${url ? chatImg(url) : m.image_path ? `<button type="button" class="btn btn-ghost msg-img" data-d="chat-image-retry" data-path="${esc(m.image_path)}">${st.chat?.mediaFailed.has(m.image_path) ? 'Načíst fotografii' : 'Načítám fotografii…'}</button>` : ''}${m.body ? esc(m.body) : ''}`;
+  }
+  function chatImg(url) { return `<img class="msg-img" src="${esc(url)}" alt="Fotka" decoding="async" />`; }
+  async function loadChatImage(chat, path) {
+    if (st.chat !== chat || chat.owner !== uid() || chat.mediaPending.has(path)) return;
+    chat.mediaPending.add(path);
+    chat.mediaFailed.delete(path);
+    try {
+      if (!chat.media.has(path)) {
+        const {data,error} = await sb.storage.from('chat-media').download(path);
+        if (error || !data) throw error || new Error('Fotka není dostupná.');
+        if (st.chat !== chat || chat.owner !== uid()) return;
+        chat.media.set(path, URL.createObjectURL(data));
+      }
+      if (st.chat !== chat || chat.owner !== uid()) return;
+      for (const node of $('#chatBody')?.querySelectorAll('[data-d="chat-image-retry"]') || []) {
+        if (node.dataset.path === path) node.outerHTML = chatImg(chat.media.get(path));
+      }
+    } catch {
+      chat.mediaFailed.add(path);
+      if (st.chat === chat) for (const node of $('#chatBody')?.querySelectorAll('[data-d="chat-image-retry"]') || []) {
+        if (node.dataset.path === path) node.textContent = 'Načíst fotografii';
+      }
+    } finally { chat.mediaPending.delete(path); }
+  }
+  function hydrateChatMedia(chat, body) {
+    chat.mediaObserver?.disconnect();
+    const nodes = [...body.querySelectorAll('[data-d="chat-image-retry"]')].filter(n => !chat.mediaFailed.has(n.dataset.path));
+    if (!nodes.length) return;
+    if (!('IntersectionObserver' in window)) { nodes.forEach(n => loadChatImage(chat,n.dataset.path)); return; }
+    chat.mediaObserver = new IntersectionObserver((entries, observer) => {
+      if (st.chat !== chat || chat.mediaObserver !== observer) return;
+      for (const entry of entries) if (entry.isIntersecting) {
+        observer.unobserve(entry.target);
+        loadChatImage(chat, entry.target.dataset.path);
+      }
+    }, {root: body, rootMargin: '300px'});
+    nodes.forEach(n => chat.mediaObserver.observe(n));
   }
   function scrollChatBottom(body = $('#chatBody')) {
     if (!body) return;
@@ -1528,6 +1568,7 @@
         ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
         ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
         <p class="muted small">Napiš zprávu nebo pošli samolepku.</p></div>`;
+    hydrateChatMedia(st.chat, b);
     st.chat.followBottom = follow;
     if (follow) scrollChatBottom(b);
     else {
@@ -1832,6 +1873,7 @@
         if (g) { const i = Math.round(g.scrollLeft / (g.clientWidth || 1)); g.scrollTo({ left: Math.max(0, Math.min(g.children.length - 1, i + Number(el.dataset.step))) * g.clientWidth, behavior: 'smooth' }); }
         break;
       }
+      case 'chat-image-retry': if (st.chat) loadChatImage(st.chat, el.dataset.path); break;
       case 'reply-cancel': if (st.chat) { st.chat.reply = null; drawComposePreview(); } break;
       case 'photo-cancel': if (st.chat?.photo) { URL.revokeObjectURL(st.chat.photo.url); st.chat.photo = null; drawComposePreview(); syncComposer(); } break;
       case 'msg-reply': {
@@ -1970,6 +2012,19 @@
       case 'delete-account': {
         if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.innerHTML = 'Opravdu smazat vše? Klikni znovu'; break; }
         el.disabled = true;
+        const owner = uid();
+        // Remove private attachments before deleting the account; never silently leave them behind.
+        const media = sb.storage.from('chat-media');
+        try {
+          while (true) {
+            const {data,error} = await media.list(owner + '/chat', {limit: 100});
+            if (error) throw error;
+            if (!data?.length) break;
+            const removal = await media.remove(data.map(f => owner + '/chat/' + f.name));
+            if (removal.error) throw removal.error;
+            if (!removal.data?.length) throw new Error('Fotky se nepodařilo odstranit.');
+          }
+        } catch { toast('Soukromé fotky se nepodařilo smazat. Zkus to znovu.'); el.disabled = false; break; }
         const { data: files } = await sb.storage.from('photos').list(uid());
         const { data: chatFiles } = await sb.storage.from('photos').list(uid() + '/chat');
         const paths = [...(files || []).filter((f) => f.id).map((f) => `${uid()}/${f.name}`), ...(chatFiles || []).map((f) => `${uid()}/chat/${f.name}`)];
@@ -2176,7 +2231,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { if (st.chat) closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);

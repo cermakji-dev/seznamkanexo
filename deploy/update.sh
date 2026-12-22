@@ -28,9 +28,17 @@ if [ -f "$SITE" ]; then
   fi
 fi
 head=$(git -C "$WEB_DIR" rev-parse HEAD)
-if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ]; then
+if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ] || [ ! -f "$STATE/chat-media-migrated" ]; then
   if bash "$WEB_DIR/deploy/migrate.sh"; then
-    echo "$head" > "$STATE/migrated-head"
+    if [ ! -f /opt/nexo-supabase/.env ] || python3 "$WEB_DIR/deploy/move_chat_media.py"; then
+      echo "$head" > "$STATE/migrated-head"
+      touch "$STATE/chat-media-migrated"
+    else
+      echo "Přesun fotografií v chatu bude zopakován." >&2
+      exit 1
+    fi
+  else
+    exit 1
   fi
 fi
 
