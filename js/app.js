@@ -417,7 +417,7 @@
             <div class="mc-mid">
               <div><div class="mc-name">${esc(name)}</div><div class="mc-id">Člen č. ${no}</div><div class="mc-since">Členem od ${a.created_at ? dt(a.created_at).toLocaleDateString('cs-CZ') : ''}</div></div>
             </div>
-            <div class="mc-foot">Lidé, místa a noci v Praze</div>
+            <div class="mc-foot">Lidé, místa a společné noci</div>
           </div>
           <div class="acc-side">
             <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>

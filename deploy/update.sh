@@ -27,6 +27,10 @@ if [ -f "$SITE" ]; then
     else cp "$STATE/nginx-site.bak" "$SITE"; echo "nginx: úprava neprošla kontrolou, vráceno zpět" >&2; fi
   fi
 fi
+# Expired photos become inaccessible immediately and their stored bytes are purged on the timer.
+if [ -f /opt/nexo-supabase/.env ]; then
+  python3 "$WEB_DIR/deploy/move_chat_media.py" --purge >/dev/null 2>&1 || true
+fi
 head=$(git -C "$WEB_DIR" rev-parse HEAD)
 if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ] || [ ! -f "$STATE/chat-media-migrated" ]; then
   if bash "$WEB_DIR/deploy/migrate.sh"; then

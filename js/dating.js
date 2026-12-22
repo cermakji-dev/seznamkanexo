@@ -35,7 +35,21 @@
   const label = (cat, v) => OPT[cat]?.[v] || v;
   const TAPS = { hi: ['👋', 'Ahoj'], flame: ['🔥', 'Líbíš se mi'], wink: ['😉', 'Mrk'], super: ['⭐', 'Super like'] };
   const SEND_TAPS = ['hi', 'flame', 'wink'];
-  // Prozkoumat jinou čtvrť: střed čtvrti
+  // Orientační středy měst a pražských čtvrtí, nikoli poloha uživatele.
+  const CITIES = [
+    ['Praha',50.0833,14.4167], ['Brno',49.1951,16.6068], ['Ostrava',49.8209,18.2625],
+    ['Plzeň',49.7384,13.3736], ['Liberec',50.7663,15.0543], ['Olomouc',49.5938,17.2509],
+    ['České Budějovice',48.9747,14.4743], ['Hradec Králové',50.2092,15.8328],
+    ['Ústí nad Labem',50.6607,14.0323], ['Pardubice',50.0343,15.7812],
+    ['Zlín',49.2247,17.6628], ['Jihlava',49.3961,15.5912], ['Karlovy Vary',50.2319,12.8712],
+    ['Kladno',50.1473,14.1029], ['Mladá Boleslav',50.4134,14.9044], ['Tábor',49.4144,14.6578],
+    ['Děčín',50.7726,14.2128], ['Teplice',50.6404,13.8245], ['Most',50.5030,13.6362],
+    ['Opava',49.9387,17.9026], ['Frýdek-Místek',49.6819,18.3673], ['Jablonec nad Nisou',50.7243,15.1711],
+    ['Přerov',49.4555,17.4509], ['Prostějov',49.4724,17.1118], ['Znojmo',48.8555,16.0488],
+    ['Třebíč',49.2148,15.8817], ['Písek',49.3088,14.1475], ['Chomutov',50.4605,13.4178],
+    ['Cheb',50.0796,12.3739], ['Kutná Hora',49.9484,15.2682], ['Kolín',50.0281,15.2006],
+    ['Benešov',49.7816,14.6869], ['Kralupy nad Vltavou',50.2416,14.3115], ['Roztoky',50.1584,14.3976]
+  ];
   const DISTRICTS = [
     ['Staré Město', 50.0875, 14.4213], ['Nové Město', 50.0785, 14.4250], ['Malá Strana', 50.0880, 14.4040], ['Vinohrady', 50.0755, 14.4475],
     ['Žižkov', 50.0840, 14.4510], ['Karlín', 50.0925, 14.4510], ['Holešovice', 50.1030, 14.4380], ['Letná', 50.0990, 14.4230],
@@ -68,7 +82,7 @@
     root: null, mounted: false, booted: false, session: null, me: null,
     view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
-    filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, likedProfiles: new Set(), outbox: new Map(),
+    filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
@@ -241,6 +255,7 @@
       })
       .subscribe((status) => { if (status === 'SUBSCRIBED') markDelivered(); });
     checkChatFeatures();
+    const modeOwner=uid(); sb.rpc('nexo_photo_modes_ready').then(({data})=>{if(uid()===modeOwner){st.photoModes=data===true; if(st.chat?.photo)drawComposePreview();}},()=>{});
     heartbeat();
     st.hb = setInterval(() => heartbeat(), 60000);
     loadConvos(false);
@@ -273,7 +288,7 @@
     if (pending && pending.owner === uid() && (m.sender === pending.other || m.recipient === pending.other)) pending.updates.set(String(m.id), m);
     if (chat && (m.sender === chat.other || m.recipient === chat.other)) {
       const row = chat.msgs.find((x) => String(x.id) === String(m.id));
-      if (row) { Object.assign(row, m); drawChatBody(); }
+      if (row) { Object.assign(row, m); if(m.image_revoked_at && photoViewer?.id===String(m.id))closePhotoViewer(); drawChatBody(); }
       else if (m.client_nonce) { const pending = chat.msgs.find((x) => x.client_nonce === m.client_nonce); if (pending) pending._receipt = m; }
     }
     clearTimeout(st.convoTimer); st.convoTimer = setTimeout(() => loadConvos(), 160);
@@ -316,7 +331,7 @@
   }
 
   /* ---------- Načítání dat ---------- */
-  const withExplore = (f) => (st.explore ? { ...f, at: { lat: st.explore.lat, lng: st.explore.lng } } : f);
+  const withExplore = (f) => st.explore?.nationwide ? {...f, max_km: null} : st.explore ? { ...f, at: { lat: st.explore.lat, lng: st.explore.lng } } : f;
   const GRID_BATCH = 36;
   const gridKey = () => JSON.stringify([uid(), withExplore(st.filters)]);
   function resetGrid() {
@@ -509,7 +524,7 @@
       <section class="d-auth-intro">
         <h1>Seznamka<br> pro kluky.</h1>
         <p>Potkávej lidi v okolí, navazuj nové vztahy a piš si s těmi, kteří tě zaujmou.</p>
-        <span class="d-auth-location">${I('pin')} Praha a okolí</span>
+        <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
       </section>
       <section class="d-auth-card glass">
         <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
@@ -598,7 +613,7 @@
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
         <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
-        ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat čtvrť</button>.</span></div>` : ''}
+        ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
         ${body}
       </section>
@@ -635,7 +650,7 @@
   }
   function gridHeader() {
     const online = st.grid.filter((p) => p.online).length;
-    const where = st.explore ? `kolem čtvrti ${esc(st.explore.name)}` : 'v okolí';
+    const where = st.explore?.nationwide ? 'v celé ČR' : st.explore ? `· ${esc(st.explore.name)}` : 'v okolí';
     return `<span><b>${st.grid.length}</b> ${st.grid.length === 1 ? 'člověk' : st.grid.length < 5 ? 'lidé' : 'lidí'} ${where}</span>${online ? `<span class="d-online-count"><i class="dot"></i> ${online} online</span>` : ''}`;
   }
   function gridMoreMarkup() {
@@ -663,15 +678,19 @@
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
-    if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné čtvrti.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`;
-    if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat čtvrť</button></div></div>`;
-    return `<div class="d-empty">${I('sparkle')}<h3>Jsi tu mezi prvními</h3><p class="muted">NEXO se teprve rozjíždí a v okolí zatím nikdo není. Pozvi kamarády, čím víc lidí, tím víc se toho děje. Večer bývá v Praze online nejvíc lidí.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`;
+    if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné lokality.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
+    if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat lokalitu</button></div></div>`;
+    return `<div class="d-empty">${I('sparkle')}<h3>Jsi tu mezi prvními</h3><p class="muted">NEXO se teprve rozjíždí a v okolí zatím nikdo není. Pozvi kamarády, čím víc lidí, tím víc se toho děje.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
   }
   function exploreModal() {
-    modal(`<div class="d-explore"><h2>${I('compass')} Prozkoumat čtvrť</h2>
+    modal(`<div class="d-explore"><h2>${I('compass')} Vyber lokalitu</h2>
       <p class="muted small">Uvidíš, kdo je kolem vybraného místa, třeba než tam večer vyrazíš. Tvoje poloha pro ostatní zůstává stejná.</p>
       <div class="d-explore-list">
         <button class="d-explore-me ${st.explore ? '' : 'on'}" data-d="explore-set" data-i="-1">${I('pin')} Moje poloha</button>
+        <button class="d-explore-me ${st.explore?.nationwide ? 'on' : ''}" data-d="explore-set" data-i="-2">${I('compass')} Celá Česká republika</button>
+        <h3 class="d-place-heading">Města</h3>
+        ${CITIES.map(([n], i) => `<button class="${st.explore?.name === n ? 'on' : ''}" data-d="explore-set" data-city="1" data-i="${i}">${esc(n)}</button>`).join('')}
+        <h3 class="d-place-heading">Pražské čtvrti</h3>
         ${DISTRICTS.map(([n], i) => `<button class="${st.explore?.name === n ? 'on' : ''}" data-d="explore-set" data-i="${i}">${esc(n)}</button>`).join('')}
       </div></div>`, 'modal-explore');
   }
@@ -711,14 +730,14 @@
 
   function filtersModal() {
     const f = st.filters;
-    const km = KM_STEPS.indexOf(f.max_km) >= 0 ? KM_STEPS.indexOf(f.max_km) : KM_STEPS.length - 1;
+    const km = !st.explore?.nationwide && KM_STEPS.indexOf(f.max_km) >= 0 ? KM_STEPS.indexOf(f.max_km) : KM_STEPS.length - 1;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
       <div class="d-sliders">
         ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
         <div class="d-slider" data-kind="km">
           <div class="d-slider-head"><span>Vzdálenost</span><output>${kmLabel(km)}</output></div>
           <div class="d-track" style="--a:0%;--b:${(km / (KM_STEPS.length - 1)) * 100}%"><i></i>
-            <input type="range" name="km_idx" min="0" max="${KM_STEPS.length - 1}" step="1" value="${km}" aria-label="Maximální vzdálenost" />
+            <input type="range" name="km_idx" min="0" max="${KM_STEPS.length - 1}" step="1" value="${km}" ${st.explore?.nationwide?'disabled':''} aria-label="Maximální vzdálenost" />
           </div>
         </div>
         ${slider2('Výška', 'height', 150, 210, f.min_height ?? 150, f.max_height ?? 210, ' cm')}
@@ -745,8 +764,8 @@
     return `<div class="d-swipe">
       <div class="seg d-seg">${modes.map(([k, l]) => `<button class="${st.deckMode === k ? 'on' : ''}" data-d="deck-mode" data-k="${k ?? ''}">${l}</button>`).join('')}</div>
       <div class="deck">${top ? st.deck.slice(0, 3).reverse().map((p, i, a) => swipeCard(p, i === a.length - 1)).join('')
-        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou čtvrť.'}</p>
-          <div class="btn-row">${st.interest?.likes?.length ? `<button class="btn btn-grad" data-d="view" data-v="interest">${I('heart')} Kdo mě lajkl</button>` : ''}<button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná čtvrť</button></div></div>`}</div>
+        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou lokalitu.'}</p>
+          <div class="btn-row">${st.interest?.likes?.length ? `<button class="btn btn-grad" data-d="view" data-v="interest">${I('heart')} Kdo mě lajkl</button>` : ''}<button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`}</div>
       ${top ? `<div class="swipe-btns">
         <button class="round round-sm ${isPlus() ? '' : 'is-locked'}" data-d="undo" aria-label="Vrátit poslední swipe" title="Vrátit poslední swipe (NEXO+)">${I('undo')}</button>
         <button class="round round-lg" data-d="swipe" data-l="0" aria-label="Přeskočit">${I('x')}</button>
@@ -1112,7 +1131,7 @@
         ${!self && profileList(p.id).length > 1 ? `<div class="d-profile-nav"><button type="button" class="icon-btn" data-d="profile-step" data-step="-1" aria-label="Předchozí profil">${I('arrowLeft')}</button><span id="dProfilePosition"></span><button type="button" class="icon-btn" data-d="profile-step" data-step="1" aria-label="Další profil">${I('arrowRight')}</button></div>` : ''}
         <div class="d-profile-title"><h2>${profileName(p)} ${verBadge(p)}</h2>
           ${self ? '' : `<button class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${esc(p.id)}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="Oblíbené">${I('star')}</button>`}</div>
-        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
       </header>
       <div class="d-profile-layout">
         <section class="d-profile-media" aria-label="Fotografie">
@@ -1301,6 +1320,8 @@
   function disposeChat() {
     const chat = st.chat;
     if (!chat) return;
+    closePhotoViewer();
+    clearInterval(chat.photoClock);
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
     chat.resizeObserver?.disconnect(); chat.mediaObserver?.disconnect();
     for (const url of chat.media?.values() || []) URL.revokeObjectURL(url);
@@ -1313,7 +1334,7 @@
     if (!/^image\//.test(file.type)) return toast('Vyber obrázek.');
     if (file.size > 25 * 1024 * 1024) return toast('Fotka může mít nejvýše 25 MB.');
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
-    chat.photo = { file, url: URL.createObjectURL(file) };
+    chat.photo = { file, url: URL.createObjectURL(file), mode: "normal", hours: 24 };
     toggleStickers(false); $('#attachMenu')?.setAttribute('hidden','');
     drawComposePreview(); syncComposer();
   }
@@ -1326,7 +1347,7 @@
     const reply = chat.reply;
     box.hidden = !reply && !chat.photo;
     box.innerHTML = (reply ? `<div class="d-compose-reply"><div><b>Odpověď na ${reply.sender === uid() ? 'sebe' : esc(chat.p.display_name)}</b><small>${esc(msgSummary(reply))}</small></div><button type="button" class="icon-btn" data-d="reply-cancel" aria-label="Zrušit odpověď">${I('x')}</button></div>` : '')
-      + (chat.photo ? `<div class="d-compose-photo"><img src="${esc(chat.photo.url)}" alt="Náhled fotografie" /><div><b>Fotografie</b><small>${esc(chat.photo.file.name)}</small></div><button type="button" class="icon-btn" data-d="photo-cancel" aria-label="Odebrat fotografii">${I('x')}</button></div>` : '');
+      + (chat.photo ? `<div class="d-compose-photo"><img src="${esc(chat.photo.url)}" alt="Náhled fotografie" /><div><b>Fotografie</b><small>Jak dlouho bude dostupná?</small><div class="d-photo-modes" role="group" aria-label="Režim fotografie">${[['normal','Běžná'],['once','Jednou'],['timed','Mizející']].map(([mode,label])=>`<button type="button" class="${chat.photo.mode===mode?'on':''}" aria-pressed="${chat.photo.mode===mode}" data-d="photo-mode" data-mode="${mode}" ${mode!=='normal'&&!st.photoModes?'disabled':''}>${label}</button>`).join('')}</div>${chat.photo.mode==='timed'?`<select data-d="photo-hours" aria-label="Doba dostupnosti">${[[1,'1 hodina'],[24,'24 hodin'],[168,'7 dní']].map(([n,l])=>`<option value="${n}" ${chat.photo.hours===n?'selected':''}>${l}</option>`).join('')}</select>`:''}</div><button type="button" class="icon-btn" data-d="photo-cancel" aria-label="Odebrat fotografii">${I('x')}</button></div>` : '');
   }
   function bindChatDrop(chat) {
     const el = $('.modal-chat .chat');
@@ -1373,6 +1394,7 @@
     </div>`, 'modal-chat');
     const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true, media: new Map(), mediaPending: new Set(), mediaFailed: new Set() };
     chat.msgs.push(...pending.incoming.values());
+    chat.photoClock=setInterval(()=>{if(st.chat===chat && chat.msgs.some(m=>m.image_mode=== "timed"))drawChatBody();},30000);
     $('#dChatInput').value = loadDraft(chat);
     syncComposer(); bindChatDrop(chat);
     const body = $('#chatBody');
@@ -1459,10 +1481,63 @@
         ? `<span class="msg-album">${I('lock')}<span><b>Sdílel jsi soukromé album</b><small>Zrušit můžeš v menu chatu</small></span></span>`
         : `<button class="msg-album" data-d="album-open" data-id="${m.sender}">${I('lock')}<span><b>Sdílí s tebou soukromé album</b><small>Otevřít</small></span></button>`;
     }
-    const url = m._localUrl || st.chat?.media.get(m.image_path);
-    return `${url ? chatImg(url) : m.image_path ? `<button type="button" class="btn btn-ghost msg-img" data-d="chat-image-retry" data-path="${esc(m.image_path)}">${st.chat?.mediaFailed.has(m.image_path) ? 'Načíst fotografii' : 'Načítám fotografii…'}</button>` : ''}${m.body ? esc(m.body) : ''}`;
+    const unavailable = photoUnavailable(m);
+    const special = m.image_mode && m.image_mode !== 'normal';
+    const url = m._localUrl || (!special && st.chat?.media.get(m.image_path));
+    const label = m.image_mode==='once' ? 'Jednorázová fotografie' : 'Mizející fotografie';
+    let photo = '';
+    if (unavailable) photo = `<span class="d-photo-card is-unavailable">${I('lock')} ${unavailable}</span>`;
+    else if (special) photo = `<button type="button" class="d-photo-card" data-d="chat-photo-open" data-id="${esc(m.id)}" ${m._state?'disabled':''}>${I('lock')}<span><b>${label}</b><small>${m.image_expires_at?'Do '+new Date(m.image_expires_at).toLocaleString('cs-CZ'):mine?'Zobrazit náhled':'Lze otevřít pouze jednou'}</small></span></button>`;
+    else if (url) photo = chatImg(url,m.id);
+    else if (m.image_path) photo = `<button type="button" class="btn btn-ghost msg-img" data-d="chat-image-retry" data-id="${esc(m.id)}" data-path="${esc(m.image_path)}">${st.chat?.mediaFailed.has(m.image_path) ? 'Načíst fotografii' : 'Načítám fotografii…'}</button>`;
+    return photo + (m.body ? esc(m.body) : '') + (mine && m.image_path && !m._state && !unavailable ? `<button type="button" class="d-photo-remove" data-d="chat-photo-revoke" data-id="${esc(m.id)}">Odvolat fotku</button>` : '');
   }
-  function chatImg(url) { return `<img class="msg-img" src="${esc(url)}" alt="Fotka" decoding="async" />`; }
+  function photoUnavailable(m) {
+    return m.image_revoked_at ? 'Fotografie odvolána' : m.image_mode==='once' && m.image_opened_at ? 'Fotografie zobrazena' : m.image_expires_at && Date.parse(m.image_expires_at)<=Date.now() ? 'Fotografie vypršela' : '';
+  }
+  function chatImg(url,id) { return `<button type="button" class="d-chat-photo-thumb" data-d="chat-photo-open" data-id="${esc(id)}" aria-label="Otevřít fotografii"><img class="msg-img" src="${esc(url)}" alt="Fotka" decoding="async" draggable="false" /></button>`; }
+  let photoViewer = null;
+  function closePhotoViewer() {
+    const v=photoViewer; if (!v) return; photoViewer=null;
+    clearTimeout(v.timer); v.el.remove();
+    if(v.ownUrl) URL.revokeObjectURL(v.ownUrl);
+    v.focus?.focus({preventScroll:true});
+  }
+  async function openPhotoViewer(id) {
+    const chat=st.chat, m=chat && chatMessage(chat,id);
+    if(!m || m._state || photoUnavailable(m) || photoViewer) return;
+    if(m.image_mode==='once' && m.sender!==uid() && !confirm('Fotku můžeš otevřít jen jednou. Otevřít?')) return;
+    const el=document.createElement('div'); el.className='d-photo-viewer'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Fotografie v chatu');
+    el.innerHTML=`<div class="d-photo-viewer-top"><button type="button" data-d="photo-viewer-close" aria-label="Zavřít">${I('x')}</button><button type="button" data-d="photo-viewer-zoom" aria-label="Přiblížit" aria-pressed="false">+</button></div><div class="d-photo-viewer-body"><span>Načítám…</span></div>`;
+    document.body.append(el); const v=photoViewer={el,focus:document.activeElement,id:String(id),chat}; el.querySelector('button').focus();
+    try {
+      let url;
+      if(m.image_mode && m.image_mode!=='normal'){
+        const {data,error}=await sb.rpc('nexo_open_ephemeral_photo',{p_id:String(m.id)});
+        if(error || !data) throw error || new Error('Fotografie není dostupná.');
+        if(m.image_mode==='once' && m.recipient===uid()) {m.image_opened_at=new Date().toISOString(); if(st.chat===chat)drawChatBody();}
+        if(photoViewer!==v || st.chat!==chat || uid()!==chat.owner)return;
+        url=v.ownUrl=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/jpeg'}));
+      } else {
+        url=chat.media.get(m.image_path);
+        if(!url){ await loadChatImage(chat,m.image_path); url=chat.media.get(m.image_path); }
+      }
+      if(photoViewer!==v || st.chat!==chat || uid()!==chat.owner)return;
+      if(!url || m.image_revoked_at)throw new Error('Fotografie není dostupná.');
+      el.querySelector('.d-photo-viewer-body').innerHTML=`<img src="${esc(url)}" alt="Fotografie" draggable="false">`;
+      if(m.image_expires_at) v.timer=setTimeout(closePhotoViewer,Math.max(0,Date.parse(m.image_expires_at)-Date.now()));
+    } catch { if(photoViewer===v){closePhotoViewer();toast('Fotografie již není dostupná.');} }
+  }
+  async function revokeChatPhoto(id) {
+    const chat=st.chat, m=chat && chatMessage(chat,id);
+    if(!m || m.sender!==uid() || !confirm('Odvolat fotografii i pro příjemce?'))return;
+    const {data,error}=await sb.rpc('nexo_revoke_chat_photo',{p_id:String(id)});
+    if(error){toast('Fotografii se nepodařilo odvolat.');return;}
+    m.image_revoked_at=new Date().toISOString();
+    if(data){const result=await sb.storage.from('chat-media').remove([data]); if(result.error)toast('Přístup byl odvolán, odstranění souboru se nepodařilo.');}
+    if(st.chat===chat)drawChatBody();
+  }
+
   async function loadChatImage(chat, path) {
     if (st.chat !== chat || chat.owner !== uid() || chat.mediaPending.has(path)) return;
     chat.mediaPending.add(path);
@@ -1476,7 +1551,7 @@
       }
       if (st.chat !== chat || chat.owner !== uid()) return;
       for (const node of $('#chatBody')?.querySelectorAll('[data-d="chat-image-retry"]') || []) {
-        if (node.dataset.path === path) node.outerHTML = chatImg(chat.media.get(path));
+        if (node.dataset.path === path) node.outerHTML = chatImg(chat.media.get(path),node.dataset.id);
       }
     } catch {
       chat.mediaFailed.add(path);
@@ -1599,13 +1674,23 @@
     row._state = 'sending';
     if (st.chat?.owner === row.sender && st.chat.other === row.recipient) drawChatBody(true);
     try {
-      if (row._file && !row.image_path) row.image_path = await uploadPhoto(row._file,'chat/',row.sender);
+      const ephemeral = row._file && row.image_mode && row.image_mode !== 'normal';
+      if (row._file && !row.image_path && !ephemeral) row.image_path = await uploadPhoto(row._file,'chat/',row.sender);
       if (uid() !== row.sender) throw new Error('Účet se změnil.');
       const payload = {sender:row.sender,recipient:row.recipient,body:row.body,image_path:row.image_path,kind:row.kind};
       if (row.kind === 'location') { payload.lat = row.lat; payload.lng = row.lng; }
       if (row.client_nonce) payload.client_nonce = row.client_nonce;
       if (row.reply_to != null) payload.reply_to = row.reply_to;
-      let {data,error} = await sb.from('messages').insert(payload).select().single();
+      let data,error;
+      if (ephemeral) {
+        const blob = await processImage(row._file, 1280);
+        if (blob.size > 2097152) throw new Error('Fotografie je příliš velká.');
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let binary = ''; for (let i=0;i<bytes.length;i+=8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+        if (uid() !== row.sender) throw new Error('Účet se změnil.');
+        ({data,error} = await sb.rpc('nexo_send_ephemeral_photo',{p_recipient:row.recipient,p_body:row.body,p_mode:row.image_mode,p_hours:row._hours||24,p_nonce:row.client_nonce,p_reply:row.reply_to==null?null:String(row.reply_to),p_base64:btoa(binary)}));
+      } else ({data,error} = await sb.from('messages').insert(payload).select().single());
+      if(Array.isArray(data)) data=data[0];
       if (error && row.client_nonce) {
         const existing = await sb.from('messages').select('*').eq('sender',row.sender).eq('client_nonce',row.client_nonce).maybeSingle();
         if (existing.data) { data = existing.data; error = null; }
@@ -1637,7 +1722,7 @@
     const key = crypto.randomUUID();
     const row = { id:'pending-'+key, _key:key, _state:'sending', sender:chat.owner,recipient:chat.other,body,image_path,
       kind: image_path || extra._file ? 'image' : 'text',created_at:new Date().toISOString(),...extra };
-    if (st.chatFeatures) row.client_nonce = key;
+    if (st.chatFeatures || row.image_mode && row.image_mode !== 'normal') row.client_nonce = key;
     if (st.chatFeatures && chat.reply) row.reply_to = chat.reply.id;
     chat.reply = null; drawComposePreview();
     st.outbox.set(key,row); chat.msgs.push(row);
@@ -1792,15 +1877,17 @@
       case 'explore': exploreModal(); break;
       case 'explore-set': {
         const i = Number(el.dataset.i);
-        st.explore = i < 0 ? null : { name: DISTRICTS[i][0], lat: DISTRICTS[i][1], lng: DISTRICTS[i][2] };
+        const place = (el.dataset.city ? CITIES : DISTRICTS)[i];
+        st.explore = i === -2 ? {name:"Celá ČR",nationwide:true} : i < 0 ? null : place ? { name: place[0], lat: place[1], lng: place[2] } : null;
+        if(st.explore?.nationwide){st.filters.max_km=null;saveFilters();}
         lsSet(EXPLORE_KEY, st.explore);
         closeModal(); resetGrid(); st.deck = null; draw();
-        toast(st.explore ? `${I('compass')} Díváš se kolem čtvrti ${esc(st.explore.name)}` : `${I('pin')} Zpátky u tebe`);
+        toast(st.explore ? `${I('compass')} Prozkoumáváš ${esc(st.explore.name)}` : `${I('pin')} Zpátky u tebe`);
         break;
       }
       case 'invite': {
         const url = location.origin + location.pathname;
-        const text = 'Pojď na NEXO, seznamku pro kluky z Prahy.';
+        const text = 'Pojď na NEXO, seznamku pro kluky z celé ČR.';
         try {
           if (navigator.share) await navigator.share({ title: 'NEXO', text, url });
           else { await navigator.clipboard.writeText(`${text} ${url}`); toast(`${I('check')} Odkaz zkopírován`); }
@@ -1873,6 +1960,11 @@
         if (g) { const i = Math.round(g.scrollLeft / (g.clientWidth || 1)); g.scrollTo({ left: Math.max(0, Math.min(g.children.length - 1, i + Number(el.dataset.step))) * g.clientWidth, behavior: 'smooth' }); }
         break;
       }
+      case 'photo-viewer-close': closePhotoViewer(); break;
+      case 'photo-viewer-zoom': {const zoom=photoViewer?.el.classList.toggle('is-zoom'); el.setAttribute('aria-pressed',String(!!zoom));el.textContent=zoom?'−':'+';break;}
+      case 'chat-photo-open': await openPhotoViewer(id);break;
+      case 'chat-photo-revoke': await revokeChatPhoto(id);break;
+      case 'photo-mode': if(st.chat?.photo){st.chat.photo.mode=el.dataset.mode;drawComposePreview();}break;
       case 'chat-image-retry': if (st.chat) loadChatImage(st.chat, el.dataset.path); break;
       case 'reply-cancel': if (st.chat) { st.chat.reply = null; drawComposePreview(); } break;
       case 'photo-cancel': if (st.chat?.photo) { URL.revokeObjectURL(st.chat.photo.url); st.chat.photo = null; drawComposePreview(); syncComposer(); } break;
@@ -2078,6 +2170,7 @@
       } catch (e) { toast(esc(errText(e))); }
     }
     if (d === 'incognito-toggle') await setPrivacy({ incognito: el.checked });
+    if(d==='photo-hours' && st.chat?.photo){st.chat.photo.hours=Number(el.value);return;}
     if (d === 'hide-distance-toggle') await setPrivacy({ hide_distance: el.checked });
     if (d === 'chat-photo' && el.files[0]) {
       stagePhoto(el.files[0]); el.value = '';
@@ -2095,7 +2188,7 @@
       const photo = chat.photo;
       chat.photo = null; inp.value = ''; saveDraft(chat,''); drawComposePreview();
       chat.sending = true; syncComposer();
-      try { await sendMessage(t,null,photo ? {_file:photo.file,_localUrl:photo.url} : {}); }
+      try { await sendMessage(t,null,photo ? {_file:photo.file,_localUrl:photo.url,image_mode:photo.mode,_hours:photo.hours} : {}); }
       finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
       return;
     }
@@ -2197,7 +2290,11 @@
     }
   });
 
+  document.addEventListener('contextmenu',ev=>{if(ev.target.closest('.d-photo-viewer,.d-chat-photo-thumb,.d-compose-photo img'))ev.preventDefault();});
+  document.addEventListener('dragstart',ev=>{if(ev.target.closest('.d-photo-viewer,.d-chat-photo-thumb,.d-compose-photo img'))ev.preventDefault();});
   document.addEventListener('keydown', (ev) => {
+    if(photoViewer && ev.key==='Escape'){ev.preventDefault();closePhotoViewer();return;}
+    if(photoViewer && ev.key==='Tab'){const buttons=[...photoViewer.el.querySelectorAll('button')]; const i=buttons.indexOf(document.activeElement);ev.preventDefault();buttons[(i+(ev.shiftKey?-1:1)+buttons.length)%buttons.length].focus();return;}
     if (ev.target.id === 'dChatInput' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && window.matchMedia('(pointer: fine)').matches) { ev.preventDefault(); $('#dChatForm')?.requestSubmit(); return; }
     if (ev.key === 'Escape' && st.chat?.reactionOpen) { st.chat.reactionOpen = null; drawChatBody(); return; }
     if (ev.key === 'Escape' && $('#chatStickers:not([hidden])')) { toggleStickers(false); $('#dStickerToggle')?.focus({ preventScroll: true }); return; }
@@ -2231,7 +2328,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { if (st.chat) closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { if (st.chat) closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);

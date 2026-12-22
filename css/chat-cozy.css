@@ -192,3 +192,32 @@ html[data-theme] .dating-app .d-side-thread.unread { background: var(--chat-unre
   .dating-app .modal-chat .chat-form { gap: 5px; }
   .dating-app .modal-chat .d-compose-input { padding-left: 4px; }
 }
+
+/* The profile form footer lives in the document flow, never over an input. */
+.dating-app .d-shell .d-pro-save {
+  position: static; inset: auto; z-index: auto; margin: 20px 0 0;
+  padding: 18px 0 8px; background: transparent !important; backdrop-filter: none;
+  border-top: 1px solid var(--line); box-shadow: none;
+}
+.dating-app .d-place-heading { grid-column:1/-1; margin:12px 0 2px; font-size:14px; }
+.dating-app .d-explore-list button {color:var(--paper); background:var(--surface, transparent);}
+.dating-app .d-explore-list button.on {background:var(--paper);color:var(--ink);}
+.d-photo-modes {display:flex;gap:4px;flex-wrap:wrap;}
+.d-photo-modes button {font:inherit;font-size:12px;border:1px solid var(--chat-edge);background:transparent;color:inherit;padding:5px 9px;border-radius:8px;cursor:pointer;}
+.d-photo-modes button.on {background:var(--chat-action);color:var(--chat-action-ink);border-color:transparent;}
+.d-compose-photo select {width:100%;font:inherit;color:var(--chat-ink);background:var(--chat-field);border:1px solid var(--chat-edge);padding:4px 8px;border-radius:7px;}
+.d-chat-photo-thumb {display:block;border:0;padding:0;background:transparent;cursor:zoom-in;max-width:100%;}
+.d-photo-card {display:flex;align-items:center;gap:10px;padding:12px;border:1px solid currentColor;border-radius:12px;color:inherit;background:transparent;font:inherit;text-align:left;}
+button.d-photo-card {cursor:pointer;}
+.d-photo-card span {display:grid;gap:3px;}
+.d-photo-card small {font-size:11px;opacity:.8;}
+.d-photo-card.is-unavailable {opacity:.65;font-size:12px;border:0;padding:3px;}
+.d-photo-remove {display:block;margin-top:6px;border:0;background:transparent;color:inherit;opacity:.75;font-size:11px;cursor:pointer;text-decoration:underline;}
+.d-photo-viewer {position:fixed;inset:0;z-index:2147483000;background:rgba(10,9,13,.97);color:#fff;display:flex;flex-direction:column;overscroll-behavior:contain;}
+.d-photo-viewer-top {display:flex;justify-content:space-between;padding: max(16px,env(safe-area-inset-top)) 18px 12px;flex:none;}
+.d-photo-viewer-top button {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff30;background:#ffffff12;color:white;font-size:25px;cursor:pointer;}
+.d-photo-viewer-body {flex:1;min-height:0;display:grid;place-items:center;padding:12px 18px max(16px,env(safe-area-inset-bottom));overflow:auto;}
+.d-photo-viewer-body img {display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none;}
+.d-photo-viewer.is-zoom .d-photo-viewer-body {display:block;}
+.d-photo-viewer.is-zoom img {max-width:none;max-height:none;width:180%;height:auto;}
+@media(max-width:720px){.dating-app .d-shell .d-pro-save .btn{width:100%;}.d-photo-viewer-body{padding-inline:6px;}}

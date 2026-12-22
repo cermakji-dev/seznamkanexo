@@ -27,6 +27,12 @@ def migrate():
         with urllib.request.urlopen(req, timeout=60) as response:
             return response.read()
 
+    if '--purge' in sys.argv:
+        req = urllib.request.Request(f'http://127.0.0.1:{port}/rest/v1/rpc/nexo_purge_expired_chat_photos',
+                                     data=b'{}', headers={**headers, 'Content-Type':'application/json'}, method='POST')
+        with urllib.request.urlopen(req,timeout=15): pass
+        return 0
+
     query = """select coalesce(json_agg(name), '[]'::json) from storage.objects
                where bucket_id='photos' and split_part(name,'/',2)='chat'"""
     paths = json.loads(subprocess.check_output(
@@ -41,7 +47,7 @@ def migrate():
             original = request('GET', '/object/authenticated/photos/' + path)
             try:
                 request('POST', '/object/chat-media/' + path, original,
-                        {'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'Cache-Control': '0'})
+                        {'Content-Type': 'image/jpeg', 'x-upsert': 'false', 'Cache-Control': 'max-age=0'})
             except urllib.error.HTTPError as error:
                 # A prior attempt may already have copied this file. Verify it below.
                 if error.code not in (400, 409):
