@@ -150,10 +150,12 @@
     playing=true;
     try{
       const ctx=getContext();
-      let ok=playSynth(ctx);
+      // Prefer an already unlocked media element, especially on iOS where Web
+      // Audio may be muted by the ringer switch even while the context is running.
+      let ok=primed?await playMedia():false;
+      if(!ok)ok=playSynth(ctx);
       if(!ok){
-        // Attempt a real media element immediately; resume may be rejected or delayed.
-        const mediaResult=playMedia();
+        const mediaResult=primed?Promise.resolve(false):playMedia();
         const ready=resume(ctx);
         ok=await mediaResult;
         if(!ok&&await ready)ok=playSynth(ctx);
@@ -185,7 +187,6 @@
     previewing=true;pending=null;
     try{
       const ctx=getContext();const ready=resume(ctx);
-      if(playSynth(ctx)){lastPlay=Date.now();return true;}
       if(await playMedia()){lastPlay=Date.now();return true;}
       if(await ready&&playSynth(ctx)){lastPlay=Date.now();return true;}
       return false;
