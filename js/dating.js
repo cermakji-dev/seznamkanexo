@@ -1687,7 +1687,14 @@
     modal(`<div class="d-chat-tone-modal"><h2>Barvy konverzace</h2><p class="muted small">Změna platí jen pro tebe na tomto zařízení.</p><div class="d-chat-tone-list">${Object.entries(CHAT_TONES).map(([k,l])=>`<button data-d="chat-tone" data-k="${k}" aria-pressed="${k===active}" class="${k===active?'on':''}"><span class="d-tone-swatch" data-tone="${k}"></span>${l}${k===active?I('check'):''}</button>`).join('')}</div></div>`);
   }
   function setChatTone(k){if(!st.chat||!Object.hasOwn(CHAT_TONES,k))return;try{localStorage.setItem(chatToneKey(st.chat.other),k);}catch{}const el=$('#dChatStage .d-chat-inline');if(el)el.dataset.tone=k;closeModal();}
-  function chatListMarkup(){return '<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
+  function chatWelcomeMarkup(){
+    const content=st.convos===null?'<div class="d-loading" role="status" aria-label="Načítám konverzace"><span class="spin"></span></div>':
+      st.convosError&&!st.convos.length?'<h2>Zprávy se nepodařilo načíst</h2><button class="btn btn-ghost" data-d="reload-chats">Zkusit znovu</button>':
+      !st.convos.length?'<h2>Zatím žádné konverzace</h2><p class="muted">Poznej někoho nového a napiš mu.</p><button class="btn btn-grad" data-d="view" data-v="grid">Prohlédnout okolí</button>':
+      '<h2>Tvoje konverzace</h2><p class="muted">Vyber si někoho vlevo.</p>';
+    return '<div class="d-messenger-welcome"><div class="d-messenger-welcome-copy">'+I('chat')+content+'</div></div>';
+  }
+  function chatListMarkup(){return chatWelcomeMarkup()+'<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
   function chatLoadingMarkup(){return '<div class="d-chat-opening"><button class="icon-btn" data-d="chat-back" aria-label="Zpět na zprávy">'+I('arrowLeft')+'</button><div class="d-loading" role="status" aria-label="Načítám konverzaci"><span class="spin"></span></div></div>';}
   function chatStage(html,active=true){
     const stage=$('#dChatStage');if(!stage)return;

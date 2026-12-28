@@ -391,12 +391,13 @@ html[data-theme] body.dating-app .d-chat-inline[data-tone=blue] {--chat-out:#c1d
 html[data-theme=dark] body.dating-app .d-chat-inline[data-tone=rose] {--chat-bg:#2e222a;--chat-in:#392a34;--chat-action:#e4b7c5;--chat-action-ink:#492a38;}
 html[data-theme=dark] body.dating-app .d-chat-inline[data-tone=sage] {--chat-bg:#202c26;--chat-in:#2b3a31;--chat-action:#c8dcca;--chat-action-ink:#253a2b;}
 html[data-theme=dark] body.dating-app .d-chat-inline[data-tone=blue] {--chat-bg:#212a36;--chat-in:#2c3747;--chat-action:#c1d4e9;--chat-action-ink:#24394f;}
-/* Single inbox or conversation on desktop; other modules retain the chat sidebar. */
+/* Desktop messenger: one inbox in the left rail and an independent conversation stage. */
 @media(min-width:1050px) {
-  html[data-theme] body.dating-app .d-messenger-shell { grid-template-columns:minmax(0,1fr) clamp(186px,17vw,224px);grid-template-areas:"content right";max-width:none;gap:clamp(16px,2vw,28px); }
-  html[data-theme] body.dating-app .d-messenger-shell .d-chat-side {display:none;}
-  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-main {display:flex;flex-direction:column;}
-  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-chat-stage {display:block;flex:0 0 auto;min-width:0;}
+  html[data-theme] body.dating-app .d-messenger-shell { grid-template-columns:clamp(215px,21vw,290px) minmax(0,1fr) clamp(170px,15vw,205px);grid-template-areas:"chat content right";max-width:none;gap:clamp(12px,1.8vw,25px); }
+  html[data-theme] body.dating-app .d-messenger-shell .d-chat-side {display:flex;min-height:0;height:100%;}
+  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-main {display:flex;flex-direction:column;padding:0;overflow:hidden;scrollbar-gutter:auto;}
+  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-view-head {display:none;}
+  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-chat-stage {display:flex;flex:1;min-width:0;min-height:0;overflow:hidden;}
 }
 @media(min-width:721px) and (max-width:1049px) {
   html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-main {padding-right:0;}
@@ -554,9 +555,24 @@ html[data-theme] body.dating-app .d-messenger-list .d-loading {min-height:100px;
 html[data-theme] body.dating-app .d-chat-list-message {padding:16px 0;}
 html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search {margin:0 0 18px;max-width:760px;min-height:42px;}
 html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search input {font-size:14px;}
+html[data-theme] body.dating-app .d-messenger-welcome {display:none;}
 @media(min-width:1050px) {
-  html[data-theme] body.dating-app .d-messenger-list .d-chats {max-width:none;}
-  html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search {max-width:560px;}
+  html[data-theme] body.dating-app .d-messenger-list {display:none;}
+  html[data-theme] body.dating-app .d-messenger-welcome {
+    display:grid;place-items:center;flex:1;min-width:0;min-height:0;
+    width:100%;height:100%;padding:clamp(16px,3vw,34px);border:1px solid var(--w-border);
+    border-radius:12px;background:var(--w-surface);
+    background:radial-gradient(ellipse at 48% 0%,color-mix(in srgb,var(--w-glow) 72%,transparent),transparent 74%),color-mix(in srgb,var(--w-surface) 76%,transparent);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  }
+  html[data-theme] body.dating-app .d-messenger-welcome-copy {display:grid;justify-items:center;gap:9px;text-align:center;max-width:380px;color:var(--w-text);}
+  html[data-theme] body.dating-app .d-messenger-welcome-copy > .ic {color:var(--w-accent);width:32px;height:32px;margin-bottom:4px;}
+  html[data-theme] body.dating-app .d-messenger-welcome h2 {font-family:var(--display);font-size:clamp(22px,2.4vw,28px);font-weight:300;margin:0;}
+  html[data-theme] body.dating-app .d-messenger-welcome p {margin:0;font-size:14px;}
+  html[data-theme] body.dating-app .d-messenger-welcome .d-loading {min-height:40px;padding:0;}
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme] body.dating-app .d-messenger-welcome {-webkit-backdrop-filter:none;backdrop-filter:none;}
 }
 
 
