@@ -56,37 +56,146 @@
   });
   schedule();
 
-  let context, lastPlay=0;
-  const seen=new Map(), memory=new Map();
-  const key=owner=>'nexo-message-sound:'+owner;
+  // Keep the keyboard code independent of sound support and browser autoplay restrictions.
+  const alertUrl = new URL('../assets/message-alert.wav?v=1',document.currentScript?.src || location.href).href;
+  let context = null, media = null, primed = false, silentContext = null, resumeTask = null, playing = false, lastPlay = -Infinity;
+  let pending = null, activeOwner = null, previewing = false;
+  const seen = new Map(), memory = new Map();
+  const key = owner => 'nexo-message-sound:'+owner;
   function soundEnabled(owner){if(memory.has(owner))return memory.get(owner);try{return localStorage.getItem(key(owner))!=='off';}catch{return true;}}
-  function unlock(){
+  function getContext(){
     try{
       const Audio = window.AudioContext || window.webkitAudioContext;
-      if(!Audio)return;
-      if(!context)context=new Audio();
-      if(context.state==='suspended')context.resume().catch(()=>{});
-    }catch{}
+      if(!Audio)return null;
+      if(!context || context.state==='closed'){context=new Audio();silentContext=null;resumeTask=null;}
+      return context;
+    }catch{return null;}
   }
-  // Browser autoplay rules: prepare only after an interaction, never surprise with audio at boot.
-  document.addEventListener('click',unlock,{passive:true});
-  document.addEventListener('touchend',unlock,{passive:true});
-  document.addEventListener('keydown',unlock,{passive:true});
-  function alertSound(){
-    if(context?.state!=='running')return;
-    const now=context.currentTime;
-    if(lastPlay && now-lastPlay<.45)return;lastPlay=now;
-    // A very short original, non-musical soft UI chime; no asset/network dependency.
-    const gain=context.createGain();gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.11,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+.22);gain.connect(context.destination);
-    const tone=context.createOscillator();tone.type='sine';tone.frequency.setValueAtTime(930,now);tone.frequency.exponentialRampToValueAtTime(620,now+.13);tone.connect(gain);tone.start(now);tone.stop(now+.23);
-    tone.onended=()=>{tone.disconnect();gain.disconnect();};
+  function getMedia(){
+    try{
+      if(!media){media=new window.Audio(alertUrl);media.preload='auto';media.load();}
+      return media;
+    }catch{return null;}
   }
-  function incoming(owner,id){
+  function timeout(p,ms=650){
+    let timer;
+    return Promise.race([Promise.resolve(p).catch(()=>false),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),ms);})]).finally(()=>clearTimeout(timer));
+  }
+  function resume(ctx){
+    if(!ctx)return Promise.resolve(false);
+    if(ctx.state==='running')return Promise.resolve(true);
+    if(resumeTask)return resumeTask;
+    try{
+      const task=timeout(ctx.resume()).then(()=>ctx.state==='running');
+      resumeTask=task;
+      task.finally(()=>{if(resumeTask===task)resumeTask=null;});
+      return task;
+    }catch{return Promise.resolve(false);}
+  }
+  function unlock(){
+    const ctx=getContext();
+    if(ctx){
+      // Safari needs a source started during a real gesture, not only an async resume() call.
+      if(silentContext!==ctx || ctx.state!=='running'){
+        try{
+          const source=ctx.createBufferSource();source.buffer=ctx.createBuffer(1,1,ctx.sampleRate);
+          source.connect(ctx.destination);source.onended=()=>source.disconnect();source.start(0);silentContext=ctx;
+        }catch{}
+      }
+      if(ctx.state!=='running')resumeTask=null;
+      resume(ctx);
+    }
+    const audio=getMedia();
+    // Prime the SAME element with the silent tail; never ping merely on a page tap.
+    if(audio&&!primed&&!playing&&!previewing&&Number.isFinite(audio.duration)&&audio.duration>.4){
+      try{
+        audio.currentTime=audio.duration-.09;
+        Promise.resolve(audio.play()).then(()=>{primed=true;},()=>{}).catch(()=>{});
+      }catch{}
+    }
+    if(pending&&Date.now()-pending.at<12000&&!previewing){
+      const item=pending;pending=null;
+      if(item.owner===activeOwner&&soundEnabled(item.owner))notify(item.owner);
+    }else if(pending){pending=null;}
+  }
+  // Capture before the app replaces clicked DOM nodes; cover touch and keyboard as well.
+  for(const event of ['pointerup','touchend','click','keydown'])document.addEventListener(event,unlock,{capture:true,passive:true});
+  // A short, audible two-part UI chime. Synthesis is the resilient no-file path.
+  function playSynth(ctx){
+    if(ctx?.state!=='running')return false;
+    try{
+      const now=ctx.currentTime;
+      for(const [offset,freq,volume] of [[0,875,.28],[.095,1120,.25]]){
+        const t=now+offset, gain=ctx.createGain(), tone=ctx.createOscillator();
+        gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.009);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.25);gain.connect(ctx.destination);
+        tone.type='sine';tone.frequency.setValueAtTime(freq,t);tone.frequency.exponentialRampToValueAtTime(freq-55,t+.18);
+        tone.connect(gain);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(t);tone.stop(t+.26);
+      }
+      return true;
+    }catch{return false;}
+  }
+  async function playMedia(){
+    const audio=getMedia();if(!audio)return false;
+    try{
+      audio.currentTime=0;
+      const result=await timeout(Promise.resolve(audio.play()).then(()=>true),1200);
+      if(!result){audio.pause();return false;}
+      primed=true;return true;
+    }catch{return false;}
+  }
+  async function playAlert(preview=false){
+    if(playing||previewing)return true;
+    if(!preview&&Date.now()-lastPlay<420)return true;
+    playing=true;
+    try{
+      const ctx=getContext();
+      let ok=playSynth(ctx);
+      if(!ok){
+        // Attempt a real media element immediately; resume may be rejected or delayed.
+        const mediaResult=playMedia();
+        const ready=resume(ctx);
+        ok=await mediaResult;
+        if(!ok&&await ready)ok=playSynth(ctx);
+      }
+      if(ok)lastPlay=Date.now();
+      return ok;
+    }finally{playing=false;}
+  }
+  async function notify(owner){
+    if(!soundEnabled(owner)||owner!==activeOwner)return;
+    const ok=await playAlert();
+    if(!ok&&soundEnabled(owner)&&owner===activeOwner)pending={owner,at:Date.now()};
+  }
+  function setOwner(owner){
+    if(activeOwner!==owner){activeOwner=owner;pending=null;}
+  }
+  function incoming(owner,id,peer,at){
     if(!owner||id==null)return;
-    const token=owner+':'+id;if(seen.has(token))return;seen.set(token,1);
-    if(seen.size>512)seen.delete(seen.keys().next().value);
-    if(soundEnabled(owner))try{alertSound();}catch{}
+    setOwner(owner);
+    const token=owner+':id:'+id;
+    const ts=Date.parse(at), stamp=peer&&Number.isFinite(ts)?owner+':peer:'+peer+':'+ts:null;
+    if(seen.has(token)||(stamp&&seen.has(stamp)))return;
+    seen.set(token,1);if(stamp)seen.set(stamp,1);
+    while(seen.size>1024)seen.delete(seen.keys().next().value);
+    if(soundEnabled(owner))void notify(owner);
   }
-  function setSound(owner,on){memory.set(owner,!!on);try{localStorage.setItem(key(owner),on?'on':'off');}catch{}if(on){unlock();try{alertSound();}catch{}}}
-  window.NexoMobile={soundEnabled,setSound,incoming};
+  // The explicitly requested preview is also the safest way to unlock audio on iOS.
+  async function preview(){
+    previewing=true;pending=null;
+    try{
+      const ctx=getContext();const ready=resume(ctx);
+      if(playSynth(ctx)){lastPlay=Date.now();return true;}
+      if(await playMedia()){lastPlay=Date.now();return true;}
+      if(await ready&&playSynth(ctx)){lastPlay=Date.now();return true;}
+      return false;
+    }finally{previewing=false;}
+  }
+  function setSound(owner,on){
+    setOwner(owner);memory.set(owner,!!on);
+    try{localStorage.setItem(key(owner),on?'on':'off');}catch{}
+    if(!on){pending=null;return;}
+    void preview();
+  }
+  window.NexoMobile={soundEnabled,setSound,incoming,setOwner,preview};
 })();
