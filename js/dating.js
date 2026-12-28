@@ -30,7 +30,7 @@
   const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY + ':' + uid()) || localStorage.getItem(FILTER_KEY) || '{}') }; } catch { return emptyFilters(); } };
   const saveFilters = () => { try { localStorage.setItem(FILTER_KEY + ':' + uid(), JSON.stringify(st.filters)); } catch { /* bez úložiště */ } };
   const activeFilters = (f) => ['online', 'has_photo', 'verified', 'favorites'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
-    + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null).length
+    + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null && (k!=='max_km'||!st.explore?.nationwide)).length
     + ['looking', 'positions', 'body_types', 'tribes', 'relationship', 'meet_at', 'nsfw', 'gender'].reduce((a, k) => a + f[k].length, 0);
   const label = (cat, v) => OPT[cat]?.[v] || v;
   const TAPS = { hi: ['👋', 'Ahoj'], flame: ['🔥', 'Líbíš se mi'], wink: ['😉', 'Mrk'], super: ['⭐', 'Super like'] };
@@ -623,7 +623,7 @@
       st.gridMore = rows.length === GRID_BATCH;
       rows.forEach((p) => { st.people[p.id] = p; });
     }
-    if (st.view === 'grid' && !(previousCount && appendGridCards(previousCount, appended))) draw();
+    if (st.view === 'grid' && !(previousCount && appendGridCards(previousCount, appended))) paintGridResults();
     if (st.profileId) updateProfileNav();
   }
   function observeGrid() {
@@ -889,6 +889,13 @@
     </div>`;
   }
 
+  function quickRangeFilters() {
+    const f=st.filters;
+    return `<div class="d-quick-ranges" data-quick-ranges>
+      ${slider2('Věk','age',18,99,f.min_age,f.max_age,' let',true)}
+      ${distanceSlider(true)}
+    </div>`;
+  }
   function filterBar(side = false) {
     const f = st.filters, n = activeFilters(f);
     const quick = [
@@ -896,12 +903,13 @@
       ['has_photo', 'S fotkou'], ['verified', I('check') + ' Ověření'],
     ];
     const controls = `
-      <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters">${I('filter')} Všechny filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+      <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters" data-filter-count>${I('filter')} Všechny filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
       <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
       ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}`;
     const tribes = Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}" aria-pressed="${f.tribes.includes(k)}">${l}</button>`).join('');
-    if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${n ? '<button class="link small" data-d="f-reset">Zrušit</button>' : ''}</div><div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
-    return `<div class="d-filters d-inline-filters">${controls}<span class="d-fsep"></span>${tribes}</div>`;
+    const reset=`<button class="link small" data-d="f-reset" data-filter-reset ${n?'':'hidden'}>Zrušit vše</button>`;
+    if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
+    return `<section class="d-inline-filter-panel" aria-label="Rychlé filtry"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-filters d-inline-filters">${controls}</div></section>`;
   }
   function tile(p, note = '', discover = false) {
     return `<button class="d-tile" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
@@ -937,10 +945,21 @@
     refreshVisibleMoods();
     return true;
   }
-  function gridView() {
-    if (!st.grid) { loadGrid(); return filterBar() + `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`; }
+  function gridResultsMarkup() {
+    if (!st.grid) return `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`;
     const head = st.grid.length ? `<div class="d-gridhead">${gridHeader()}</div>` : '';
-    return filterBar() + head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
+    return head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
+  }
+  function paintGridResults() {
+    if(st.view!=='grid')return;
+    const results=$('#dGridResults');
+    if(!results||st.drawnOwner!==uid()){draw();return;}
+    results.setAttribute('aria-busy',String(st.grid===null));
+    results.innerHTML=gridResultsMarkup();observeGrid();refreshVisibleMoods();
+  }
+  function gridView() {
+    if(!st.grid)loadGrid();
+    return filterBar()+`<div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
@@ -961,18 +980,30 @@
       </div></div>`, 'modal-explore');
   }
 
-  const KM_STEPS = [1, 2, 3, 5, 10, 15, 25, 50, 100, null];
-  const kmLabel = (i) => (KM_STEPS[i] == null ? 'Jakákoli' : `do ${KM_STEPS[i]} km`);
-  function slider2(label, key, min, max, lo, hi, unit) {
+  const KM_STEPS = [1, 2, 3, 5, 10, 15, 25, 50, 100, 150, 200, 300, null];
+  const kmLabel = (i) => (KM_STEPS[i] == null ? 'Bez omezení' : `do ${KM_STEPS[i]} km`);
+  function distanceSlider(quick=false) {
+    const nationwide=!!st.explore?.nationwide;
+    const index=nationwide?KM_STEPS.length-1:KM_STEPS.indexOf(st.filters.max_km);
+    const km=index<0?KM_STEPS.length-1:index;
+    const text=nationwide?'Celá ČR':kmLabel(km);
+    return `<div class="d-slider" data-kind="km" ${quick?'data-quick-range="km"':''}>
+      <div class="d-slider-head"><span>Vzdálenost</span><output>${text}</output></div>
+      <div class="d-track d-track-single" style="--a:0%;--b:${(km/(KM_STEPS.length-1))*100}%"><i></i><input type="range" name="km_idx" min="0" max="${KM_STEPS.length-1}" step="1" value="${km}" ${nationwide?'disabled':''} aria-label="Maximální vzdálenost" aria-valuetext="${text}"></div>
+      ${quick?`<div class="d-range-edges"><span>1 km</span><span>Bez limitu</span></div>${nationwide?'<button type="button" class="link d-distance-location" data-d="explore">Vybrat konkrétní lokalitu</button>':''}`:''}
+    </div>`;
+  }
+  function slider2(label, key, min, max, lo, hi, unit, quick=false) {
     lo = Math.max(min, Math.min(max, lo)); hi = Math.max(lo, Math.min(max, hi));
     const pct = (v) => ((v - min) / (max - min)) * 100;
-    const out = (a, b) => (a === min && b === max ? 'Všichni' : `${a === min ? '' : a}${a === min ? 'do ' : '–'}${b === max ? (a === min ? b : `${b}+`) : b}${unit}`).replace(/^–/, '');
-    return `<div class="d-slider" data-kind="pair" data-min="${min}" data-max="${max}" data-unit="${unit}">
-      <div class="d-slider-head"><span>${label}</span><output>${lo === min && hi === max ? 'Všichni' : `${lo}–${hi}${unit}`}</output></div>
+    const text=quick?`${lo}–${hi}${unit}`:lo===min&&hi===max?'Všichni':`${lo}–${hi}${unit}`;
+    return `<div class="d-slider" data-kind="pair" data-min="${min}" data-max="${max}" data-unit="${unit}" ${quick?'data-quick-range="age"':''}>
+      <div class="d-slider-head"><span>${label}</span><output>${text}</output></div>
       <div class="d-track" style="--a:${pct(lo)}%;--b:${pct(hi)}%"><i></i>
-        <input type="range" name="min_${key}" min="${min}" max="${max}" step="1" value="${lo}" aria-label="${label} od" />
-        <input type="range" name="max_${key}" min="${min}" max="${max}" step="1" value="${hi}" aria-label="${label} do" />
+        <input type="range" name="min_${key}" min="${min}" max="${max}" step="1" value="${lo}" aria-label="${label} od" aria-valuetext="${lo}${unit}" style="z-index:${lo===hi&&hi===max?3:1}" />
+        <input type="range" name="max_${key}" min="${min}" max="${max}" step="1" value="${hi}" aria-label="${label} do" aria-valuetext="${hi}${unit}" style="z-index:2" />
       </div>
+      ${quick?'<div class="d-range-edges"><span>18 let</span><span>99 let</span></div>':''}
     </div>`;
   }
   function syncSlider(input) {
@@ -982,7 +1013,8 @@
     if (box.dataset.kind === 'km') {
       const i = Number(input.value);
       track.style.setProperty('--b', `${(i / (KM_STEPS.length - 1)) * 100}%`);
-      out.textContent = kmLabel(i);
+      out.textContent = input.disabled?'Celá ČR':kmLabel(i);
+      input.setAttribute('aria-valuetext',out.textContent);
       return;
     }
     const min = Number(box.dataset.min), max = Number(box.dataset.max), unit = box.dataset.unit;
@@ -991,21 +1023,55 @@
     if (lo > hi) { if (input === a) { lo = hi; a.value = lo; } else { hi = lo; b.value = hi; } }
     track.style.setProperty('--a', `${((lo - min) / (max - min)) * 100}%`);
     track.style.setProperty('--b', `${((hi - min) / (max - min)) * 100}%`);
-    out.textContent = lo === min && hi === max ? 'Všichni' : `${lo}–${hi}${hi === max ? '+' : ''}${unit}`;
+    a.style.zIndex=lo===hi&&hi===max?'3':'1';b.style.zIndex='2';
+    a.setAttribute('aria-valuetext',lo+unit);b.setAttribute('aria-valuetext',hi+unit);
+    out.textContent = box.dataset.quickRange ? `${lo}–${hi}${unit}` : lo === min && hi === max ? 'Všichni' : `${lo}–${hi}${unit}`;
+  }
+
+  // Commit at the end of a thumb gesture (native change event). Never
+  // replace the controls during a request, so focus and keyboard remain stable.
+  function quickRangePatch(box) {
+    if(!box)return null;
+    if(box.dataset.quickRange==='age'){
+      const [a,b]=box.querySelectorAll('input[type=range]');
+      const lo=Math.max(18,Math.min(99,Number(a.value))),hi=Math.max(lo,Math.min(99,Number(b.value)));
+      return Number.isFinite(lo)&&Number.isFinite(hi)?{min_age:lo,max_age:hi}:null;
+    }
+    if(box.dataset.quickRange==='km'&&!st.explore?.nationwide){
+      const input=box.querySelector('input[type=range]'),i=Number(input.value);
+      return !input.disabled&&Number.isInteger(i)&&i>=0&&i<KM_STEPS.length?{max_km:KM_STEPS[i]}:null;
+    }
+    return null;
+  }
+  function syncQuickRangeControls() {
+    for(const box of document.querySelectorAll('[data-quick-range]')){
+      if(box.dataset.quickRange==='age'){
+        const [a,b]=box.querySelectorAll('input[type=range]');a.value=st.filters.min_age;b.value=st.filters.max_age;syncSlider(a);
+      }else{
+        const input=box.querySelector('input[type=range]'),index=st.explore?.nationwide?-1:KM_STEPS.indexOf(st.filters.max_km);
+        input.value=index<0?KM_STEPS.length-1:index;syncSlider(input);
+      }
+    }
+    const n=activeFilters(st.filters);
+    document.querySelectorAll('[data-filter-count]').forEach(button=>{
+      button.classList.toggle('on',!!n);button.innerHTML=I('filter')+' Všechny filtry'+(n?` <b class="d-badge">${n}</b>`:'');
+    });
+    document.querySelectorAll('[data-filter-reset]').forEach(button=>button.hidden=!n);
+  }
+  function applyQuickRange(input) {
+    if(st.view!=='grid'||!uid())return;
+    const patch=quickRangePatch(input.closest('[data-quick-range]'));
+    if(!patch||Object.entries(patch).every(([k,v])=>st.filters[k]===v))return;
+    st.filters={...st.filters,...patch};saveFilters();syncQuickRangeControls();resetGrid();st.deck=null;
+    paintGridResults();loadGrid();
   }
 
   function filtersModal() {
     const f = st.filters;
-    const km = !st.explore?.nationwide && KM_STEPS.indexOf(f.max_km) >= 0 ? KM_STEPS.indexOf(f.max_km) : KM_STEPS.length - 1;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
       <div class="d-sliders">
         ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
-        <div class="d-slider" data-kind="km">
-          <div class="d-slider-head"><span>Vzdálenost</span><output>${kmLabel(km)}</output></div>
-          <div class="d-track" style="--a:0%;--b:${(km / (KM_STEPS.length - 1)) * 100}%"><i></i>
-            <input type="range" name="km_idx" min="0" max="${KM_STEPS.length - 1}" step="1" value="${km}" ${st.explore?.nationwide?'disabled':''} aria-label="Maximální vzdálenost" />
-          </div>
-        </div>
+        ${distanceSlider()}
         ${slider2('Výška', 'height', 150, 210, f.min_height ?? 150, f.max_height ?? 210, ' cm')}
         ${slider2('Váha', 'weight', 45, 140, f.min_weight ?? 45, f.max_weight ?? 140, ' kg')}
       </div>
@@ -2457,6 +2523,7 @@
     const el = ev.target;
     if (!sb || !el.dataset) return;
     const d = el.dataset.d;
+    if(el.matches('input[type=range]')&&el.closest('[data-quick-range]')){applyQuickRange(el);return;}
     if(d==='hub-photo-preview') {
       const img=el.closest('label')?.querySelector('.hub-preview'),file=el.files?.[0];
       if(img){img.hidden=true;img.removeAttribute('src');}
@@ -2597,7 +2664,7 @@
       const edge = (v, bound) => (v === bound ? null : v);  // krajní hodnota = bez omezení
       st.filters = {
         online: !!fd.get('online'), has_photo: !!fd.get('has_photo'), verified: !!fd.get('verified'), favorites: !!fd.get('favorites'),
-        min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
+        min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: st.explore?.nationwide ? st.filters.max_km : KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
         min_height: edge(n('min_height'), 150), max_height: edge(n('max_height'), 210),
         min_weight: edge(n('min_weight'), 45), max_weight: edge(n('max_weight'), 140),
         looking: fd.getAll('looking'), positions: fd.getAll('positions'), tribes: fd.getAll('tribes'), body_types: fd.getAll('body_types'),
