@@ -558,3 +558,53 @@ html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search input {fo
   html[data-theme] body.dating-app .d-messenger-list .d-chats {max-width:none;}
   html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search {max-width:560px;}
 }
+
+
+/* Momentky: one restrained reaction, with a large touch target and a distinct active state. */
+html[data-theme] body.dating-app .hub-card-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--w-border);padding-top:10px;}
+html[data-theme] body.dating-app .hub-card-footer:empty {display:none;}
+html[data-theme] body.dating-app .hub-heart {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;min-width:64px;border:1px solid transparent;border-radius:8px;padding:7px 12px;color:var(--w-muted);background:transparent;font:inherit;font-weight:600;line-height:1;}
+html[data-theme] body.dating-app button.hub-heart:hover:not(:disabled) {background:var(--w-hover);color:var(--w-heart);}
+html[data-theme] body.dating-app .hub-heart .ic {width:23px;height:23px;}
+html[data-theme=dark] body.dating-app {--w-heart:#f3a5bd;}
+html[data-theme=light] body.dating-app {--w-heart:#a33760;}
+html[data-theme=color] body.dating-app {--w-heart:#a12e64;}
+html[data-theme] body.dating-app .hub-heart.on {color:var(--w-heart);background:var(--w-selected);}
+html[data-theme] body.dating-app .hub-heart.on .ic {fill:currentColor;}
+html[data-theme] body.dating-app .hub-heart-count {justify-content:flex-start;padding-inline:0;min-width:0;}
+html[data-theme] body.dating-app .hub-heart:disabled {cursor:default;opacity:.72;}
+html[data-theme] body.dating-app .hub-heart.on:disabled {opacity:1;}
+html[data-theme] body.dating-app .hub-card-footer .hub-contact {margin-left:auto;justify-self:auto;min-height:42px;}
+html[data-theme] body.dating-app .hub-intro {padding:0 0 14px;background:none;border:0;border-bottom:1px solid var(--w-border);border-radius:0;}
+html[data-theme] body.dating-app .hub-intro p {font-size:14px;}
+
+/* Private account management. */
+html[data-theme] body.dating-app .d-blocked-list {display:grid;min-width:0;}
+html[data-theme] body.dating-app .d-blocked-row {display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--w-border);}
+html[data-theme] body.dating-app .d-blocked-row:last-child {border-bottom:0;}
+html[data-theme] body.dating-app .d-blocked-avatar {width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--w-border);background:var(--w-soft);color:var(--w-muted);border-radius:50%;}
+html[data-theme] body.dating-app .d-blocked-row b {overflow-wrap:anywhere;font-weight:550;min-width:0;}
+html[data-theme] body.dating-app .d-blocked-row .btn {min-height:40px;white-space:nowrap;}
+
+/* Mood picker: elegant, compact vertical list, consistent line icons and a clear selection. */
+html[data-theme] body.dating-app .modal-mood {max-width:480px;padding:25px;}
+html[data-theme] body.dating-app .d-mood-dialog {gap:13px;}
+html[data-theme] body.dating-app .d-mood-dialog h2 {font-family:var(--display);font-size:clamp(23px,5vw,29px);font-weight:400;line-height:1.15;}
+html[data-theme] body.dating-app .d-mood-dialog p {font-size:14px;}
+html[data-theme] body.dating-app .d-mood-options {grid-template-columns:1fr;gap:0;border-top:1px solid var(--w-border);border-bottom:1px solid var(--w-border);}
+html[data-theme] body.dating-app .d-mood-option {display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:8px 10px;min-height:55px;background:transparent;border:0;border-bottom:1px solid var(--w-border);border-radius:0;font-size:15px;}
+html[data-theme] body.dating-app .d-mood-option:last-child {border-bottom:0;}
+html[data-theme] body.dating-app .d-mood-option:hover:not(:disabled) {background:var(--w-hover);}
+html[data-theme] body.dating-app .d-mood-option.on {background:var(--w-selected);color:var(--w-text);border-color:var(--w-border);box-shadow:inset 2px 0 var(--w-accent);}
+html[data-theme] body.dating-app .d-mood-option .d-mood-icon {display:grid;place-items:center;width:34px;height:34px;background:var(--w-soft);border-radius:50%;color:var(--w-accent);}
+html[data-theme] body.dating-app .d-mood-option .d-mood-icon .ic {width:19px;height:19px;}
+html[data-theme] body.dating-app .d-mood-option .d-mood-label {font-size:14px;font-weight:500;line-height:1.35;}
+html[data-theme] body.dating-app .d-mood-option .d-mood-state {display:grid;place-items:center;color:var(--w-accent);visibility:hidden;}
+html[data-theme] body.dating-app .d-mood-option.on .d-mood-state {visibility:visible;}
+html[data-theme] body.dating-app .d-mood-clear {justify-self:start;align-items:center;gap:8px;min-height:40px;font-size:13px;color:var(--w-muted);}
+@media(max-width:480px){
+  html[data-theme] body.dating-app .modal-mood {padding:20px;}
+  html[data-theme] body.dating-app .d-blocked-row {gap:7px;grid-template-columns:31px minmax(0,1fr) auto;}
+  html[data-theme] body.dating-app .d-blocked-avatar {width:31px;height:31px;}
+  html[data-theme] body.dating-app .d-blocked-row .btn {padding-inline:9px;font-size:12px;}
+}

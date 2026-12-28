@@ -86,7 +86,7 @@
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
-    chatSearch: '', hub: newHub(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
+    chatSearch: '', hub: newHub(), blocked: newBlockedState(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
   const isPlus = () => st.plan === 'plus';
   const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí NEXO+. <a class="link" href="../#clenstvi">Tarify</a>`);
@@ -173,12 +173,13 @@
       refreshVisibleMoods();
     } catch {}
   }
+  const MOOD_ICONS={chat:'chat',coffee:'coffee',date:'heart',walk:'walk',night:'moon',friends:'users'};
   function moodModal() {
     if(!st.socialReady) return;
     const selected=moodLabel(st.ownMood)?st.ownMood.mood:null;
-    modal('<div class="d-mood-dialog"><h2>Na co máš dnes náladu?</h2><p class="muted">Dej ostatním vědět, co by ti dnes udělalo radost. Nálada za 24 hodin zmizí.</p>' +
+    modal('<div class="d-mood-dialog"><h2>Na co máš dnes náladu?</h2><p class="muted">Dej ostatním vědět, na co máš chuť. Platí 24 hodin.</p>' +
       (st.me?.incognito ? '<p class="notice">V inkognitu není tvoje nálada viditelná.</p>' : '') +
-      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[emoji,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span>'+emoji+'</span>'+label+'</button>').join('')+'</div><button class="btn btn-ghost" data-d="mood-set" data-k="">Skrýt moji náladu</button></div>', 'modal-mood');
+      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span class="d-mood-icon">'+I(MOOD_ICONS[k])+'</span><span class="d-mood-label">'+label+'</span><span class="d-mood-state">'+I('check')+'</span></button>').join('')+'</div>'+(selected?'<button class="link d-mood-clear" data-d="mood-set" data-k="">'+I('eyeOff')+' Skrýt moji náladu</button>':'')+'</div>', 'modal-mood');
   }
   async function setMood(el) {
     const owner=uid(),seq=st.accountSeq,dialog=el.closest('.modal');
@@ -210,55 +211,38 @@
   }
 
   /* ---------- Komunita ---------- */
-  const HUB_TABS = { moment:'Momentky', activity:'Aktivity', room:'Místnosti' };
-  const HUB_ACTIVITIES = { coffee:'Káva a povídání', gaming:'Gaming', walk:'Procházka', sport:'Sport', culture:'Kultura', other:'Něco jiného' };
-  const HUB_ROOMS = { lounge:'Obývák', gaming:'Gaming', music:'Hudba', travel:'Cestování' };
-  function newHub() { return {tab:'moment',room:'lounge',rows:null,loading:false,error:false,seq:0,drafts:{},photos:new Map(),observer:null,pending:new Set(),posting:false}; }
-  const hubKey = () => st.hub.tab + ':' + (st.hub.tab==='room'?st.hub.room:'');
+  function newHub() { return {rows:null,loading:false,error:false,seq:0,photos:new Map(),observer:null,pending:new Set(),posting:false,heartsPending:new Set(),heartRevision:0}; }
   const hubCanPost = () => !!st.me?.show_in_grid && !st.me?.incognito;
-  const hubDate = (d) => new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
-  const hubRows = () => (st.hub.rows||[]).filter(r=>Date.parse(r.expires_at)>Date.now());
-  function hubCard(r,prev=null,next=null) {
+  const hubRows = () => (st.hub.rows||[]).filter(r=>r.kind==='moment'&&Date.parse(r.expires_at)>Date.now());
+  function hubHeartMarkup(r) {
+    if(typeof r.heart_count!=='number') return '';
+    const count=Math.max(0,Number(r.heart_count)||0), liked=!!r.hearted, own=r.author===uid();
+    if(own) return '<span class="hub-heart hub-heart-count" aria-label="'+count+' reakcí">'+I('heart')+'<span>'+count+'</span></span>';
+    return '<button type="button" class="hub-heart '+(liked?'on':'')+'" data-d="hub-heart" data-id="'+esc(r.id)+'" aria-label="To se mi líbí" aria-pressed="'+liked+'" '+((!hubCanPost()&&!liked)||st.hub.heartsPending.has(r.id)?'disabled':'')+'>'+I('heart')+'<span>'+count+'</span></button>';
+  }
+  function hubCard(r) {
     const own=r.author===uid(), person={id:r.author,display_name:r.display_name,photos:r.photos};
     const heading=own?'Ty':esc(r.display_name);
     const action=own ? '<button type="button" class="link hub-delete" data-d="hub-delete" data-id="'+esc(r.id)+'">Smazat</button>' :
       '<button type="button" class="link" data-d="hub-report" data-id="'+esc(r.id)+'">Nahlásit</button>';
     const user='<button type="button" class="hub-person" data-d="open-profile" data-id="'+esc(r.author)+'">'+avatar(person,'d-av-round')+'<span><b>'+heading+'</b><small>'+esc(ago(r.created_at)==='online'?'právě teď':ago(r.created_at))+'</small></span></button>';
     const content=r.body?'<p class="hub-body">'+esc(r.body)+'</p>':'';
-    if(r.kind==='room'){
-      const grouped=(a,b)=>a&&b&&a.author===b.author&&new Date(a.created_at).toDateString()===new Date(b.created_at).toDateString()&&Math.abs(Date.parse(a.created_at)-Date.parse(b.created_at))<120000;
-      const first=!grouped(prev,r),last=!grouped(r,next);
-      return '<article class="hub-room-message '+(own?'is-mine':'')+' '+(first?'is-first':'')+' '+(last?'is-last':'')+'">'+(first?user:'')+'<div class="hub-bubble">'+content+'<div class="hub-actions">'+action+'</div></div>'+(last?'<small class="hub-msg-time">'+esc(time(r.created_at))+'</small>':'')+'</article>';
-    }
     const photo=r.has_image?'<div class="hub-photo" data-hub-photo="'+esc(r.id)+'"><span class="muted small">Načítám fotku…</span></div>':'';
-    const details=r.kind==='activity'?'<div class="hub-activity-meta"><span>'+I('sparkle')+' '+esc(HUB_ACTIVITIES[r.category]||'Aktivita')+'</span><span>'+I('pin')+' '+esc(r.place)+'</span>'+(r.starts_at?'<span>'+I('calendar')+' '+esc(hubDate(r.starts_at))+'</span>':'')+'</div>':'';
-    return '<article class="hub-card"><header>'+user+action+'</header>'+details+content+photo+
-      (own?'':r.kind==='activity'?'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Mám zájem</button>':'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Napsat soukromě</button>')+'</article>';
+    return '<article class="hub-card"><header>'+user+action+'</header>'+content+photo+
+      '<footer class="hub-card-footer">'+hubHeartMarkup(r)+(own?'':'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Napsat soukromě</button>')+'</footer></article>';
   }
   function hubFeedMarkup() {
     const h=st.hub,rows=hubRows();
-    if(h.rows===null) return h.error?'<div class="hub-empty"><p>Komunitu se nepodařilo načíst.</p><button class="btn btn-ghost" data-d="hub-refresh">Zkusit znovu</button></div>':'<div class="d-loading" role="status"><span class="spin"></span></div>';
-    if(!rows.length) {
-      const prompts={moment:['image','Zatím žádné momentky','Poděl se o malou radost ze svého dne.'],activity:['calendar','Zatím nikdo nic neplánuje','Navrhni něco, na co bys rád našel parťáka.'],room:['chat','Tady je zatím klid','Začni konverzaci třeba obyčejným ahoj.']};
-      const [ic,title,copy]=prompts[h.tab];
-      return '<div class="hub-empty">'+I(ic)+'<h3>'+title+'</h3><p>'+copy+'</p></div>';
-    }
-    const ordered=h.tab==='room'?[...rows].reverse():rows;
-    return ordered.map((r,i)=>(h.tab==='room'&&(!i||new Date(r.created_at).toDateString()!==new Date(ordered[i-1].created_at).toDateString())?'<div class="hub-date">'+esc(dayLabel(r.created_at))+'</div>':'')+hubCard(r,ordered[i-1],ordered[i+1])).join('');
+    if(h.rows===null) return h.error?'<div class="hub-empty"><p>Momentky se nepodařilo načíst.</p><button class="btn btn-ghost" data-d="hub-refresh">Zkusit znovu</button></div>':'<div class="d-loading" role="status"><span class="spin"></span></div>';
+    if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Poděl se o malou radost ze svého dne.</p></div>';
+    return rows.map(hubCard).join('');
   }
   function hubView() {
-    const h=st.hub,room=h.tab==='room';
-    const tabs=Object.entries(HUB_TABS).map(([k,l])=>'<button data-d="hub-tab" data-k="'+k+'" class="'+(k===h.tab?'on':'')+'" aria-pressed="'+(k===h.tab)+'">'+l+'</button>').join('');
-    const rooms=Object.entries(HUB_ROOMS).map(([k,l])=>'<button data-d="hub-room" data-k="'+k+'" class="'+(k===h.room?'on':'')+'" aria-pressed="'+(k===h.room)+'"><span>#</span> '+l+'</button>').join('');
-    const titles={moment:'Co ti dnes dělá radost?',activity:'Najdi parťáka na něco hezkého.',room:'Pojď si popovídat.'};
-    const desc={moment:'Fotka nebo pár slov z tvého dne. Za 24 hodin zmizí.',activity:'Výlet, káva nebo společná hra. Po celé republice.',room:'Tematické chaty pro členy NEXO. Zprávy jsou viditelné 7 dní.'};
-    return '<div class="hub-shell '+(room?'is-room':'')+'"><nav class="hub-tabs" aria-label="Komunita">'+tabs+'</nav><div class="hub-intro"><div><h2>'+titles[h.tab]+'</h2><p>'+desc[h.tab]+'</p></div><div class="hub-intro-actions">'+
-      (!room&&hubCanPost()?'<button class="btn btn-grad" data-d="hub-new">'+I('plus')+' '+(h.tab==='moment'?'Přidat momentku':'Navrhnout aktivitu')+'</button>':'')+
+    return '<div class="hub-shell"><div class="hub-intro"><div><p>Fotka nebo pár slov z tvého dne. Za 24 hodin zmizí.</p></div><div class="hub-intro-actions">'+
+      (hubCanPost()?'<button class="btn btn-grad" data-d="hub-new">'+I('plus')+' Přidat momentku</button>':'')+
       '<button class="icon-btn" data-d="hub-refresh" title="Obnovit" aria-label="Obnovit">'+I('refresh')+'</button></div></div>'+
-      (!hubCanPost()?'<p class="notice">Přispívat můžeš s viditelným profilem. V inkognitu můžeš číst.</p>':'')+
-      (room?'<nav class="hub-rooms" aria-label="Tematické místnosti">'+rooms+'</nav><section class="hub-room-panel"><div class="hub-room-head"><b># '+HUB_ROOMS[h.room]+'</b><span class="muted small">Veřejná místnost pro členy</span></div><div id="communityFeed" class="hub-feed hub-room-feed" aria-label="Zprávy místnosti">'+hubFeedMarkup()+'</div>'+
-        (hubCanPost()?'<form id="dHubRoom" class="hub-room-compose"><textarea name="body" rows="1" maxlength="1000" required placeholder="Napiš něco milého…" aria-label="Zpráva">'+esc(h.drafts[h.room]||'')+'</textarea><button class="btn btn-grad" aria-label="Odeslat zprávu" '+(h.posting?'disabled':'')+'>'+I('send')+'</button></form>':'')+'</section>':
-        '<div id="communityFeed" class="hub-feed">'+hubFeedMarkup()+'</div>')+'</div>';
+      (!hubCanPost()?'<p class="notice">Přispívat a reagovat můžeš s viditelným profilem.</p>':'')+
+      '<div id="communityFeed" class="hub-feed">'+hubFeedMarkup()+'</div></div>';
   }
   function hubClearPhotos(h=st.hub) {
     h.observer?.disconnect(); h.observer=null;
@@ -293,50 +277,59 @@
     h.observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){h.observer?.unobserve(e.target);load(e.target);}}),{rootMargin:'250px'});
     nodes.forEach(n=>h.observer.observe(n));
   }
-  function hubPaint(forceBottom=false) {
+  function hubPaint() {
     const feed=$('#communityFeed'); if(!feed||st.view!=='community') return;
-    const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<70,top=feed.scrollTop;
     feed.innerHTML=hubFeedMarkup();
-    if(st.hub.tab==='room') feed.scrollTop=forceBottom||bottom?feed.scrollHeight:top;
     hubLoadPhotos();
   }
-  async function hubFetch(forceBottom=false) {
-    const h=st.hub,owner=uid(),seq=h.seq,key=hubKey();
-    if(!owner||!st.me||st.view!=='community'||h.loading) return;
+  async function hubFetch(force=false) {
+    const h=st.hub,owner=uid(),seq=h.seq,revision=h.heartRevision;
+    if(!owner||!st.me||st.view!=='community'||h.loading||h.heartsPending.size) return;
     h.loading=true;
     try {
-      const {data,error}=await sb.rpc('nexo_community_feed',{p_kind:h.tab,p_category:h.tab==='room'?h.room:''});
-      if(owner!==uid()||st.hub!==h||seq!==h.seq||key!==hubKey()) return;
+      const {data,error}=await sb.rpc('nexo_community_feed',{p_kind:'moment',p_category:''});
+      if(owner!==uid()||st.hub!==h||seq!==h.seq||revision!==h.heartRevision) return;
       if(error) throw error;
       const next=Array.isArray(data)?data:[],changed=JSON.stringify(h.rows)!==JSON.stringify(next)||h.error;
       h.rows=next;h.error=false;
-      if(changed||forceBottom) hubPaint(forceBottom);
+      if(changed||force) hubPaint();
     } catch { if(owner===uid()&&st.hub===h&&seq===h.seq){h.error=true;if(!h.rows)hubPaint();} }
     finally {if(st.hub===h&&seq===h.seq)h.loading=false;}
   }
-  function hubSwitch(k,room=false) {
-    const h=st.hub;
-    if(room?!Object.hasOwn(HUB_ROOMS,k):!Object.hasOwn(HUB_TABS,k)) return;
-    if((room?h.room:h.tab)===k) return;
-    hubClearPhotos(h);h.seq++;h.loading=false;h.pending=new Set();h.rows=null;h.error=false;
-    if(room)h.room=k;else h.tab=k;
-    draw();
+  function updateHubHeart(id) {
+    const r=hubRows().find(x=>x.id===id);
+    const button=[...document.querySelectorAll('[data-d="hub-heart"]')].find(x=>x.dataset.id===id);
+    if(!button||!r)return;
+    button.classList.toggle('on',!!r.hearted); button.setAttribute('aria-pressed',String(!!r.hearted));
+    button.disabled=st.hub.heartsPending.has(id)||(!hubCanPost()&&!r.hearted);
+    button.querySelector('span').textContent=String(Math.max(0,Number(r.heart_count)||0));
+  }
+  async function hubReact(id) {
+    const h=st.hub,owner=uid(),r=hubRows().find(x=>x.id===id);
+    if(!owner||!r||r.author===owner||typeof r.heart_count!=='number'||h.heartsPending.has(id)||(!hubCanPost()&&!r.hearted))return;
+    const prev={hearted:!!r.hearted,heart_count:r.heart_count},liked=!prev.hearted;
+    h.heartsPending.add(id);h.heartRevision++;r.hearted=liked;r.heart_count=Math.max(0,prev.heart_count+(liked?1:-1));updateHubHeart(id);
+    try {
+      const {data,error}=await sb.rpc('nexo_moment_heart',{p_id:id,p_liked:liked});
+      if(owner!==uid()||st.hub!==h)return;
+      if(error||typeof data?.heart_count!=='number')throw error||new Error('Reakci se nepodařilo uložit.');
+      Object.assign(r,{hearted:!!data.hearted,heart_count:data.heart_count});
+    }catch(error){if(owner===uid()&&st.hub===h){Object.assign(r,prev);toast(esc(errText(error)));}}
+    finally{if(owner===uid()&&st.hub===h){h.heartsPending.delete(id);h.heartRevision++;updateHubHeart(id);if(h.rows===null)hubFetch();}}
   }
   function hubNew() {
     if(!hubCanPost()) return;
-    const moment=st.hub.tab==='moment';
-    modal('<form id="dHubNew" class="d-form" data-kind="'+(moment?'moment':'activity')+'"><h2>'+(moment?'Nová momentka':'Navrhni společnou aktivitu')+'</h2>'+
-      (moment?'<p class="muted">Momentka bude v komunitě viditelná 24 hodin.</p>':'<label class="field"><span>Co podnikneme?</span><select name="category">'+Object.entries(HUB_ACTIVITIES).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="field"><span>Město nebo oblast</span><input name="place" maxlength="100" required placeholder="Např. Brno, Severní Čechy"></label><label class="field"><span>Termín (nepovinný)</span><input name="starts" type="datetime-local"></label>')+
-      '<label class="field"><span>'+(moment?'Jak se dnes máš?':'Popiš, co máš v plánu')+'</span><textarea name="body" rows="4" maxlength="1000" '+(moment?'':'required')+' placeholder="'+(moment?'Třeba malá radost ze dne…':'Koho bys rád potkal?')+'"></textarea></label>'+
-      (moment?'<label class="field"><span>Fotografie (nepovinná)</span><input type="file" name="photo" accept="image/*" data-d="hub-photo-preview"><img class="hub-preview" hidden alt="Náhled fotografie"></label>':'')+
+    modal('<form id="dHubNew" class="d-form"><h2>Nová momentka</h2><p class="muted">Momentka bude viditelná 24 hodin.</p>'+
+      '<label class="field"><span>Jak se dnes máš?</span><textarea name="body" rows="4" maxlength="1000" placeholder="Třeba malá radost ze dne…"></textarea></label>'+
+      '<label class="field"><span>Fotografie (nepovinná)</span><input type="file" name="photo" accept="image/*" data-d="hub-photo-preview"><img class="hub-preview" hidden alt="Náhled fotografie"></label>'+
       '<button class="btn btn-grad btn-block">Zveřejnit</button></form>','modal-hub');
   }
   async function hubPublish(form,fd) {
-    const h=st.hub,owner=uid(),seq=h.seq,room=form.id==='dHubRoom',roomName=h.room,kind=room?'room':form.dataset.kind;
+    const h=st.hub,owner=uid(),seq=h.seq;
     if(!hubCanPost()||h.posting) return;
     h.posting=true; const btn=form.querySelector('button:last-child');if(btn)btn.disabled=true;
     try{
-      let image=null,starts=null;
+      let image=null;
       const file=fd.get('photo');
       if(file?.size){
         if(file.size>20*1024*1024)throw new Error('Fotka může mít nejvýše 20 MB.');
@@ -345,16 +338,14 @@
         const bytes=new Uint8Array(await blob.arrayBuffer());let raw='';
         for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192)); image=btoa(raw);
       }
-      if(fd.get('starts'))starts=new Date(fd.get('starts')).toISOString();
       if(owner!==uid()||st.hub!==h) return;
-      const {error}=await sb.rpc('nexo_community_publish',{p_kind:kind,p_category:room?roomName:kind==='activity'?String(fd.get('category')):'',p_body:String(fd.get('body')||''),p_place:String(fd.get('place')||''),p_starts_at:starts,p_image:image});
+      const {error}=await sb.rpc('nexo_community_publish',{p_kind:'moment',p_category:'',p_body:String(fd.get('body')||''),p_place:'',p_starts_at:null,p_image:image});
       if(owner!==uid()||st.hub!==h)return;
       if(error)throw error;
-      if(room){h.drafts[roomName]='';if(form.isConnected)form.reset();}
-      else if(form.isConnected){closeModal();toast('Příspěvek zveřejněn.');}
-      if(seq===h.seq){h.seq++;h.loading=false;h.pending=new Set();await hubFetch(room);}
+      if(form.isConnected){closeModal();toast('Momentka zveřejněna.');}
+      if(seq===h.seq){h.seq++;h.loading=false;h.pending=new Set();await hubFetch(true);}
     }catch(error){if(owner===uid()&&st.hub===h)toast(esc(errText(error)));}
-    finally{if(st.hub===h){h.posting=false;if(btn?.isConnected)btn.disabled=false;const current=$('#dHubRoom button');if(current)current.disabled=false;}}
+    finally{if(st.hub===h){h.posting=false;if(btn?.isConnected)btn.disabled=false;}}
   }
   function hubReport(id) {
     modal('<form id="dHubReport" class="d-form" data-id="'+esc(id)+'"><h2>Nahlásit příspěvek</h2><label class="field"><span>Důvod</span><select name="reason">'+Object.entries(REASONS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="field"><span>Podrobnosti</span><textarea name="details" maxlength="600" rows="3"></textarea></label><button class="btn btn-grad btn-block">Odeslat hlášení</button></form>');
@@ -365,7 +356,7 @@
     try {const {data,error}=await sb.rpc('nexo_community_delete',{p_id:id});if(owner!==uid()||st.hub!==h)return;if(error||!data)throw error||new Error('Příspěvek není dostupný.');h.rows=(h.rows||[]).filter(r=>r.id!==id);h.seq++;h.loading=false;hubPaint();hubFetch();}
     catch(error){if(owner===uid())toast(esc(errText(error)));}finally{el.disabled=false;}
   }
-  // Poll the open community only; room updates never replace the composer or other columns.
+  // Poll the open moments feed without replacing the other columns.
   setInterval(()=>{if(st.view==='community'&&st.me&&document.visibilityState==='visible'){const feed=$('#communityFeed');if(feed&&hubRows().length!==(st.hub.rows||[]).length)hubPaint();hubFetch();}},12000);
 
   function toast(msg) {
@@ -426,6 +417,7 @@
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
     if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
     st.view = v;
+    if(v==='me'&&st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();
     if (v === 'chats' && st.convos !== null && !st.convosLoading) loadConvos();
     if (v === 'interest') { loadInterest(); loadTaps(); }
     if (v === 'grid' && !st.grid) resetGrid();
@@ -767,7 +759,7 @@
     if (st.view === 'swipe') bindDrag();
     if (st.view === 'grid') observeGrid(); else st.gridObserver?.disconnect();
     refreshVisibleMoods();
-    if(st.view==='community'){hubLoadPhotos();if(st.hub.rows===null&&!st.hub.error)hubFetch(true);else if(st.hub.tab==='room'){const feed=$('#communityFeed');if(feed)feed.scrollTop=feed.scrollHeight;}}
+    if(st.view==='community'){hubLoadPhotos();if(st.hub.rows===null&&!st.hub.error)hubFetch(true);}
   }
   function drawBadge() {
     const n = st.unreadMsgs, k = interestNew();
@@ -858,7 +850,7 @@
   }
 
   function shell() {
-    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['community','Komunita','users'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
+    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['community','Momentky','image'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
     let body = '';
     if (st.view === 'grid') body = gridView();
     if (st.view === 'swipe') body = swipeView();
@@ -1279,7 +1271,7 @@
     let body = '';
     if (t === 'profile') body = meProfile();
     if (t === 'photos') body = mePhotos();
-    if (t === 'settings') body = meSettings();
+    if (t === 'settings') {body = meSettings();if(st.blocked.rows===null&&!st.blocked.loading&&!st.blocked.error)loadBlockedAccounts();}
     return `<div class="d-pro">
       <header class="d-pro-head">
         <button class="d-pro-av" data-d="open-profile" data-id="${uid()}" aria-label="Náhled profilu">${avatar({ ...m, id: uid() })}</button>
@@ -1387,6 +1379,48 @@
 
   window.addEventListener('nexo-theme-change', e => { if (uid()) changeAppearance(e.detail); });
 
+  function newBlockedState(){return {rows:null,loading:false,error:false,pending:null};}
+  function blockedMarkup(){
+    const b=st.blocked;
+    if(b.error)return '<p class="muted small">Blokované účty se nepodařilo načíst. <button class="link" data-d="blocked-reload">Zkusit znovu</button></p>';
+    if(b.rows===null)return '<p class="muted small" role="status">Načítám blokované účty…</p>';
+    if(!b.rows.length)return '<p class="muted small">Nemáš žádné blokované účty.</p>';
+    return '<div class="d-blocked-list">'+b.rows.map(r=>'<div class="d-blocked-row"><span class="d-blocked-avatar">'+I('user')+'</span><b>'+esc(r.display_name)+'</b><button type="button" class="btn btn-ghost btn-sm" data-d="unblock-open" data-id="'+esc(r.id)+'" '+(b.pending===r.id?'disabled':'')+'>Odblokovat</button></div>').join('')+'</div>';
+  }
+  function paintBlocked(){const node=$('#dBlockedAccounts');if(node)node.innerHTML=blockedMarkup();}
+  async function loadBlockedAccounts(){
+    const b=st.blocked,owner=uid();
+    if(!owner||b.loading||b.pending)return;
+    b.loading=true;b.error=false;
+    try{
+      const {data,error}=await sb.rpc('nexo_blocked_accounts');
+      if(owner!==uid()||st.blocked!==b)return;
+      if(error||!Array.isArray(data))throw error||new Error('Blokované účty se nepodařilo načíst.');
+      b.rows=data;
+    }catch{if(owner===uid()&&st.blocked===b)b.error=true;}
+    finally{if(owner===uid()&&st.blocked===b){b.loading=false;paintBlocked();}}
+  }
+  function unblockOpen(id){
+    const r=st.blocked.rows?.find(x=>x.id===id);
+    if(!r)return;
+    modal('<div class="d-mood-dialog"><h2>Odblokovat '+esc(r.display_name)+'?</h2><p class="muted">Tento účet tě bude moci znovu najít a kontaktovat, pokud tomu nebrání jiné nastavení soukromí.</p><button class="btn btn-grad" data-d="unblock-confirm" data-id="'+esc(id)+'">Odblokovat</button><button class="btn btn-ghost" data-act="close-modal">Zrušit</button></div>');
+  }
+  async function unblockAccount(el,id){
+    const b=st.blocked,owner=uid(),dialog=el.closest('.modal');
+    if(!owner||b.pending||!b.rows?.some(r=>r.id===id))return;
+    b.pending=id;el.disabled=true;paintBlocked();
+    try{
+      const {data,error}=await sb.rpc('nexo_unblock_account',{p_other:id});
+      if(owner!==uid()||st.blocked!==b)return;
+      if(error)throw error;
+      b.rows=b.rows.filter(r=>r.id!==id);
+      delete st.people[id];resetGrid();st.deck=null;st.convos=null;loadConvos();loadInterest();
+      if(dialog?.isConnected)closeModal();
+      toast(data?'Účet byl odblokován.':'Účet již není blokovaný.');
+    }catch(error){if(owner===uid()&&st.blocked===b)toast(esc(errText(error)));}
+    finally{if(owner===uid()&&st.blocked===b){b.pending=null;paintBlocked();if(el.isConnected)el.disabled=false;}}
+  }
+
   function meSettings() {
     const m = st.me;
     return `<div class="d-pro-settings">
@@ -1399,6 +1433,7 @@
             <span><b>Skrýt vzdálenost</b><small class="muted">Ostatní neuvidí, jak daleko od nich jsi. V Okolí budeš dál řazený podle vzdálenosti.</small></span></label>
         </div></section>
 
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Blokované účty</h3><p class="muted small">Účty, které už nechceš blokovat, můžeš kdykoliv odblokovat.</p></div><div id="dBlockedAccounts">${blockedMarkup()}</div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
         <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'NEXO+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí NEXO+</a>`}</dd></div></dl>
         <div class="btn-row" style="justify-content:flex-start">
@@ -2241,8 +2276,7 @@
         el.innerHTML = I(show ? 'eyeOff' : 'eye');
         break;
       }
-      case 'hub-tab': hubSwitch(el.dataset.k); break;
-      case 'hub-room': hubSwitch(el.dataset.k,true); break;
+      case 'hub-heart': await hubReact(id); break;
       case 'hub-refresh': st.hub.error=false;hubFetch();break;
       case 'hub-new': hubNew(); break;
       case 'hub-delete': await hubDelete(el,id); break;
@@ -2423,7 +2457,10 @@
       }
       case 'incognito': await setPrivacy({ incognito: false }); break;
       case 'appearance': changeAppearance(el.dataset.theme); break;
-      case 'me-tab': st.meTab = el.dataset.k; draw(); break;
+      case 'me-tab': st.meTab = el.dataset.k;if(st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();draw(); break;
+      case 'blocked-reload': st.blocked.error=false;paintBlocked();loadBlockedAccounts();break;
+      case 'unblock-open': unblockOpen(id);break;
+      case 'unblock-confirm': await unblockAccount(el,id);break;
       case 'goto-sec': {
         st.meTab = el.dataset.k === 'photos' ? 'photos' : 'profile'; draw();
         const t = $(`#sec-${el.dataset.k}`);
@@ -2464,7 +2501,7 @@
         if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.textContent = 'Opravdu blokovat?'; break; }
         const { error } = await sb.from('blocks').insert({ blocker: uid(), blocked: id });
         if (error) { toast(esc(errText(error))); break; }
-        delete st.people[id];
+        st.blocked=newBlockedState();delete st.people[id];
         if(st.hub.rows){st.hub.rows=st.hub.rows.filter(r=>r.author!==id);hubPaint();}
         st.grid = st.grid && st.grid.filter((p) => p.id !== id);
         st.deck = st.deck && st.deck.filter((p) => p.id !== id);
@@ -2579,7 +2616,7 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
-    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dHubNew', 'dHubRoom', 'dHubReport'].includes(f.id)) return;
+    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dHubNew', 'dHubReport'].includes(f.id)) return;
     ev.preventDefault();
     const fd = new FormData(f);
     if (f.id === 'dChatForm') {
@@ -2592,7 +2629,7 @@
       finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
       return;
     }
-    if (f.id==='dHubNew'||f.id==='dHubRoom'){await hubPublish(f,fd);return;}
+    if (f.id==='dHubNew'){await hubPublish(f,fd);return;}
     if(f.id==='dHubReport'){
       const btn=f.querySelector('button'),owner=uid();if(btn.disabled)return;btn.disabled=true;
       try{const {error}=await sb.rpc('nexo_community_report',{p_id:f.dataset.id,p_reason:fd.get('reason'),p_details:String(fd.get('details')||'')});if(uid()!==owner)return;if(error)throw error;if(f.isConnected)closeModal();toast('Děkujeme, hlášení prověříme.');}
@@ -2682,7 +2719,7 @@
       const target = f.dataset.id;
       const { error } = await sb.from('reports').insert({ reporter: uid(), reported: target, reason: fd.get('reason'), details: String(fd.get('details') || '') });
       if (error) return toast(esc(errText(error)));
-      if (fd.get('block')) await sb.from('blocks').insert({ blocker: uid(), blocked: target });
+      if (fd.get('block')) {await sb.from('blocks').insert({ blocker: uid(), blocked: target });st.blocked=newBlockedState();}
       delete st.people[target]; resetGrid(); st.deck = null; st.convos = null; loadConvos();
       closeModal(); if(fd.get('block')&&st.chat?.other===target){closeConversation();historyReplaceChatList();} draw(); toast('Děkujeme, hlášení prověříme.');
     }
@@ -2694,9 +2731,7 @@
       const other=$('#'+(ev.target.id==='dChatSearch'?'dChatListSearch':'dChatSearch'));if(other)other.value=st.chatSearch;
       const list=$('#dChatListContent');if(list)list.innerHTML=chatsView();return;
     }
-    if(ev.target.closest('#dHubRoom')) st.hub.drafts[st.hub.room]=ev.target.value;
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
-    if (ev.target.closest('#dHubRoom') && ev.target.matches('textarea') && ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&window.matchMedia('(pointer: fine)').matches){ev.preventDefault();$('#dHubRoom')?.requestSubmit();return;}
     if (ev.target.id === 'dChatInput') { saveDraft(st.chat,ev.target.value); syncComposer(); if (ev.target.value) sendTyping(); }
     if (ev.target.closest && ev.target.closest('#dProfile')) {
       const h = $('#dSaveHint'); if (h) { h.textContent = 'Máš neuložené změny'; h.classList.add('is-dirty'); }
@@ -2741,7 +2776,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
