@@ -229,3 +229,41 @@ html[data-theme] body.dating-app .d-pro-head { background:var(--w-surface); bord
 html[data-theme] body.dating-app .d-pro-who .link { color:var(--w-accent); }
 html[data-theme] body.dating-app .d-photo-viewer-body img { color:#fff; }
 @media(max-width:720px) { html[data-theme] body.dating-app .d-pro-head { padding:12px; } }
+
+/* Quiet opt-in social details; never obscure photos or sticky navigation. */
+html[data-theme] body.dating-app .d-mood-select {
+  display:inline-flex; align-items:center; flex-wrap:wrap; gap:7px; padding:9px 13px;
+  min-height:42px; margin:0 0 15px; border:1px solid var(--w-border);
+  background:var(--w-surface); color:var(--w-accent); border-radius:12px; font-size:13px;
+  text-align:left; max-width:100%;
+}
+html[data-theme] body.dating-app .d-mood-edit { color:var(--w-muted); font-weight:400; }
+html[data-theme] body.dating-app .d-mood-select[hidden],
+html[data-theme] body.dating-app .d-mood-chip[hidden] { display:none!important; }
+html[data-theme] body.dating-app .d-mood-dialog { display:grid; gap:14px; padding:5px 0; }
+html[data-theme] body.dating-app .d-mood-dialog h2 { margin:0; padding-right:30px; color:var(--w-text); }
+html[data-theme] body.dating-app .d-mood-dialog p { margin:0; line-height:1.55; }
+html[data-theme] body.dating-app .d-mood-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+html[data-theme] body.dating-app .d-mood-option {
+  display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:13px;
+  min-height:84px; border-radius:12px; border:1px solid var(--w-border);
+  background:var(--w-surface); color:var(--w-text); font-size:13px; text-align:left; line-height:1.35;
+}
+html[data-theme] body.dating-app .d-mood-option span { font-size:21px; }
+html[data-theme] body.dating-app .d-mood-option.on { background:var(--w-soft); border-color:var(--w-accent); color:var(--w-accent); }
+html[data-theme] body.dating-app .d-mood-option:disabled { opacity:.55; cursor:not-allowed; }
+html[data-theme] body.dating-app .d-mood-chip {
+  align-self:start; justify-self:start; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+  display:inline-block; padding:5px 9px; color:var(--w-accent); background:var(--w-soft);
+  border:1px solid var(--w-border); border-radius:9px; font-size:12px; white-space:nowrap;
+}
+html[data-theme] body.dating-app .d-person-card .d-tile > .d-mood-chip {
+  position:absolute; z-index:1; top:calc((100cqw) * 9 / 8 - 37px); left:8px; max-width:calc(100% - 16px);
+  background:var(--w-surface); box-shadow:0 2px 6px #0002; pointer-events:none;
+}
+html[data-theme] body.dating-app .d-person-card { container-type:inline-size; }
+html[data-theme] body.dating-app .d-shared-hint { display:flex; align-items:center; gap:4px; color:var(--w-accent); font-size:11px; }
+html[data-theme] body.dating-app .d-common-interests { background:var(--w-soft); border:1px solid var(--w-border); border-radius:13px; padding:12px 14px; }
+html[data-theme] body.dating-app .d-common-interests h3 { display:flex; align-items:center; gap:6px; color:var(--w-accent); font-size:14px; margin:0 0 8px; }
+html[data-theme] body.dating-app .d-pin-mark { font-size:11px; margin-right:4px; flex:none; }
+@media(max-width:720px) { html[data-theme] body.dating-app .d-mood-chip { font-size:11px; padding:4px 6px; } }
