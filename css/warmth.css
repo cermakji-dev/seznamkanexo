@@ -624,3 +624,123 @@ html[data-theme] body.dating-app .d-mood-clear {justify-self:start;align-items:c
   html[data-theme] body.dating-app .d-blocked-avatar {width:31px;height:31px;}
   html[data-theme] body.dating-app .d-blocked-row .btn {padding-inline:9px;font-size:12px;}
 }
+
+/* Shared icon-based reactions: native emoji are only stored as database values. */
+html[data-theme] body.dating-app .modal-chat .msg-reactions .reaction-icon-button,
+html[data-theme] body.dating-app .modal-chat .msg-reaction-picker .reaction-icon-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:28px;padding:3px 7px;border-radius:8px;line-height:1;color:var(--chat-ink);
+}
+html[data-theme] body.dating-app .msg-reactions .reaction-icon-button .ic {width:17px;height:17px;}
+html[data-theme] body.dating-app .msg-reaction-picker {
+  width:max-content;max-width:100%;min-width:0;gap:3px;padding:5px;border-radius:12px;
+  background:var(--chat-surface);border:1px solid var(--chat-edge);flex-wrap:wrap;
+}
+html[data-theme] body.dating-app .modal-chat .msg-reaction-picker .reaction-icon-button {
+  width:40px;height:40px;padding:0;background:transparent;border:1px solid transparent;
+}
+html[data-theme] body.dating-app .msg-reaction-picker .reaction-icon-button .ic {width:23px;height:23px;}
+html[data-theme] body.dating-app .modal-chat .reaction-icon-button[aria-pressed=true] {
+  background:var(--w-selected);border-color:var(--w-accent);color:var(--w-accent);
+}
+html[data-theme] body.dating-app .modal-chat .reaction-icon-button:hover {background:var(--chat-hover);}
+html[data-theme] body.dating-app .modal-chat .msg-tools .icon-btn .ic {width:17px;height:17px;}
+html[data-theme] body.dating-app .reaction-count {font-size:12px;font-variant-numeric:tabular-nums;}
+@media (hover:none),(max-width:720px) {
+  html[data-theme] body.dating-app .modal-chat .msg-reaction-picker .reaction-icon-button {width:44px;height:44px;}
+  html[data-theme] body.dating-app .modal-chat .msg-tools .icon-btn {width:36px;height:34px;}
+}
+
+/* Profile identity is the focus; navigation and favorites belong to the same toolbar. */
+html[data-theme] body.dating-app .d-profile-top {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;
+  min-height:84px;padding:15px 72px 15px 22px;background:var(--w-surface);border-color:var(--w-border);
+}
+html[data-theme] body.dating-app .d-profile-identity {min-width:0;display:grid;gap:4px;}
+html[data-theme] body.dating-app .d-profile-top h2 {font-family:var(--display);font-size:clamp(23px,3vw,28px);font-weight:400;line-height:1.15;letter-spacing:0;min-width:0;gap:6px;}
+html[data-theme] body.dating-app .d-profile-name {min-width:0;overflow-wrap:anywhere;}
+html[data-theme] body.dating-app .d-profile-top .d-meta {margin:0;gap:5px 12px;font-size:12px;}
+html[data-theme] body.dating-app .d-profile-top .is-on {color:var(--w-green);}
+html[data-theme] body.dating-app .d-profile-top .is-on::before {background:var(--w-green);box-shadow:none;}
+html[data-theme] body.dating-app .d-profile-controls {display:flex;align-items:center;gap:12px;}
+html[data-theme] body.dating-app .d-profile-nav {margin:0;gap:2px;padding:2px;border:1px solid var(--w-border);border-radius:8px;background:var(--w-input);white-space:nowrap;color:var(--w-muted);}
+html[data-theme] body.dating-app .d-profile-nav .icon-btn {width:34px;height:36px;border:0;background:transparent;}
+html[data-theme] body.dating-app #dProfilePosition {min-width:44px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px;}
+html[data-theme] body.dating-app .d-profile-controls .d-fav {width:42px;height:42px;background:transparent;color:var(--w-muted);border:1px solid var(--w-border)!important;}
+html[data-theme] body.dating-app .d-profile-controls .d-fav.on {background:var(--w-selected);color:var(--w-accent)!important;border-color:var(--w-accent)!important;}
+html[data-theme] body.dating-app .modal-profile .modal-x {top:21px;right:18px;width:42px;height:42px;color:var(--w-muted);background:transparent;}
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-profile-top {min-height:0;padding:max(14px,env(safe-area-inset-top)) 58px 12px 14px;gap:9px;}
+  html[data-theme] body.dating-app .d-profile-controls {display:contents;}
+  html[data-theme] body.dating-app .d-profile-identity {grid-column:1;grid-row:1;}
+  html[data-theme] body.dating-app .d-profile-controls .d-fav {grid-column:2;grid-row:1;align-self:start;}
+  html[data-theme] body.dating-app .d-profile-nav {grid-column:1/-1;grid-row:2;justify-self:start;}
+  html[data-theme] body.dating-app .d-profile-nav .icon-btn {width:40px;height:40px;}
+  html[data-theme] body.dating-app .modal-profile .modal-x {top:max(14px,env(safe-area-inset-top));right:10px;}
+  html[data-theme] body.dating-app .d-profile-top h2 {font-size:23px;}
+}
+
+/* Same desktop rails in every tab, independently scrollable. */
+@media(min-width:1050px) {
+  html[data-theme] body.dating-app .d-shell,
+  html[data-theme] body.dating-app .d-shell.d-messenger-shell {
+    grid-template-columns:clamp(210px,19vw,268px) minmax(0,1fr) clamp(186px,17vw,224px);
+    grid-template-areas:"chat content right";gap:clamp(16px,2vw,28px);max-width:none;margin-inline:0;
+  }
+  html[data-theme] body.dating-app .d-shell .d-chat-side {display:flex;height:100%;min-height:0;}
+  html[data-theme] body.dating-app .d-shell .d-right-side {height:100%;min-height:0;}
+}
+html[data-theme] body.dating-app .d-view-head .hub-intro-actions {display:flex;align-items:center;gap:7px;flex:none;}
+html[data-theme] body.dating-app .d-view-head .hub-intro-actions :is(.btn,.icon-btn) {min-height:42px;background:var(--w-surface);border:1px solid var(--w-border);color:var(--w-text);}
+html[data-theme] body.dating-app .d-view-head .hub-intro-actions .btn {padding:8px 13px;}
+
+/* Mobile viewport: use the visible screen rather than the layout viewport.
+   The chat has exactly one scrollport, and the composer always stays accessible. */
+@media(max-width:720px) {
+  html[data-theme] body.dating-app:has(.d-shell) {
+    height:var(--nexo-visible-height,100dvh);min-height:0;max-height:var(--nexo-visible-height,100dvh);
+  }
+  html[data-theme] body.dating-app .d-shell .d-main {overscroll-behavior:contain;scrollbar-width:none;scroll-padding-bottom:16px;}
+  html[data-theme] body.dating-app .d-shell .d-main::-webkit-scrollbar {display:none;}
+  html[data-theme] body.dating-app .d-shell .d-tabs {
+    padding:4px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+    gap:2px;box-shadow:none;
+  }
+  html[data-theme] body.dating-app .d-shell .d-tabs button {min-width:0;min-height:52px;padding-inline:0;gap:4px;}
+  html[data-theme] body.dating-app .d-shell .d-tabs button .ic {width:22px;height:22px;}
+  html[data-theme] body.dating-app :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),textarea,select) {font-size:16px;}
+  html[data-theme] body.dating-app .d-chat-search input {font-size:16px;}
+  html[data-theme] body.dating-app:has(.d-messenger-shell.has-chat) .app-bar {display:none;}
+  html[data-theme] body.dating-app .d-page:has(.d-messenger-shell.has-chat) {width:100%;max-width:100%;padding:0;}
+  html[data-theme] body.dating-app .d-messenger-shell.has-chat {height:100%;padding:0;}
+  html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-main {height:100%;padding:0;}
+  html[data-theme] body.dating-app .d-chat-stage.is-active {height:100%;}
+  html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-chat-inline .chat-head {
+    min-height:60px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+    padding-top:max(8px,env(safe-area-inset-top));
+  }
+  html[data-theme] body.dating-app .d-chat-inline .chat-head .icon-btn {width:44px;height:44px;flex:none;}
+  html[data-theme] body.dating-app .d-chat-inline .chat-body {padding:10px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left));scrollbar-width:none;}
+  html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-chat-inline .chat-form {
+    padding:7px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));gap:5px;
+  }
+  html[data-theme] body.dating-app .d-chat-inline .chat-form .round {min-width:42px;width:42px;height:44px;touch-action:manipulation;}
+  html[data-theme] body.dating-app .d-chat-inline #dChatInput {font-size:16px;min-height:40px;line-height:1.4;padding:9px 5px;}
+  html[data-theme] body.dating-app .d-chat-inline .d-compose-input {min-height:48px;}
+  html[data-theme] body.dating-app .d-chat-inline .d-sticker-picker {max-height:min(230px,35dvh);overflow-y:auto;overscroll-behavior:contain;}
+  html[data-theme] body.dating-app .d-chat-inline .d-compose-preview {max-height:32%;overflow-y:auto;}
+  html[data-theme] body.dating-app .modal-root.open {top:var(--nexo-visible-top,0px);bottom:auto;height:var(--nexo-visible-height,100dvh);}
+  html[data-theme] body.dating-app .modal-root .modal {max-height:100%;overscroll-behavior:contain;}
+  html[data-theme] body.dating-app .modal-root .modal-profile {height:100%;}
+  html[data-theme] body.dating-app .d-view-head {gap:8px;}
+  html[data-theme] body.dating-app .d-view-head .hub-intro-actions .btn {padding:8px 10px;}
+  html[data-theme] body.dating-app .d-view-head .hub-intro-actions .icon-btn {width:42px;}
+  html.nexo-keyboard[data-theme] body.dating-app:has(.d-shell) {position:fixed;top:var(--nexo-visible-top,0px);left:0;right:0;width:100%;overflow:hidden;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-shell {padding-bottom:0;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-shell .d-tabs {display:none;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-chat-inline #dChatInput {max-height:88px;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-messenger-shell.has-chat .d-chat-inline .chat-form {padding-bottom:6px;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-chat-inline .d-sticker-picker {max-height:30%;}
+  html.nexo-keyboard[data-theme] body.dating-app .d-pro-save {position:static;}
+  html.nexo-keyboard[data-theme] body.dating-app .toast {bottom:auto;top:var(--nexo-visible-top,0px);margin-top:8px;max-width:calc(100% - 24px);}
+}

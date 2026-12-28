@@ -33,7 +33,7 @@
     + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null && (k!=='max_km'||!st.explore?.nationwide)).length
     + ['looking', 'positions', 'body_types', 'tribes', 'relationship', 'meet_at', 'nsfw', 'gender'].reduce((a, k) => a + f[k].length, 0);
   const label = (cat, v) => OPT[cat]?.[v] || v;
-  const TAPS = { hi: ['👋', 'Ahoj'], flame: ['🔥', 'Líbíš se mi'], wink: ['😉', 'Mrk'], super: ['⭐', 'Super like'] };
+  const TAPS = { hi: ['wave', 'Ahoj'], flame: ['flame', 'Líbíš se mi'], wink: ['wink', 'Mrk'], super: ['star', 'Super like'] };
   const SEND_TAPS = ['hi', 'flame', 'wink'];
   // Orientační středy měst a pražských čtvrtí, nikoli poloha uživatele.
   const CITIES = [
@@ -237,10 +237,13 @@
     if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Poděl se o malou radost ze svého dne.</p></div>';
     return rows.map(hubCard).join('');
   }
+  function hubActions() {
+    return '<div class="hub-intro-actions">'+
+      (hubCanPost()?'<button type="button" class="btn btn-ghost" data-d="hub-new" aria-label="Přidat momentku">'+I('plus')+' Přidat</button>':'')+
+      '<button type="button" class="icon-btn" data-d="hub-refresh" title="Obnovit momentky" aria-label="Obnovit momentky">'+I('refresh')+'</button></div>';
+  }
   function hubView() {
-    return '<div class="hub-shell"><div class="hub-intro"><div><p>Fotka nebo pár slov z tvého dne. Za 24 hodin zmizí.</p></div><div class="hub-intro-actions">'+
-      (hubCanPost()?'<button class="btn btn-grad" data-d="hub-new">'+I('plus')+' Přidat momentku</button>':'')+
-      '<button class="icon-btn" data-d="hub-refresh" title="Obnovit" aria-label="Obnovit">'+I('refresh')+'</button></div></div>'+
+    return '<div class="hub-shell">'+
       (!hubCanPost()?'<p class="notice">Přispívat a reagovat můžeš s viditelným profilem.</p>':'')+
       '<div id="communityFeed" class="hub-feed">'+hubFeedMarkup()+'</div></div>';
   }
@@ -493,7 +496,7 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'taps', filter: `to_id=eq.${me}` }, async ({ new: t }) => {
         const p = await person(t.from_id);
         st.taps.unshift({ ...t, p });
-        toast(t.kind === 'super' ? `⭐ ${esc(p?.display_name || 'Někdo')} ti dal super like` : `${TAPS[t.kind][0]} ${esc(p?.display_name || 'Někdo')} ti poslal tap`);
+        toast(t.kind === 'super' ? `${I('star')} ${esc(p?.display_name || 'Někdo')} ti dal super like` : `${I(TAPS[t.kind][0])} ${esc(p?.display_name || 'Někdo')} ti poslal tap`);
         if (st.view === 'interest') draw(); else drawBadge();
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matches' }, async ({ new: m }) => {
@@ -545,6 +548,8 @@
   }
   function markOpenChatRead(){const chat=st.chat;if(!chat||document.visibilityState!=='visible'||$('#modal.open'))return Promise.resolve();return sb.rpc('mark_read',{p_other:chat.other}).then(()=>{if(st.chat===chat)loadConvos();},()=>{});}
   async function onIncoming(m) {
+    if (!uid() || m.recipient !== uid() || m.sender === uid()) return;
+    window.NexoMobile?.incoming(uid(), m.id);
     const pending = st.chatOpening;
     if (pending && pending.owner === uid() && pending.other === m.sender) pending.incoming.set(String(m.id), m);
     markDelivered(m.sender);
@@ -864,11 +869,11 @@
     return `<div class="d-shell ${st.view === 'chats' ? 'd-shell-chat-view d-messenger-shell'+(st.chatOpening?' has-chat':'') : ''}">
       <aside class="d-chat-side" aria-label="Nedávné konverzace">
         <header class="d-side-head"><h2>Zprávy <span class="d-badge" id="dSideUnread" ${n ? '' : 'hidden'}>${n}</span></h2><button class="icon-btn" type="button" data-d="view" data-v="chats" title="Všechny zprávy" aria-label="Všechny zprávy">${I('chat')}</button></header>
-        ${st.view==='chats'?' <label class="d-chat-search"><span aria-hidden="true">⌕</span><input id="dChatSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label>':''}
+        <label class="d-chat-search"><span aria-hidden="true">⌕</span><input id="dChatSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="${esc(st.chatSearch)}"></label>
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
-        <header class="d-view-head"><h1>${st.view === 'grid' && st.me.display_name ? `Ahoj, ${esc(st.me.display_name)}!` : current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
+        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : st.view==='community'?hubActions():''}</header>
         ${st.view === 'grid' ? `<button class="d-mood-select" data-d="mood-open" ${st.socialReady?'':'hidden'}>${I('sparkle')} <span data-own-mood>Moje nálada</span><span class="d-mood-edit">· upravit</span></button>` : ''}
         ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
@@ -1132,7 +1137,7 @@
         : emptyInt('eye', 'Zatím tě nikdo neviděl', 'Jakmile si někdo otevře tvůj profil, uvidíš ho tady.', `<button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button>`);
     }
     if (t === 'taps') {
-      body = st.taps.length ? `<div class="d-grid d-grid-int">${st.taps.map((x) => `<div class="d-int${x.seen ? '' : ' is-fresh'}">${tile(x.p, `${TAPS[x.kind][0]} ${TAPS[x.kind][1]}, ${ago(x.created_at)}`)}</div>`).join('')}</div>`
+      body = st.taps.length ? `<div class="d-grid d-grid-int">${st.taps.map((x) => `<div class="d-int${x.seen ? '' : ' is-fresh'}">${tile(x.p, `${I(TAPS[x.kind][0], 'ic-xs')} ${TAPS[x.kind][1]}, ${ago(x.created_at)}`)}</div>`).join('')}</div>`
         : emptyInt('sparkle', 'Žádné tapy', 'Tap je nejrychlejší způsob, jak dát najevo zájem. Pošli ho z detailu profilu.', '');
     }
     if (t === 'favorites') {
@@ -1184,7 +1189,7 @@
     panel.hidden = !show;
     button.classList.toggle('on', show);
     button.setAttribute('aria-expanded', String(show));
-    if (show) { $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', ''); }
+    if (show) { if(document.activeElement?.id==='dChatInput')document.activeElement.blur(); $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', ''); }
     if (st.chat?.followBottom) scrollChatBottom();
   }
 
@@ -1210,7 +1215,7 @@
   }
 
   function filteredConvos() {
-    const query=st.view==='chats'?st.chatSearch.trim().toLocaleLowerCase('cs-CZ'):'';
+    const query=st.chatSearch.trim().toLocaleLowerCase('cs-CZ');
     return (st.convos || []).filter(c=>!query||String(c.display_name||'').toLocaleLowerCase('cs-CZ').includes(query));
   }
   function chatsView() {
@@ -1425,6 +1430,7 @@
     const m = st.me;
     return `<div class="d-pro-settings">
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání NEXO na tomto zařízení.</small></span></label></div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
         <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
@@ -1504,10 +1510,14 @@
     const common = self ? [] : sharedInterests(p);
     return `<div class="d-profile d-profile-detail">
       <header class="d-profile-top">
-        ${!self && profileList(p.id).length > 1 ? `<div class="d-profile-nav"><button type="button" class="icon-btn" data-d="profile-step" data-step="-1" aria-label="Předchozí profil">${I('arrowLeft')}</button><span id="dProfilePosition"></span><button type="button" class="icon-btn" data-d="profile-step" data-step="1" aria-label="Další profil">${I('arrowRight')}</button></div>` : ''}
-        <div class="d-profile-title"><h2>${profileName(p)} ${verBadge(p)}</h2>
-          ${self ? '' : `<button class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${esc(p.id)}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="Oblíbené">${I('star')}</button>`}</div>
-        <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+        <div class="d-profile-identity">
+          <h2><span class="d-profile-name">${profileName(p)}</span> ${verBadge(p)}</h2>
+          <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+        </div>
+        ${self ? '' : `<div class="d-profile-controls">
+          ${profileList(p.id).length > 1 ? `<div class="d-profile-nav" role="group" aria-label="Procházení profilů"><button type="button" class="icon-btn" data-d="profile-step" data-step="-1" aria-label="Předchozí profil">${I('arrowLeft')}</button><span id="dProfilePosition" aria-live="polite"></span><button type="button" class="icon-btn" data-d="profile-step" data-step="1" aria-label="Další profil">${I('arrowRight')}</button></div>` : ''}
+          <button type="button" class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${esc(p.id)}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="Oblíbené">${I('star')}</button>
+        </div>`}
       </header>
       <div class="d-profile-layout">
         <section class="d-profile-media" aria-label="Fotografie">
@@ -1528,7 +1538,7 @@
         </section>
       </div>
       ${self ? '' : `<footer class="d-profile-footer">
-        <div class="d-tapbar">${SEND_TAPS.map((k) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${esc(p.id)}" data-k="${k}">${TAPS[k][0]} ${TAPS[k][1]}</button>`).join('')}</div>
+        <div class="d-tapbar">${SEND_TAPS.map((k) => `<button class="btn btn-ghost btn-sm" data-d="tap" data-id="${esc(p.id)}" data-k="${k}">${I(TAPS[k][0], 'ic-xs')} ${TAPS[k][1]}</button>`).join('')}</div>
         <div class="d-actions">
           <button class="btn btn-grad" data-d="chat" data-id="${esc(p.id)}">${I('chat')} Napsat</button>
           ${p.is_match ? `<span class="d-matched">${I('heart')} Match</span>` : `<button class="btn btn-ghost ${st.likedProfiles.has(p.id) ? 'is-liked' : ''}" data-d="like" data-id="${esc(p.id)}" ${st.likedProfiles.has(p.id) ? 'disabled' : ''}>${I('heart')} ${st.likedProfiles.has(p.id) ? 'Líbí se ti' : 'Líbí se mi'}</button>`}
@@ -1808,7 +1818,7 @@
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
           </div></div>
         <button type="button" class="round round-ghost" id="dStickerToggle" data-d="stickers-toggle" aria-label="Samolepky" aria-controls="chatStickers" aria-expanded="false" title="Samolepky">${I('sticker')}</button>
-        <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
+        <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" enterkeyhint="enter" autocapitalize="sentences" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div></div>`);
     const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true, media: new Map(), mediaPending: new Set(), mediaFailed: new Set() };
@@ -1999,7 +2009,17 @@
     if (!body) return;
     body.scrollTop = body.scrollHeight;
   }
-  const REACTIONS = ['❤️','😂','😍','👍','🔥','😮','😢'];
+  // The database values remain unchanged; only the rendering uses the shared NEXO icon set.
+  const REACTION_ICONS = Object.freeze({
+    '❤️':['heart','Srdce'], '😂':['laugh','Smích'], '😍':['heartEyes','Nadšení'],
+    '👍':['thumbsUp','Palec nahoru'], '🔥':['flame','Oheň'], '😮':['surprise','Překvapení'], '😢':['sad','Smutek']
+  });
+  const REACTIONS = Object.keys(REACTION_ICONS);
+  function reactionButton(emoji,id,own,count=null) {
+    const [icon,label]=REACTION_ICONS[emoji];
+    const title=count===null?label:label+' · '+count;
+    return '<button type="button" class="reaction-icon-button" data-d="react" data-id="'+id+'" data-emoji="'+emoji+'" aria-label="'+esc(title)+'" title="'+esc(title)+'" aria-pressed="'+(own===emoji)+'">'+I(icon)+(count!==null&&count>1?'<span class="reaction-count">'+count+'</span>':'')+'</button>';
+  }
   function messageQuote(m) {
     if (m.reply_to == null) return '';
     const target = chatMessage(st.chat, m.reply_to) || st.chat.quoted?.get(String(m.reply_to));
@@ -2009,9 +2029,9 @@
     if (!st.chatFeatures || m._state) return '';
     const id = esc(m.id), own = m.reactions?.[uid()];
     const counts = REACTIONS.map((emoji) => [emoji, Object.values(m.reactions || {}).filter((x) => x === emoji).length]).filter(([,n]) => n);
-    return `<div class="msg-tools"><button type="button" class="icon-btn" data-d="msg-reply" data-id="${id}" title="Odpovědět" aria-label="Odpovědět na zprávu">↩</button><button type="button" class="icon-btn" data-d="react-menu" data-id="${id}" title="Reagovat" aria-label="Reagovat na zprávu">☺</button></div>
-      ${counts.length ? `<div class="msg-reactions">${counts.map(([emoji,n]) => `<button type="button" data-d="react" data-id="${id}" data-emoji="${emoji}" aria-pressed="${own === emoji}" title="Reakce ${emoji}">${emoji}${n > 1 ? ' ' + n : ''}</button>`).join('')}</div>` : ''}
-      ${String(st.chat.reactionOpen) === String(m.id) ? `<div class="msg-reaction-picker">${REACTIONS.map((emoji) => `<button type="button" data-d="react" data-id="${id}" data-emoji="${emoji}" aria-label="Reakce ${emoji}" aria-pressed="${own === emoji}">${emoji}</button>`).join('')}</div>` : ''}`;
+    return `<div class="msg-tools"><button type="button" class="icon-btn" data-d="msg-reply" data-id="${id}" title="Odpovědět" aria-label="Odpovědět na zprávu">${I('reply')}</button><button type="button" class="icon-btn" data-d="react-menu" data-id="${id}" title="Reagovat" aria-label="Reagovat na zprávu" aria-expanded="${String(st.chat.reactionOpen) === String(m.id)}">${I('smile')}</button></div>
+      ${counts.length ? `<div class="msg-reactions">${counts.map(([emoji,n]) => reactionButton(emoji,id,own,n)).join('')}</div>` : ''}
+      ${String(st.chat.reactionOpen) === String(m.id) ? `<div class="msg-reaction-picker" role="group" aria-label="Vyber reakci">${REACTIONS.map(emoji => reactionButton(emoji,id,own)).join('')}</div>` : ''}`;
   }
   function messageStatus(m, lastMine) {
     if (m._state === 'sending') return '<span class="msg-pending">Odesílám…</span>';
@@ -2077,7 +2097,7 @@
     const input = $('#dChatInput'), submit = $('#dChatForm .d-send');
     if (!input || !submit) return;
     input.style.height = 'auto';
-    input.style.height = Math.min(input.scrollHeight, 132) + 'px';
+    input.style.height = Math.min(input.scrollHeight, document.documentElement.classList.contains('nexo-keyboard') ? 88 : 132) + 'px';
     if (st.chat?.followBottom) scrollChatBottom();
     submit.disabled = !st.chat || !!st.chat.sending || (!input.value.trim() && !st.chat.photo);
     document.querySelectorAll('.d-sticker-choice').forEach((button) => { button.disabled = !!st.chat?.sending; });
@@ -2341,7 +2361,7 @@
         const q = on ? sb.from('favorites').insert({ user_id: uid(), target: id }) : sb.from('favorites').delete().eq('user_id', uid()).eq('target', id);
         const { error } = await q;
         if (error) { toast(esc(errText(error))); break; }
-        el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
+        el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.setAttribute('aria-label',on?'Odebrat z oblíbených':'Přidat do oblíbených');
         if (st.people[id]) st.people[id].favorite = on;
         (st.grid || []).forEach((p) => { if (p.id === id) p.favorite = on; });
         st.interest = null;
@@ -2501,7 +2521,7 @@
       case 'tap': {
         el.disabled = true;
         const { error } = await sb.from('taps').insert({ from_id: uid(), to_id: id, kind: el.dataset.k });
-        toast(error ? esc(errText(error)) : `${TAPS[el.dataset.k][0]} Tap odeslán`);
+        toast(error ? esc(errText(error)) : `${I(TAPS[el.dataset.k][0])} Tap odeslán`);
         break;
       }
       case 'block': {
@@ -2572,6 +2592,7 @@
     const el = ev.target;
     if (!sb || !el.dataset) return;
     const d = el.dataset.d;
+    if(d==='message-sound'){window.NexoMobile?.setSound(uid(),el.checked);return;}
     if(el.matches('input[type=range]')&&el.closest('[data-quick-range]')){applyQuickRange(el);return;}
     if(d==='hub-photo-preview') {
       const img=el.closest('label')?.querySelector('.hub-preview'),file=el.files?.[0];
