@@ -1,34 +1,34 @@
 /* A warmer everyday NEXO. Three readable palettes, shared materials and
    no animated background, live blur or tint on members' photographs. */
-html[data-theme=dark]:has(body.dating-app) { background:#211b1d; }
-html[data-theme=light]:has(body.dating-app) { background:#f6f1e9; }
-html[data-theme=color]:has(body.dating-app) { background:#f8ece6; }
+html[data-theme=dark]:has(body.dating-app) { background:#18191e; }
+html[data-theme=light]:has(body.dating-app) { background:#f5f4f7; }
+html[data-theme=color]:has(body.dating-app) { background:#f8eef4; }
 html[data-theme] body.dating-app {
-  --w-bg:#211b1d; --w-surface:#2b2326; --w-soft:#33292c; --w-text:#f7ede8;
-  --w-muted:#c4b1ac; --w-border:#46383b; --w-strong:#665052; --w-accent:#edb5a4;
-  --w-primary:#e8b3a2; --w-on-primary:#342322; --w-primary-hover:#f2c3b4;
-  --w-hover:#392d31; --w-selected:#503739; --w-input:#251e21;
-  --w-chat-bg:#261e21; --w-chat-in:#382c2f; --w-chat-out:#e2af9e; --w-chat-out-ink:#352323;
-  --w-green:#8cd3b0; --w-danger:#f1a4a8; --w-shadow:0 6px 20px #110c0e35;
-  --w-glow:#34252a;
+  --w-bg:#18191e; --w-surface:#22232a; --w-soft:#2b2c35; --w-text:#f3f1f7;
+  --w-muted:#b8b5c3; --w-border:#383943; --w-strong:#565663; --w-accent:#cbb8f0;
+  --w-primary:#c9b9ee; --w-on-primary:#261c37; --w-primary-hover:#ddd0f8;
+  --w-hover:#30313b; --w-selected:#3c354c; --w-input:#1c1d24;
+  --w-chat-bg:#1c1d25; --w-chat-in:#2e3039; --w-chat-out:#c8b7eb; --w-chat-out-ink:#261c37;
+  --w-green:#8cd3b0; --w-danger:#f1a4b4; --w-shadow:0 6px 20px #10101638;
+  --w-glow:#25232e;
 }
 html[data-theme=light] body.dating-app {
-  --w-bg:#f6f1e9; --w-surface:#fffdf9; --w-soft:#f1e9e1; --w-text:#382c29;
-  --w-muted:#6e5c54; --w-border:#e5d9cd; --w-strong:#cfbdb0; --w-accent:#91513f;
-  --w-primary:#89503f; --w-on-primary:#fffdf9; --w-primary-hover:#713e31;
-  --w-hover:#f1e6dc; --w-selected:#eeddd1; --w-input:#fcf9f4;
-  --w-chat-bg:#f5eee7; --w-chat-in:#fffdf9; --w-chat-out:#ead5c7; --w-chat-out-ink:#382c29;
-  --w-green:#226d50; --w-danger:#a32f48; --w-shadow:0 6px 20px #633e2810;
-  --w-glow:#f0e2d4;
+  --w-bg:#f5f4f7; --w-surface:#fdfcfe; --w-soft:#eeedf2; --w-text:#302d37;
+  --w-muted:#625e6b; --w-border:#dedbe5; --w-strong:#c6c1d1; --w-accent:#72558c;
+  --w-primary:#72558c; --w-on-primary:#ffffff; --w-primary-hover:#5c4176;
+  --w-hover:#eeebf3; --w-selected:#e8e1f1; --w-input:#faf9fc;
+  --w-chat-bg:#f1eff5; --w-chat-in:#fdfcfe; --w-chat-out:#e2d8ef; --w-chat-out-ink:#30283b;
+  --w-green:#226d50; --w-danger:#a32f48; --w-shadow:0 6px 20px #30243f0e;
+  --w-glow:#eeebf4;
 }
 html[data-theme=color] body.dating-app {
-  --w-bg:#f8ece6; --w-surface:#fffaf6; --w-soft:#f3e1da; --w-text:#472d30;
-  --w-muted:#755359; --w-border:#e9d4cd; --w-strong:#d4b8af; --w-accent:#a04457;
-  --w-primary:#a04457; --w-on-primary:#fffaf6; --w-primary-hover:#873746;
-  --w-hover:#f5e1dc; --w-selected:#eed4d2; --w-input:#fff8f4;
-  --w-chat-bg:#faeee8; --w-chat-in:#fffaf6; --w-chat-out:#edc8c0; --w-chat-out-ink:#472d30;
-  --w-green:#286e55; --w-danger:#a32e48; --w-shadow:0 6px 22px #79463112;
-  --w-glow:#f3d9ce;
+  --w-bg:#f8eef4; --w-surface:#fffafd; --w-soft:#f3e5ee; --w-text:#422c40;
+  --w-muted:#71566c; --w-border:#ead6e5; --w-strong:#d4b8ce; --w-accent:#a04475;
+  --w-primary:#a04475; --w-on-primary:#ffffff; --w-primary-hover:#87355f;
+  --w-hover:#f5e4ef; --w-selected:#eed3e6; --w-input:#fff8fc;
+  --w-chat-bg:#f9edf5; --w-chat-in:#fffafd; --w-chat-out:#edcde3; --w-chat-out-ink:#422c40;
+  --w-green:#286e55; --w-danger:#a32e48; --w-shadow:0 6px 22px #63345b12;
+  --w-glow:#f0dcec;
 }
 html[data-theme] body.dating-app {
   --bg:var(--w-bg); --bg2:var(--w-soft); --paper:var(--w-text); --text:var(--w-text);
@@ -187,15 +187,15 @@ html[data-theme] body.dating-app .modal-chat .d-compose-input:focus-within { bor
 html[data-theme] body.dating-app .d-auth-entry .d-auth-card { background:var(--w-surface); box-shadow:var(--w-shadow); border-radius:22px; }
 html[data-theme] body.dating-app .d-auth-intro h1 { color:var(--w-text); font-size:clamp(40px,5.6vw,72px); letter-spacing:-.045em; line-height:1.03; }
 html[data-theme] body.dating-app .d-auth-intro p { color:var(--w-muted); }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=light] { background:#f6f1e9; border-color:#e5d9cd; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i { background:#eeddd1; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i:last-child { background:#89503f; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] { background:#211b1d; border-color:#46383b; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i { background:#503739; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i:last-child { background:#e8b3a2; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=color] { background:#f8ece6; border-color:#e9d4cd; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i { background:#edc8c0; }
-html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i:last-child { background:#a04457; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] { background:#f5f4f7; border-color:#dedbe5; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i { background:#e8e1f1; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i:last-child { background:#72558c; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] { background:#18191e; border-color:#383943; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i { background:#3c354c; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i:last-child { background:#c9b9ee; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] { background:#f8eef4; border-color:#ead6e5; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i { background:#edcde3; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i:last-child { background:#a04475; }
 @media(max-width:720px) {
   html[data-theme] body.dating-app .d-grid-browse { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   html[data-theme] body.dating-app .d-person-card { border-radius:14px; }
@@ -212,13 +212,13 @@ html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i:last-chi
 }
 
 /* An honest, personal fallback instead of a generic artificial portrait. */
-html[data-theme] body.dating-app .d-av.d-av-initials { background:#e9cfc1; color:#614035; }
-html[data-theme] body.dating-app .d-av.d-av-tone-1 { background:#e8c9cd; color:#6b3946; }
-html[data-theme] body.dating-app .d-av.d-av-tone-2 { background:#e3d6c6; color:#67503a; }
+html[data-theme] body.dating-app .d-av.d-av-initials { background:#e1d8f1; color:#554074; }
+html[data-theme] body.dating-app .d-av.d-av-tone-1 { background:#efd4e3; color:#783b5e; }
+html[data-theme] body.dating-app .d-av.d-av-tone-2 { background:#d7e3f2; color:#3f5679; }
 html[data-theme] body.dating-app .d-av.d-av-tone-3 { background:#d8e1d6; color:#3e5a48; }
-html[data-theme=dark] body.dating-app .d-av.d-av-initials { background:#503b36; color:#f0d0bf; }
-html[data-theme=dark] body.dating-app .d-av.d-av-tone-1 { background:#57373f; color:#f1c7ce; }
-html[data-theme=dark] body.dating-app .d-av.d-av-tone-2 { background:#514438; color:#ecd9bf; }
+html[data-theme=dark] body.dating-app .d-av.d-av-initials { background:#39304c; color:#dfd0fa; }
+html[data-theme=dark] body.dating-app .d-av.d-av-tone-1 { background:#4a2d43; color:#f3c6e1; }
+html[data-theme=dark] body.dating-app .d-av.d-av-tone-2 { background:#2e3e55; color:#cadcf7; }
 html[data-theme=dark] body.dating-app .d-av.d-av-tone-3 { background:#34483e; color:#c6e0cb; }
 html[data-theme] body.dating-app .d-av.d-av-initials span { font-family:var(--body); font-weight:550; color:inherit; font-size:1.15rem; line-height:1; }
 html[data-theme] body.dating-app .d-tile .d-av.d-av-initials span { font-size:clamp(34px,4vw,48px); }
