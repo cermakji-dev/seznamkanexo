@@ -844,6 +844,12 @@
   function pick(name, cat, val) {
     return `<select name="${name}"><option value="">Neuvedeno</option>${Object.entries(OPT[cat]).map(([k, l]) => `<option value="${k}" ${val === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   }
+  // Keep the native select as the submitted field and no-JS fallback.
+  function profilePick(label,name,cat,val){
+    const choices=OPT[cat], selected=Object.hasOwn(choices,val)?choices[val]:'Neuvedeno';
+    const native=pick(name,cat,val).replace('<select ',`<select id="dNative-${name}" aria-labelledby="dLabel-${name}" `);
+    return `<div class="field d-choice-field"><label id="dLabel-${name}" for="dNative-${name}">${esc(label)}</label>${native}<button class="d-choice-trigger" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="dLabel-${name} dValue-${name}"><span id="dValue-${name}" class="d-choice-value">${esc(selected)}</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>`;
+  }
   const sec = (title, body, open = true) => `<details class="d-sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="d-sec-body">${body}</div></details>`;
 
   /* Registrace profilu ve třech krocích. Data drží st.ob, do databáze se uloží až na konci. */
@@ -1338,21 +1344,21 @@
       ${part('body', 'Tělo a pozice', '', `
         <div class="d-four"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
         <label class="field"><span>Váha (kg)</span><input name="weight" type="number" min="35" max="250" value="${m.weight_kg ?? ''}" /></label>
-        <label class="field"><span>Postava</span>${pick('body_type', 'body_type', m.body_type)}</label>
-        <label class="field"><span>Pozice</span>${pick('position', 'position', m.position)}</label></div>`)}
+        ${profilePick('Postava', 'body_type', 'body_type', m.body_type)}
+        ${profilePick('Pozice', 'position', 'position', m.position)}</div>`)}
       ${part('tribes', 'Kmeny', 'Jak se vidíš. Podle kmenů tě lidé najdou ve filtrech.', chips('tribes', OPT.tribes, m.tribes || []))}
       ${part('tags', 'Zájmy', 'Vyber, co tě baví. Lidi se pak mají na co zeptat.', chips('tags', [...new Set([...INTERESTS, ...(m.tags || [])])], m.tags || []))}
       ${part('meet', 'Vztah a setkání', '', `
-        <div class="d-two"><label class="field"><span>Vztah</span>${pick('relationship', 'relationship', m.relationship)}</label>
-        <label class="field"><span>NSFW fotky</span>${pick('nsfw', 'nsfw', m.nsfw)}</label></div>
+        <div class="d-two">${profilePick('Vztah', 'relationship', 'relationship', m.relationship)}
+        ${profilePick('NSFW fotky', 'nsfw', 'nsfw', m.nsfw)}</div>
         <div class="field"><span>Kde se setkat</span>${chips('meet_at', OPT.meet_at, m.meet_at || [])}</div>`)}
       ${part('id', 'Identita a jazyky', '', `
-        <div class="d-two"><label class="field"><span>Identita</span>${pick('gender', 'gender', m.gender)}</label>
+        <div class="d-two">${profilePick('Identita', 'gender', 'gender', m.gender)}
         <label class="field"><span>Zájmena</span><input name="pronouns" maxlength="20" placeholder="např. on/jeho" value="${esc(m.pronouns || '')}" /></label>
-        <label class="field"><span>Kouření</span>${pick('smoking', 'smoking', m.smoking)}</label></div>
+        ${profilePick('Kouření', 'smoking', 'smoking', m.smoking)}</div>
         <div class="field"><span>Jazyky</span>${chips('languages', LANGS, m.languages || [])}</div>`)}
       ${part('health', 'Zdraví', 'Nepovinné. Co vyplníš, uvidí ostatní v tvém profilu.', `
-        <div class="d-two"><label class="field"><span>HIV status</span>${pick('hiv_status', 'hiv_status', m.hiv_status)}</label>
+        <div class="d-two">${profilePick('HIV status', 'hiv_status', 'hiv_status', m.hiv_status)}
         <label class="field"><span>Poslední test</span><input name="last_tested" type="date" max="${new Date().toISOString().slice(0, 10)}" value="${m.last_tested || ''}" /></label></div>`)}
       <div class="d-pro-save"><span class="muted small" id="dSaveHint">Změny se uloží až tlačítkem.</span><button class="btn btn-grad">Uložit profil</button></div>
     </form>`;
