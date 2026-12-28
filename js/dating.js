@@ -252,7 +252,7 @@
     const rooms=Object.entries(HUB_ROOMS).map(([k,l])=>'<button data-d="hub-room" data-k="'+k+'" class="'+(k===h.room?'on':'')+'" aria-pressed="'+(k===h.room)+'"><span>#</span> '+l+'</button>').join('');
     const titles={moment:'Co ti dnes dělá radost?',activity:'Najdi parťáka na něco hezkého.',room:'Pojď si popovídat.'};
     const desc={moment:'Fotka nebo pár slov z tvého dne. Za 24 hodin zmizí.',activity:'Výlet, káva nebo společná hra. Po celé republice.',room:'Tematické chaty pro členy NEXO. Zprávy jsou viditelné 7 dní.'};
-    return '<div class="hub-shell"><nav class="hub-tabs" aria-label="Komunita">'+tabs+'</nav><div class="hub-intro"><div><h2>'+titles[h.tab]+'</h2><p>'+desc[h.tab]+'</p></div><div class="hub-intro-actions">'+
+    return '<div class="hub-shell '+(room?'is-room':'')+'"><nav class="hub-tabs" aria-label="Komunita">'+tabs+'</nav><div class="hub-intro"><div><h2>'+titles[h.tab]+'</h2><p>'+desc[h.tab]+'</p></div><div class="hub-intro-actions">'+
       (!room&&hubCanPost()?'<button class="btn btn-grad" data-d="hub-new">'+I('plus')+' '+(h.tab==='moment'?'Přidat momentku':'Navrhnout aktivitu')+'</button>':'')+
       '<button class="icon-btn" data-d="hub-refresh" title="Obnovit" aria-label="Obnovit">'+I('refresh')+'</button></div></div>'+
       (!hubCanPost()?'<p class="notice">Přispívat můžeš s viditelným profilem. V inkognitu můžeš číst.</p>':'')+

@@ -431,3 +431,14 @@ html[data-theme] body.dating-app .hub-room-compose button {background:var(--chat
 @media(max-width:720px){
   html[data-theme] body.dating-app .d-page:has(.d-messenger-shell.has-chat) {width:100%;max-width:100%;padding-inline:0;}
 }
+/* Fit the room to the available content viewport, not a second vh-based scroll region. */
+html[data-theme] body.dating-app .d-shell .d-main:has(> .hub-shell.is-room) {display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;scrollbar-gutter:auto;}
+html[data-theme] body.dating-app .hub-shell.is-room {display:flex;flex-direction:column;flex:1;min-height:0;width:100%;gap:10px;}
+html[data-theme] body.dating-app .hub-shell.is-room > :not(.hub-room-panel) {flex:none;}
+html[data-theme] body.dating-app .hub-shell.is-room .hub-intro {padding:10px 13px;}
+html[data-theme] body.dating-app .hub-shell.is-room .hub-intro h2 {font-size:17px;margin-bottom:3px;}
+html[data-theme] body.dating-app .hub-shell.is-room .hub-room-panel {flex:1;height:auto;min-height:0;}
+@media(max-height:570px){
+  html[data-theme] body.dating-app .hub-shell.is-room .hub-intro {display:none;}
+  html[data-theme] body.dating-app .hub-shell.is-room {gap:6px;}
+}
