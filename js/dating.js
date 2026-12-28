@@ -84,7 +84,7 @@
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
-    chat: null, autoChat: false, live: null, hb: null, unreadMsgs: 0,
+    chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
     chatSearch: '', hub: newHub(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
@@ -415,43 +415,22 @@
     else window.scrollTo({ top, behavior: 'instant' });
   }
   const chatRoute = () => /^#zpravy\/([0-9a-f-]{36})$/i.exec(location.hash)?.[1] || null;
-  function closeConversation() { st.autoChat=false; st.chatSeq++; st.chatOpening=null; disposeChat(); }
-  // Resume a read thread on deliberate desktop entry only. Never undo Back.
-  function defaultChatCandidate(rows) {
-    return (rows || []).filter(c => c.other !== uid() && /^[0-9a-f-]{36}$/i.test(c.other || '') &&
-      c.unread != null && Number(c.unread) === 0 && (c.last_body || c.last_has_image || c.last_kind))
-      .sort((a,b) => (Date.parse(b.last_at) || 0) - (Date.parse(a.last_at) || 0))[0];
-  }
-  function armDefaultChat() {
-    st.autoChat = st.view === 'chats' && !chatRoute() && window.matchMedia('(min-width:1050px)').matches;
-  }
-  function maybeOpenDefaultChat() {
-    if (!st.autoChat || !st.booted || !st.me || st.convosLoading || st.convos === null || !$('#dChatStage')) return;
-    st.autoChat = false;
-    if (st.view !== 'chats' || chatRoute() || st.chat || st.chatOpening || st.convosError ||
-        st.chatSearch.trim() || $('#modal.open') || !window.matchMedia('(min-width:1050px)').matches) return;
-    const candidate = defaultChatCandidate(st.convos);
-    if (!candidate) return;
-    history.replaceState({view:'chats',chat:candidate.other}, '', '#zpravy/'+candidate.other);
-    openChat(candidate.other,false);
-  }
+  function closeConversation() { st.chatSeq++; st.chatOpening=null; disposeChat(); }
   function goView(v, push = true) {
     const VIEW_SLUG = viewSlugs();
     if (!VIEW_SLUG[v]) v = 'grid';
     if (push && location.hash !== '#' + VIEW_SLUG[v]) history.pushState({ view: v }, '', '#' + VIEW_SLUG[v]);
-    if (st.view === v) { st.autoChat=false; closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
+    if (st.view === v) { closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
     viewScroll.set(st.view, viewScrollTop());
     closeModal(); closeConversation();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
     if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
     st.view = v;
-    if (v === 'chats' && push) armDefaultChat();
     if (v === 'chats' && st.convos !== null && !st.convosLoading) loadConvos();
     if (v === 'interest') { loadInterest(); loadTaps(); }
     if (v === 'grid' && !st.grid) resetGrid();
     draw();
     scrollViewTo(viewScroll.get(v) || 0);
-    maybeOpenDefaultChat();
   }
   // Zpět / vpřed v prohlížeči přepíná záložky
   addEventListener('popstate', () => { if (st.me) { const other=chatRoute(); if(other)openChat(other,false);else goView(viewFromHash() || 'grid', false); } });
@@ -695,7 +674,6 @@
     if (st.view === 'chats' && !st.chat) { const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true}); }
     else { drawBadge(); drawChatSide(); }
     if (st.convosQueued) { st.convosQueued = false; loadConvos(); }
-    maybeOpenDefaultChat();
   }
   function drawChatSide() {
     const list = $('#dSideChats');
@@ -2712,7 +2690,7 @@
 
   document.addEventListener('input', (ev) => {
     if(['dChatSearch','dChatListSearch'].includes(ev.target.id)){
-      st.autoChat=false; st.chatSearch=ev.target.value;drawChatSide();
+      st.chatSearch=ev.target.value;drawChatSide();
       const other=$('#'+(ev.target.id==='dChatSearch'?'dChatListSearch':'dChatSearch'));if(other)other.value=st.chatSearch;
       const list=$('#dChatListContent');if(list)list.innerHTML=chatsView();return;
     }
@@ -2770,8 +2748,7 @@
     });
     if (st.session) await loadMe(false);
     st.booted = true;
-    if(st.me)armDefaultChat();
-    draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);else maybeOpenDefaultChat();
+    draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);
   }
   async function loadMe(redraw = true) {
     const owner = uid();
@@ -2785,7 +2762,7 @@
     st.loadError = false; st.me = data || null;
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
-    if (redraw) {if(st.me)armDefaultChat();draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);else maybeOpenDefaultChat();}
+    if (redraw) {draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);}
   }
   window.addEventListener('focus', () => { if (st.session && sb) {loadAccount();if(st.chat)markOpenChatRead();} });
   function passwordModal() {
