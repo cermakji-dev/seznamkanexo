@@ -86,7 +86,7 @@
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
-    album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
+    hub: newHub(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
   const isPlus = () => st.plan === 'plus';
   const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí NEXO+. <a class="link" href="../#clenstvi">Tarify</a>`);
@@ -209,6 +209,160 @@
     finally { el.disabled=false; }
   }
 
+  /* ---------- Komunita ---------- */
+  const HUB_TABS = { moment:'Momentky', activity:'Aktivity', room:'Místnosti' };
+  const HUB_ACTIVITIES = { coffee:'Káva a povídání', gaming:'Gaming', walk:'Procházka', sport:'Sport', culture:'Kultura', other:'Něco jiného' };
+  const HUB_ROOMS = { lounge:'Obývák', gaming:'Gaming', music:'Hudba', travel:'Cestování' };
+  function newHub() { return {tab:'moment',room:'lounge',rows:null,loading:false,error:false,seq:0,drafts:{},photos:new Map(),observer:null,pending:new Set(),posting:false}; }
+  const hubKey = () => st.hub.tab + ':' + (st.hub.tab==='room'?st.hub.room:'');
+  const hubCanPost = () => !!st.me?.show_in_grid && !st.me?.incognito;
+  const hubDate = (d) => new Date(d).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+  const hubRows = () => (st.hub.rows||[]).filter(r=>Date.parse(r.expires_at)>Date.now());
+  function hubCard(r) {
+    const own=r.author===uid(), person={id:r.author,display_name:r.display_name,photos:r.photos};
+    const heading=own?'Ty':esc(r.display_name);
+    const action=own ? '<button type="button" class="link hub-delete" data-d="hub-delete" data-id="'+esc(r.id)+'">Smazat</button>' :
+      '<button type="button" class="link" data-d="hub-report" data-id="'+esc(r.id)+'">Nahlásit</button>';
+    const user='<button type="button" class="hub-person" data-d="open-profile" data-id="'+esc(r.author)+'">'+avatar(person,'d-av-round')+'<span><b>'+heading+'</b><small>'+esc(ago(r.created_at)==='online'?'právě teď':ago(r.created_at))+'</small></span></button>';
+    const content=r.body?'<p class="hub-body">'+esc(r.body)+'</p>':'';
+    if(r.kind==='room') return '<article class="hub-room-message '+(own?'is-mine':'')+'">'+user+'<div class="hub-bubble">'+content+'<div class="hub-actions">'+action+'</div></div></article>';
+    const photo=r.has_image?'<div class="hub-photo" data-hub-photo="'+esc(r.id)+'"><span class="muted small">Načítám fotku…</span></div>':'';
+    const details=r.kind==='activity'?'<div class="hub-activity-meta"><span>'+I('sparkle')+' '+esc(HUB_ACTIVITIES[r.category]||'Aktivita')+'</span><span>'+I('pin')+' '+esc(r.place)+'</span>'+(r.starts_at?'<span>'+I('calendar')+' '+esc(hubDate(r.starts_at))+'</span>':'')+'</div>':'';
+    return '<article class="hub-card"><header>'+user+action+'</header>'+details+content+photo+
+      (own?'':r.kind==='activity'?'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Mám zájem</button>':'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Napsat soukromě</button>')+'</article>';
+  }
+  function hubFeedMarkup() {
+    const h=st.hub,rows=hubRows();
+    if(h.rows===null) return h.error?'<div class="hub-empty"><p>Komunitu se nepodařilo načíst.</p><button class="btn btn-ghost" data-d="hub-refresh">Zkusit znovu</button></div>':'<div class="d-loading" role="status"><span class="spin"></span></div>';
+    if(!rows.length) {
+      const prompts={moment:['image','Zatím žádné momentky','Poděl se o malou radost ze svého dne.'],activity:['calendar','Zatím nikdo nic neplánuje','Navrhni něco, na co bys rád našel parťáka.'],room:['chat','Tady je zatím klid','Začni konverzaci třeba obyčejným ahoj.']};
+      const [ic,title,copy]=prompts[h.tab];
+      return '<div class="hub-empty">'+I(ic)+'<h3>'+title+'</h3><p>'+copy+'</p></div>';
+    }
+    return (h.tab==='room'?[...rows].reverse():rows).map(hubCard).join('');
+  }
+  function hubView() {
+    const h=st.hub,room=h.tab==='room';
+    const tabs=Object.entries(HUB_TABS).map(([k,l])=>'<button data-d="hub-tab" data-k="'+k+'" class="'+(k===h.tab?'on':'')+'" aria-pressed="'+(k===h.tab)+'">'+l+'</button>').join('');
+    const rooms=Object.entries(HUB_ROOMS).map(([k,l])=>'<button data-d="hub-room" data-k="'+k+'" class="'+(k===h.room?'on':'')+'" aria-pressed="'+(k===h.room)+'"><span>#</span> '+l+'</button>').join('');
+    const titles={moment:'Co ti dnes dělá radost?',activity:'Najdi parťáka na něco hezkého.',room:'Pojď si popovídat.'};
+    const desc={moment:'Fotka nebo pár slov z tvého dne. Za 24 hodin zmizí.',activity:'Výlet, káva nebo společná hra. Po celé republice.',room:'Tematické chaty pro členy NEXO. Zprávy jsou viditelné 7 dní.'};
+    return '<div class="hub-shell"><nav class="hub-tabs" aria-label="Komunita">'+tabs+'</nav><div class="hub-intro"><div><h2>'+titles[h.tab]+'</h2><p>'+desc[h.tab]+'</p></div><div class="hub-intro-actions">'+
+      (!room&&hubCanPost()?'<button class="btn btn-grad" data-d="hub-new">'+I('plus')+' '+(h.tab==='moment'?'Přidat momentku':'Navrhnout aktivitu')+'</button>':'')+
+      '<button class="icon-btn" data-d="hub-refresh" title="Obnovit" aria-label="Obnovit">'+I('refresh')+'</button></div></div>'+
+      (!hubCanPost()?'<p class="notice">Přispívat můžeš s viditelným profilem. V inkognitu můžeš číst.</p>':'')+
+      (room?'<nav class="hub-rooms" aria-label="Tematické místnosti">'+rooms+'</nav><section class="hub-room-panel"><div class="hub-room-head"><b># '+HUB_ROOMS[h.room]+'</b><span class="muted small">Veřejná místnost pro členy</span></div><div id="communityFeed" class="hub-feed hub-room-feed" aria-label="Zprávy místnosti">'+hubFeedMarkup()+'</div>'+
+        (hubCanPost()?'<form id="dHubRoom" class="hub-room-compose"><textarea name="body" rows="1" maxlength="1000" required placeholder="Napiš něco milého…" aria-label="Zpráva">'+esc(h.drafts[h.room]||'')+'</textarea><button class="btn btn-grad" aria-label="Odeslat zprávu" '+(h.posting?'disabled':'')+'>'+I('send')+'</button></form>':'')+'</section>':
+        '<div id="communityFeed" class="hub-feed">'+hubFeedMarkup()+'</div>')+'</div>';
+  }
+  function hubClearPhotos(h=st.hub) {
+    h.observer?.disconnect(); h.observer=null;
+    for(const url of h.photos.values()) URL.revokeObjectURL(url);
+    h.photos.clear();
+  }
+  function hubLoadPhotos() {
+    const h=st.hub,owner=uid(),seq=h.seq,feed=$('#communityFeed');
+    if(!feed || st.view!=='community') return;
+    h.observer?.disconnect(); h.observer=null;
+    const active=new Set(hubRows().filter(r=>r.has_image).map(r=>r.id));
+    for(const [id,url] of h.photos) if(!active.has(id)){URL.revokeObjectURL(url);h.photos.delete(id);}
+    async function load(node) {
+      const id=node.dataset.hubPhoto;
+      if(h.photos.has(id)) { show(node,h.photos.get(id)); return; }
+      if(h.pending.has(id)) return;
+      h.pending.add(id);
+      try {
+        const {data,error}=await sb.rpc('nexo_community_photo',{p_id:id});
+        if(error||!data) throw new Error('Fotka není dostupná');
+        if(owner!==uid()||st.hub!==h||seq!==h.seq||st.view!=='community'||!hubRows().some(r=>r.id===id)) return;
+        const raw=atob(data),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+        h.photos.set(id,url);
+        const current=[...document.querySelectorAll('[data-hub-photo]')].find(n=>n.dataset.hubPhoto===id);
+        if(current) show(current,url);
+      } catch { if(node.isConnected) node.textContent='Fotka není dostupná.'; }
+      finally {h.pending.delete(id);}
+    }
+    function show(node,url){if(node.querySelector('img')) return; const img=document.createElement('img');img.src=url;img.alt='Fotografie z momentky';img.loading='lazy';img.draggable=false;node.replaceChildren(img);}
+    const nodes=feed.querySelectorAll('[data-hub-photo]');
+    if(typeof IntersectionObserver==='undefined'){nodes.forEach(load);return;}
+    h.observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){h.observer?.unobserve(e.target);load(e.target);}}),{rootMargin:'250px'});
+    nodes.forEach(n=>h.observer.observe(n));
+  }
+  function hubPaint(forceBottom=false) {
+    const feed=$('#communityFeed'); if(!feed||st.view!=='community') return;
+    const bottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<70,top=feed.scrollTop;
+    feed.innerHTML=hubFeedMarkup();
+    if(st.hub.tab==='room') feed.scrollTop=forceBottom||bottom?feed.scrollHeight:top;
+    hubLoadPhotos();
+  }
+  async function hubFetch(forceBottom=false) {
+    const h=st.hub,owner=uid(),seq=h.seq,key=hubKey();
+    if(!owner||!st.me||st.view!=='community'||h.loading) return;
+    h.loading=true;
+    try {
+      const {data,error}=await sb.rpc('nexo_community_feed',{p_kind:h.tab,p_category:h.tab==='room'?h.room:''});
+      if(owner!==uid()||st.hub!==h||seq!==h.seq||key!==hubKey()) return;
+      if(error) throw error;
+      const next=Array.isArray(data)?data:[],changed=JSON.stringify(h.rows)!==JSON.stringify(next)||h.error;
+      h.rows=next;h.error=false;
+      if(changed||forceBottom) hubPaint(forceBottom);
+    } catch { if(owner===uid()&&st.hub===h&&seq===h.seq){h.error=true;if(!h.rows)hubPaint();} }
+    finally {if(st.hub===h&&seq===h.seq)h.loading=false;}
+  }
+  function hubSwitch(k,room=false) {
+    const h=st.hub;
+    if(room?!Object.hasOwn(HUB_ROOMS,k):!Object.hasOwn(HUB_TABS,k)) return;
+    if((room?h.room:h.tab)===k) return;
+    hubClearPhotos(h);h.seq++;h.loading=false;h.pending=new Set();h.rows=null;h.error=false;
+    if(room)h.room=k;else h.tab=k;
+    draw();
+  }
+  function hubNew() {
+    if(!hubCanPost()) return;
+    const moment=st.hub.tab==='moment';
+    modal('<form id="dHubNew" class="d-form" data-kind="'+(moment?'moment':'activity')+'"><h2>'+(moment?'Nová momentka':'Navrhni společnou aktivitu')+'</h2>'+
+      (moment?'<p class="muted">Momentka bude v komunitě viditelná 24 hodin.</p>':'<label class="field"><span>Co podnikneme?</span><select name="category">'+Object.entries(HUB_ACTIVITIES).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="field"><span>Město nebo oblast</span><input name="place" maxlength="100" required placeholder="Např. Brno, Severní Čechy"></label><label class="field"><span>Termín (nepovinný)</span><input name="starts" type="datetime-local"></label>')+
+      '<label class="field"><span>'+(moment?'Jak se dnes máš?':'Popiš, co máš v plánu')+'</span><textarea name="body" rows="4" maxlength="1000" '+(moment?'':'required')+' placeholder="'+(moment?'Třeba malá radost ze dne…':'Koho bys rád potkal?')+'"></textarea></label>'+
+      (moment?'<label class="field"><span>Fotografie (nepovinná)</span><input type="file" name="photo" accept="image/*" data-d="hub-photo-preview"><img class="hub-preview" hidden alt="Náhled fotografie"></label>':'')+
+      '<button class="btn btn-grad btn-block">Zveřejnit</button></form>','modal-hub');
+  }
+  async function hubPublish(form,fd) {
+    const h=st.hub,owner=uid(),seq=h.seq,room=form.id==='dHubRoom',roomName=h.room,kind=room?'room':form.dataset.kind;
+    if(!hubCanPost()||h.posting) return;
+    h.posting=true; const btn=form.querySelector('button:last-child');if(btn)btn.disabled=true;
+    try{
+      let image=null,starts=null;
+      const file=fd.get('photo');
+      if(file?.size){
+        if(file.size>20*1024*1024)throw new Error('Fotka může mít nejvýše 20 MB.');
+        let blob=await processImage(file,1000); if(blob.size>600000)blob=await processImage(file,700);
+        if(blob.size>600000)throw new Error('Fotku se nepodařilo dostatečně zmenšit.');
+        const bytes=new Uint8Array(await blob.arrayBuffer());let raw='';
+        for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192)); image=btoa(raw);
+      }
+      if(fd.get('starts'))starts=new Date(fd.get('starts')).toISOString();
+      if(owner!==uid()||st.hub!==h) return;
+      const {error}=await sb.rpc('nexo_community_publish',{p_kind:kind,p_category:room?roomName:kind==='activity'?String(fd.get('category')):'',p_body:String(fd.get('body')||''),p_place:String(fd.get('place')||''),p_starts_at:starts,p_image:image});
+      if(owner!==uid()||st.hub!==h)return;
+      if(error)throw error;
+      if(room){h.drafts[roomName]='';if(form.isConnected)form.reset();}
+      else if(form.isConnected){closeModal();toast('Příspěvek zveřejněn.');}
+      if(seq===h.seq){h.seq++;h.loading=false;h.pending=new Set();await hubFetch(room);}
+    }catch(error){if(owner===uid()&&st.hub===h)toast(esc(errText(error)));}
+    finally{if(st.hub===h){h.posting=false;if(btn?.isConnected)btn.disabled=false;const current=$('#dHubRoom button');if(current)current.disabled=false;}}
+  }
+  function hubReport(id) {
+    modal('<form id="dHubReport" class="d-form" data-id="'+esc(id)+'"><h2>Nahlásit příspěvek</h2><label class="field"><span>Důvod</span><select name="reason">'+Object.entries(REASONS).map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('')+'</select></label><label class="field"><span>Podrobnosti</span><textarea name="details" maxlength="600" rows="3"></textarea></label><button class="btn btn-grad btn-block">Odeslat hlášení</button></form>');
+  }
+  async function hubDelete(el,id) {
+    if(!el.dataset.confirm){el.dataset.confirm='1';el.textContent='Opravdu smazat?';return;}
+    const h=st.hub,owner=uid();el.disabled=true;
+    try {const {data,error}=await sb.rpc('nexo_community_delete',{p_id:id});if(owner!==uid()||st.hub!==h)return;if(error||!data)throw error||new Error('Příspěvek není dostupný.');h.rows=(h.rows||[]).filter(r=>r.id!==id);h.seq++;h.loading=false;hubPaint();hubFetch();}
+    catch(error){if(owner===uid())toast(esc(errText(error)));}finally{el.disabled=false;}
+  }
+  // Poll the open community only; room updates never replace the composer or other columns.
+  setInterval(()=>{if(st.view==='community'&&st.me&&document.visibilityState==='visible'){const feed=$('#communityFeed');if(feed&&hubRows().length!==(st.hub.rows||[]).length)hubPaint();hubFetch();}},12000);
+
   function toast(msg) {
     const t = $('#toast');
     t.innerHTML = msg;
@@ -240,7 +394,7 @@
   const verBadge = (p) => (p.verified ? `<span class="d-ver" title="Ověřený profil" aria-label="Ověřený profil">${I('check')}</span>` : '');
   /* ---------- Záložky v adrese: #okoli, #swipe, #zajem, #zpravy, #profil ---------- */
   // (funkce, ne konstanta: volá se už při založení stavu st, dřív než proběhne tenhle řádek)
-  function viewSlugs() { return { grid: 'okoli', swipe: 'swipe', interest: 'zajem', chats: 'zpravy', me: 'profil' }; }
+  function viewSlugs() { return { grid: 'okoli', swipe: 'swipe', interest: 'zajem', community: 'komunita', chats: 'zpravy', me: 'profil' }; }
   function viewFromHash() {
     let h = (location.hash || '').slice(1); try { h = decodeURIComponent(h); } catch {}
     const m = viewSlugs();
@@ -262,6 +416,7 @@
     viewScroll.set(st.view, viewScrollTop());
     closeModal();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
+    if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
     st.view = v;
     if (v === 'chats' && st.convos !== null && !st.convosLoading) loadConvos();
     if (v === 'interest') { loadInterest(); loadTaps(); }
@@ -602,6 +757,7 @@
     if (st.view === 'swipe') bindDrag();
     if (st.view === 'grid') observeGrid(); else st.gridObserver?.disconnect();
     refreshVisibleMoods();
+    if(st.view==='community'){hubLoadPhotos();if(st.hub.rows===null&&!st.hub.error)hubFetch(true);else if(st.hub.tab==='room'){const feed=$('#communityFeed');if(feed)feed.scrollTop=feed.scrollHeight;}}
   }
   function drawBadge() {
     const n = st.unreadMsgs, k = interestNew();
@@ -692,12 +848,13 @@
   }
 
   function shell() {
-    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
+    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['community','Komunita','users'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
     let body = '';
     if (st.view === 'grid') body = gridView();
     if (st.view === 'swipe') body = swipeView();
     if (st.view === 'interest') body = interestView();
     if (st.view === 'chats') body = chatsView();
+    if(st.view==='community') body=hubView();
     if (st.view === 'me') body = meView();
     const n = st.unreadMsgs, k = interestNew();
     const badge = (key) => (key === 'chats' ? `<b id="dBadge" class="d-badge" ${n ? '' : 'hidden'}>${n}</b>` : key === 'interest' ? `<b id="dBadgeI" class="d-badge" ${k ? '' : 'hidden'}>${k}</b>` : '');
@@ -1965,6 +2122,12 @@
         el.innerHTML = I(show ? 'eyeOff' : 'eye');
         break;
       }
+      case 'hub-tab': hubSwitch(el.dataset.k); break;
+      case 'hub-room': hubSwitch(el.dataset.k,true); break;
+      case 'hub-refresh': st.hub.error=false;hubFetch();break;
+      case 'hub-new': hubNew(); break;
+      case 'hub-delete': await hubDelete(el,id); break;
+      case 'hub-report': hubReport(id);break;
       case 'mood-open': moodModal(); break;
       case 'mood-set': await setMood(el); break;
       case 'chat-pin': await toggleChatPin(el,id); break;
@@ -2179,6 +2342,7 @@
         const { error } = await sb.from('blocks').insert({ blocker: uid(), blocked: id });
         if (error) { toast(esc(errText(error))); break; }
         delete st.people[id];
+        if(st.hub.rows){st.hub.rows=st.hub.rows.filter(r=>r.author!==id);hubPaint();}
         st.grid = st.grid && st.grid.filter((p) => p.id !== id);
         st.deck = st.deck && st.deck.filter((p) => p.id !== id);
         st.convos = null; loadConvos();
@@ -2241,6 +2405,12 @@
     const el = ev.target;
     if (!sb || !el.dataset) return;
     const d = el.dataset.d;
+    if(d==='hub-photo-preview') {
+      const img=el.closest('label')?.querySelector('.hub-preview'),file=el.files?.[0];
+      if(img){img.hidden=true;img.removeAttribute('src');}
+      if(file&&img){try{const blob=await processImage(file,700);if(!img.isConnected||el.files?.[0]!==file)return;const reader=new FileReader();reader.onload=()=>{if(img.isConnected&&el.files?.[0]===file){img.src=reader.result;img.hidden=false;}};reader.readAsDataURL(blob);}catch{toast('Fotografii se nepodařilo načíst.');}}
+      return;
+    }
     if (d === 'photo-add') {
       const files = [...el.files].slice(0, 6 - st.me.photos.length);
       if (!files.length) return;
@@ -2285,7 +2455,7 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
-    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters'].includes(f.id)) return;
+    if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dHubNew', 'dHubRoom', 'dHubReport'].includes(f.id)) return;
     ev.preventDefault();
     const fd = new FormData(f);
     if (f.id === 'dChatForm') {
@@ -2297,6 +2467,12 @@
       try { await sendMessage(t,null,photo ? {_file:photo.file,_localUrl:photo.url,image_mode:photo.mode,_hours:photo.hours} : {}); }
       finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
       return;
+    }
+    if (f.id==='dHubNew'||f.id==='dHubRoom'){await hubPublish(f,fd);return;}
+    if(f.id==='dHubReport'){
+      const btn=f.querySelector('button'),owner=uid();if(btn.disabled)return;btn.disabled=true;
+      try{const {error}=await sb.rpc('nexo_community_report',{p_id:f.dataset.id,p_reason:fd.get('reason'),p_details:String(fd.get('details')||'')});if(uid()!==owner)return;if(error)throw error;if(f.isConnected)closeModal();toast('Děkujeme, hlášení prověříme.');}
+      catch(e){if(uid()===owner)toast(esc(errText(e)));}finally{btn.disabled=false;}return;
     }
     if (f.id === 'dAuth') {
       if (st.busy) return;
@@ -2389,6 +2565,7 @@
   });
 
   document.addEventListener('input', (ev) => {
+    if(ev.target.closest('#dHubRoom')) st.hub.drafts[st.hub.room]=ev.target.value;
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
     if (ev.target.id === 'dChatInput') { saveDraft(st.chat,ev.target.value); syncComposer(); if (ev.target.value) sendTyping(); }
     if (ev.target.closest && ev.target.closest('#dProfile')) {
@@ -2434,7 +2611,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { if (st.chat) closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { if (st.chat) closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);

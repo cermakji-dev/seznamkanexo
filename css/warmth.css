@@ -267,3 +267,66 @@ html[data-theme] body.dating-app .d-common-interests { background:var(--w-soft);
 html[data-theme] body.dating-app .d-common-interests h3 { display:flex; align-items:center; gap:6px; color:var(--w-accent); font-size:14px; margin:0 0 8px; }
 html[data-theme] body.dating-app .d-pin-mark { font-size:11px; margin-right:4px; flex:none; }
 @media(max-width:720px) { html[data-theme] body.dating-app .d-mood-chip { font-size:11px; padding:4px 6px; } }
+
+/* Community: three calm destinations, a readable feed and a compact room composer. */
+html[data-theme] body.dating-app .hub-shell { display:grid; gap:16px; max-width:860px; min-width:0; margin-inline:auto; }
+html[data-theme] body.dating-app .hub-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; background:var(--w-soft); padding:4px; border:1px solid var(--w-border); border-radius:13px; }
+html[data-theme] body.dating-app .hub-tabs button { min-width:0; border:0; color:var(--w-muted); background:none; padding:10px 5px; font-size:14px; border-radius:9px; font-weight:550; }
+html[data-theme] body.dating-app .hub-tabs button.on { color:var(--w-text); background:var(--w-surface); box-shadow:0 1px 3px #20141d12; }
+html[data-theme] body.dating-app .hub-intro { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; padding:17px 18px; border:1px solid var(--w-border); background:var(--w-soft); border-radius:15px; }
+html[data-theme] body.dating-app .hub-intro h2 { font-size:20px; letter-spacing:-.025em; color:var(--w-text); margin:0 0 6px; font-weight:650; }
+html[data-theme] body.dating-app .hub-intro p { margin:0; color:var(--w-muted); font-size:13px; line-height:1.55; }
+html[data-theme] body.dating-app .hub-intro-actions { display:flex; gap:8px; align-items:center; }
+html[data-theme] body.dating-app .hub-intro-actions .btn { font-size:13px; padding:10px 14px; white-space:nowrap; }
+html[data-theme] body.dating-app .hub-intro-actions .icon-btn { background:var(--w-surface); color:var(--w-muted); border:1px solid var(--w-border); }
+html[data-theme] body.dating-app .hub-feed { display:grid; gap:12px; min-width:0; }
+html[data-theme] body.dating-app .hub-card { display:grid; gap:13px; border:1px solid var(--w-border); border-radius:15px; padding:15px; background:var(--w-surface); box-shadow:var(--w-shadow); min-width:0; }
+html[data-theme] body.dating-app .hub-card header { display:flex; align-items:center; justify-content:space-between; gap:12px; min-width:0; }
+html[data-theme] body.dating-app .hub-person { display:flex; align-items:center; gap:10px; min-width:0; border:0; padding:0; background:none; color:var(--w-text); text-align:left; }
+html[data-theme] body.dating-app .hub-person .d-av { width:42px; height:42px; aspect-ratio:1; position:relative; flex:none; border-radius:50%; overflow:hidden; }
+html[data-theme] body.dating-app .hub-person .d-av img { width:100%;height:100%;object-fit:cover; }
+html[data-theme] body.dating-app .hub-person > span { display:grid; gap:3px; min-width:0; }
+html[data-theme] body.dating-app .hub-person b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+html[data-theme] body.dating-app .hub-person small { color:var(--w-muted); font-size:11px; }
+html[data-theme] body.dating-app .hub-card .link, html[data-theme] body.dating-app .hub-actions .link { font-size:11px; color:var(--w-muted); flex:none; }
+html[data-theme] body.dating-app .hub-body { margin:0; color:var(--w-text); font-size:15px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+html[data-theme] body.dating-app .hub-photo { display:grid; place-items:center; background:var(--w-soft); border-radius:11px; overflow:hidden; min-height:110px; max-height:460px; }
+html[data-theme] body.dating-app .hub-photo img { display:block; width:100%; height:auto; max-height:460px; object-fit:contain; }
+html[data-theme] body.dating-app .hub-activity-meta { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+html[data-theme] body.dating-app .hub-activity-meta span { display:inline-flex; gap:5px; align-items:center; color:var(--w-accent); padding:5px 8px; border-radius:8px; background:var(--w-soft); font-size:12px; overflow-wrap:anywhere; min-width:0; }
+html[data-theme] body.dating-app .hub-contact { justify-self:start; min-height:38px; padding:8px 12px; font-size:13px; }
+html[data-theme] body.dating-app .hub-empty { display:grid; gap:7px; place-items:center; text-align:center; padding:35px 18px; background:var(--w-surface); border:1px solid var(--w-border); border-radius:15px; color:var(--w-muted); }
+html[data-theme] body.dating-app .hub-empty > .ic { width:30px; height:30px; color:var(--w-accent); margin-bottom:4px; }
+html[data-theme] body.dating-app .hub-empty h3 { margin:0; color:var(--w-text); font-size:17px; }
+html[data-theme] body.dating-app .hub-empty p { margin:0; line-height:1.5; font-size:13px; }
+html[data-theme] body.dating-app .hub-rooms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+html[data-theme] body.dating-app .hub-rooms button { min-width:0; background:var(--w-surface); color:var(--w-muted); padding:10px 6px; font-size:12px; border:1px solid var(--w-border); border-radius:10px; }
+html[data-theme] body.dating-app .hub-rooms button.on { background:var(--w-selected); color:var(--w-text); border-color:var(--w-accent); }
+html[data-theme] body.dating-app .hub-rooms button span { color:var(--w-accent); }
+html[data-theme] body.dating-app .hub-room-panel { display:flex; flex-direction:column; min-height:330px; height:clamp(340px,52dvh,620px); min-width:0; border:1px solid var(--w-border); border-radius:14px; overflow:hidden; background:var(--w-chat-bg); }
+html[data-theme] body.dating-app .hub-room-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:5px; padding:12px 14px; background:var(--w-surface); border-bottom:1px solid var(--w-border); color:var(--w-text); }
+html[data-theme] body.dating-app .hub-room-feed { display:flex; flex-direction:column; flex:1; min-height:0; padding:14px; overflow-y:auto; overscroll-behavior:contain; }
+html[data-theme] body.dating-app .hub-room-feed .hub-empty { margin:auto 0; border:0; background:none; }
+html[data-theme] body.dating-app .hub-room-message { display:flex; flex-direction:column; align-items:flex-start; gap:5px; max-width:min(86%,550px); }
+html[data-theme] body.dating-app .hub-room-message.is-mine { align-self:flex-end; align-items:flex-end; }
+html[data-theme] body.dating-app .hub-room-message .hub-person .d-av { width:29px; height:29px; }
+html[data-theme] body.dating-app .hub-room-message .hub-person b { font-size:12px; }
+html[data-theme] body.dating-app .hub-room-message .hub-person small { font-size:10px; }
+html[data-theme] body.dating-app .hub-bubble { background:var(--w-surface); border:1px solid var(--w-border); color:var(--w-text); border-radius:3px 13px 13px 13px; padding:8px 12px; min-width:65px; max-width:100%; }
+html[data-theme] body.dating-app .hub-room-message.is-mine .hub-bubble { background:var(--w-selected); border-radius:13px 3px 13px 13px; }
+html[data-theme] body.dating-app .hub-bubble .hub-body { font-size:14px; }
+html[data-theme] body.dating-app .hub-actions { display:flex; justify-content:flex-end; margin-top:4px; }
+html[data-theme] body.dating-app .hub-room-compose { display:flex; gap:8px; align-items:flex-end; padding:10px; background:var(--w-surface); border-top:1px solid var(--w-border); }
+html[data-theme] body.dating-app .hub-room-compose textarea { flex:1; min-width:0; resize:vertical; max-height:95px; min-height:44px; padding:12px; color:var(--w-text); background:var(--w-input); border:1px solid var(--w-border); border-radius:10px; font:inherit; }
+html[data-theme] body.dating-app .hub-room-compose button { width:44px; height:44px; padding:0; flex:none; }
+html[data-theme] body.dating-app .hub-preview { max-height:220px; width:100%; object-fit:contain; border-radius:10px; background:var(--w-soft); }
+html[data-theme] body.dating-app .hub-preview[hidden] { display:none; }
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-shell .d-tabs { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  html[data-theme] body.dating-app .d-shell .d-tabs button span { font-size:10px; }
+  html[data-theme] body.dating-app .hub-intro { padding:13px; }
+  html[data-theme] body.dating-app .hub-intro h2 { font-size:18px; }
+  html[data-theme] body.dating-app .hub-card { padding:12px; }
+  html[data-theme] body.dating-app .hub-room-panel { height:clamp(320px,48dvh,520px); }
+  html[data-theme] body.dating-app .hub-rooms button { padding:9px 3px; font-size:11px; }
+}
