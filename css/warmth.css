@@ -373,7 +373,7 @@ html[data-theme] body.dating-app .d-chat-inline .d-chat-jump { align-self:center
 html[data-theme] body.dating-app .d-chat-inline .d-chat-jump[hidden] {display:none!important;}
 html[data-theme] body.dating-app .d-chat-opening { display:flex; flex-direction:column; padding:14px; flex:1; min-height:0; border:1px solid var(--w-border); border-radius:15px; background:var(--w-surface); }
 html[data-theme] body.dating-app .d-chat-opening .d-loading { flex:1; display:grid; place-items:center; }
-html[data-theme] body.dating-app .d-messenger-welcome { display:none; }
+
 html[data-theme] body.dating-app .d-chat-search { display:flex; align-items:center; gap:7px; background:var(--w-input); border:1px solid var(--w-border); border-radius:10px; padding:7px 10px; margin:0 2px 8px; color:var(--w-muted); }
 html[data-theme] body.dating-app .d-chat-search input { width:100%; min-width:0; background:transparent; color:var(--w-text); border:0; outline:0; font:inherit; font-size:12px; }
 html[data-theme] body.dating-app .d-chat-search:focus-within { border-color:var(--w-accent); }
@@ -396,11 +396,7 @@ html[data-theme=dark] body.dating-app .d-chat-inline[data-tone=blue] {--chat-bg:
   html[data-theme] body.dating-app .d-messenger-shell { grid-template-columns:clamp(215px,21vw,290px) minmax(0,1fr) clamp(170px,15vw,205px);grid-template-areas:"chat content right";max-width:none;gap:clamp(12px,1.8vw,25px); }
   html[data-theme] body.dating-app .d-messenger-shell .d-chat-side {display:flex;min-height:0;height:100%;}
   html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-main {display:flex;flex-direction:column;}
-  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-chat-stage {flex:1;display:grid;place-items:center;}
-  html[data-theme] body.dating-app .d-messenger-welcome {display:grid;place-items:center;align-content:center;gap:9px;text-align:center;padding:35px;min-height:210px;width:100%;border:1px solid var(--w-border);border-radius:16px;background:var(--w-surface);}
-  html[data-theme] body.dating-app .d-messenger-welcome .ic {width:38px;height:38px;color:var(--w-accent);}
-  html[data-theme] body.dating-app .d-messenger-welcome h2,html[data-theme] body.dating-app .d-messenger-welcome p {margin:0;}
-  html[data-theme] body.dating-app .d-messenger-list {display:none;}
+  html[data-theme] body.dating-app .d-messenger-shell:not(.has-chat) .d-chat-stage {display:block;flex:0 0 auto;min-width:0;}
 }
 @media(min-width:721px) and (max-width:1049px) {
   html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-main {padding-right:0;}
@@ -492,7 +488,7 @@ html[data-theme] body.dating-app .d-view-head {margin:2px 0 20px;}
 html[data-theme] body.dating-app .d-view-head h1 {
   font-family:var(--display); font-size:clamp(29px,3.8vw,42px); font-weight:300; letter-spacing:.005em; line-height:1.13;
 }
-html[data-theme] body.dating-app :is(.d-side-head h2,.d-side-filter h2,.d-pro-who h2,.d-profile-top h2,.d-profile-body h2,.pcard-info h2,.hub-intro h2,.d-messenger-welcome h2) {
+html[data-theme] body.dating-app :is(.d-side-head h2,.d-side-filter h2,.d-pro-who h2,.d-profile-top h2,.d-profile-body h2,.pcard-info h2,.hub-intro h2) {
   font-family:var(--display); font-weight:400; letter-spacing:.005em;
 }
 html[data-theme] body.dating-app .d-side-head h2 {font-size:23px;}
@@ -500,7 +496,7 @@ html[data-theme] body.dating-app .d-auth-intro h1 {
   font-family:var(--display); font-weight:300; letter-spacing:-.02em; line-height:1.06;
 }
 html[data-theme] body.dating-app .d-auth-entry .d-auth-card {border:1px solid var(--w-border); border-radius:12px; box-shadow:none;}
-html[data-theme] body.dating-app :is(.d-person-card,.d-pro-head,.d-empty,.hub-card,.hub-intro,.hub-empty,.d-inline-filter-panel,.d-chats .d-threads,.d-messenger-welcome) {
+html[data-theme] body.dating-app :is(.d-person-card,.d-pro-head,.d-empty,.hub-card,.hub-intro,.hub-empty,.d-inline-filter-panel,.d-chats .d-threads) {
   border-radius:10px; box-shadow:none;
 }
 html[data-theme] body.dating-app .d-person-card .d-tile-info b {font-weight:600; letter-spacing:.005em;}
@@ -540,4 +536,24 @@ html[data-theme] body.dating-app .d-track i {height:4px; top:14px;}
   html[data-theme] body.dating-app .d-tabs button.on::after {inset:0 30% auto; height:2px;}
   html[data-theme] body.dating-app :is(.modal:has(.chat),.modal:has(.d-profile-detail)) {border-radius:0;}
   html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-chat-inline {border-radius:0;}
+}
+
+/* Messenger overview: a real inbox at the top, not an empty full-height card. */
+html[data-theme] body.dating-app .d-messenger-list {width:100%;min-width:0;}
+html[data-theme] body.dating-app .d-messenger-list .d-chats {max-width:760px;margin:0;gap:22px;}
+html[data-theme] body.dating-app .d-messenger-list .d-chats .col-title {font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01em;margin:0 0 10px;}
+html[data-theme] body.dating-app .d-messenger-list .d-threads {padding:0;background:transparent;border:0;border-radius:0;}
+html[data-theme] body.dating-app .d-messenger-list .d-thread {padding:12px 10px;min-height:72px;border-bottom:1px solid var(--w-border);border-radius:8px;}
+html[data-theme] body.dating-app .d-messenger-list .d-thread.unread .d-prev {color:var(--w-text);}
+html[data-theme] body.dating-app .d-messenger-list .d-empty {margin:6px 0 0;padding:24px 0;max-width:440px;background:transparent;border:0;box-shadow:none;text-align:left;justify-items:start;}
+html[data-theme] body.dating-app .d-messenger-list .d-empty > .ic {width:32px;height:32px;margin:0 0 10px;color:var(--w-accent);}
+html[data-theme] body.dating-app .d-messenger-list .d-empty h3 {font-family:var(--display);font-size:23px;font-weight:400;}
+html[data-theme] body.dating-app .d-messenger-list .d-empty .btn-row {justify-content:flex-start;}
+html[data-theme] body.dating-app .d-messenger-list .d-empty .d-suggest {justify-content:flex-start;}
+html[data-theme] body.dating-app .d-messenger-list .d-loading {min-height:100px;}
+html[data-theme] body.dating-app .d-chat-list-message {padding:16px 0;}
+html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search {margin:0 0 18px;max-width:760px;min-height:42px;}
+html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search input {font-size:14px;}
+@media(min-width:1050px) {
+  html[data-theme] body.dating-app .d-messenger-list .d-chat-list-search {display:none;}
 }

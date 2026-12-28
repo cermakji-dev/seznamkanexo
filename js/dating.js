@@ -84,7 +84,7 @@
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
-    chat: null, live: null, hb: null, unreadMsgs: 0,
+    chat: null, autoChat: false, live: null, hb: null, unreadMsgs: 0,
     plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
     chatSearch: '', hub: newHub(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
@@ -415,22 +415,43 @@
     else window.scrollTo({ top, behavior: 'instant' });
   }
   const chatRoute = () => /^#zpravy\/([0-9a-f-]{36})$/i.exec(location.hash)?.[1] || null;
-  function closeConversation() { st.chatSeq++; st.chatOpening=null; disposeChat(); }
+  function closeConversation() { st.autoChat=false; st.chatSeq++; st.chatOpening=null; disposeChat(); }
+  // Resume a read thread on deliberate desktop entry only. Never undo Back.
+  function defaultChatCandidate(rows) {
+    return (rows || []).filter(c => c.other !== uid() && /^[0-9a-f-]{36}$/i.test(c.other || '') &&
+      c.unread != null && Number(c.unread) === 0 && (c.last_body || c.last_has_image || c.last_kind))
+      .sort((a,b) => (Date.parse(b.last_at) || 0) - (Date.parse(a.last_at) || 0))[0];
+  }
+  function armDefaultChat() {
+    st.autoChat = st.view === 'chats' && !chatRoute() && window.matchMedia('(min-width:1050px)').matches;
+  }
+  function maybeOpenDefaultChat() {
+    if (!st.autoChat || !st.booted || !st.me || st.convosLoading || st.convos === null || !$('#dChatStage')) return;
+    st.autoChat = false;
+    if (st.view !== 'chats' || chatRoute() || st.chat || st.chatOpening || st.convosError ||
+        st.chatSearch.trim() || $('#modal.open') || !window.matchMedia('(min-width:1050px)').matches) return;
+    const candidate = defaultChatCandidate(st.convos);
+    if (!candidate) return;
+    history.replaceState({view:'chats',chat:candidate.other}, '', '#zpravy/'+candidate.other);
+    openChat(candidate.other,false);
+  }
   function goView(v, push = true) {
     const VIEW_SLUG = viewSlugs();
     if (!VIEW_SLUG[v]) v = 'grid';
     if (push && location.hash !== '#' + VIEW_SLUG[v]) history.pushState({ view: v }, '', '#' + VIEW_SLUG[v]);
-    if (st.view === v) { closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
+    if (st.view === v) { st.autoChat=false; closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
     viewScroll.set(st.view, viewScrollTop());
     closeModal(); closeConversation();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
     if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
     st.view = v;
+    if (v === 'chats' && push) armDefaultChat();
     if (v === 'chats' && st.convos !== null && !st.convosLoading) loadConvos();
     if (v === 'interest') { loadInterest(); loadTaps(); }
     if (v === 'grid' && !st.grid) resetGrid();
     draw();
     scrollViewTo(viewScroll.get(v) || 0);
+    maybeOpenDefaultChat();
   }
   // Zpět / vpřed v prohlížeči přepíná záložky
   addEventListener('popstate', () => { if (st.me) { const other=chatRoute(); if(other)openChat(other,false);else goView(viewFromHash() || 'grid', false); } });
@@ -671,9 +692,10 @@
       toast(esc(errText(result.error)));
     } else st.convos = result.data || [];
     st.unreadMsgs = st.convos.reduce((a, c) => a + (Number(c.unread) || 0), 0);
-    if (st.view === 'chats' && !st.chat) { const input=$('#dChatSearch'),selection=input===document.activeElement;draw();if(selection)$('#dChatSearch')?.focus({preventScroll:true}); }
+    if (st.view === 'chats' && !st.chat) { const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true}); }
     else { drawBadge(); drawChatSide(); }
     if (st.convosQueued) { st.convosQueued = false; loadConvos(); }
+    maybeOpenDefaultChat();
   }
   function drawChatSide() {
     const list = $('#dSideChats');
@@ -1208,8 +1230,7 @@
     if (st.convos === null) return '<div class="d-side-empty" role="status">Načítám zprávy…</div>';
     if (st.convosError && !st.convos?.length) return '<div class="d-side-empty">Zprávy se nepodařilo načíst.<button class="link" data-d="reload-chats">Zkusit znovu</button></div>';
     if (!st.convos?.length) return '<div class="d-side-empty">Až někomu napíšeš, najdeš konverzaci tady.</div>';
-    const query=st.view==='chats'?st.chatSearch.trim().toLocaleLowerCase('cs-CZ'):'';
-    const rows=orderedConvos(st.convos).filter(c=>!query||String(c.display_name||'').toLocaleLowerCase('cs-CZ').includes(query));
+    const rows=orderedConvos(filteredConvos());
     if(!rows.length)return '<p class="d-side-empty">Žádná odpovídající konverzace.</p>';
     return rows.map((c) => `<button class="d-side-thread ${c.unread ? 'unread' : ''} ${(st.chat?.other||st.chatOpening?.other)===c.other?'is-active':''}" ${(st.chat?.other||st.chatOpening?.other)===c.other?'aria-current="true"':''} data-d="chat" data-id="${esc(c.other)}">
       <span class="d-side-avatar">${avatar({ ...c, id: c.other })}${c.online ? '<i class="dot" title="Online"></i>' : ''}</span>
@@ -1218,16 +1239,22 @@
     </button>`).join('');
   }
 
+  function filteredConvos() {
+    const query=st.view==='chats'?st.chatSearch.trim().toLocaleLowerCase('cs-CZ'):'';
+    return (st.convos || []).filter(c=>!query||String(c.display_name||'').toLocaleLowerCase('cs-CZ').includes(query));
+  }
   function chatsView() {
     if (!st.convos) return `<div class="d-loading" role="status"><span class="spin"></span></div>`;
     if (st.convosError && !st.convos.length) return `<div class="d-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="reload-chats">Zkusit znovu</button></div>`;
-    const newMatches = st.convos.filter((c) => c.is_match && !st.pins.has(c.other) && !c.last_body && !c.last_has_image && !c.last_kind);
-    const threads = orderedConvos(st.convos.filter((c) => st.pins.has(c.other) || c.last_kind || c.last_body || c.last_has_image));
+    const rows = filteredConvos();
+    if (!rows.length && st.chatSearch.trim() && st.convos.length) return '<p class="d-chat-list-message muted">Žádná odpovídající konverzace.</p>';
+    const newMatches = rows.filter((c) => c.is_match && !st.pins.has(c.other) && !c.last_body && !c.last_has_image && !c.last_kind);
+    const threads = orderedConvos(rows.filter(c => !newMatches.includes(c)));
     const suggest = (st.grid || []).filter((p) => p.online && !st.convos.some((c) => c.other === p.id)).slice(0, 8);
     return `<div class="d-chats">
       ${newMatches.length ? `<section><h3 class="col-title">${I('heart')} Nové matche <small class="muted">napiš jako první</small></h3><div class="d-row">${newMatches.map((c) => `
         <button class="d-mini unseen" data-d="chat" data-id="${c.other}">${avatar({ ...c, id: c.other })}<small>${esc(c.display_name)}</small></button>`).join('')}</div></section>` : ''}
-      <section><h3 class="col-title">${I('chat')} Konverzace</h3>
+      <section${!threads.length && newMatches.length ? ' hidden' : ''}><h3 class="col-title"${!threads.length ? ' hidden' : ''}>Konverzace</h3>
       ${threads.length ? `<div class="d-threads">${threads.map((c) => `
         <button class="d-thread ${c.unread ? 'unread' : ''}" data-d="chat" data-id="${c.other}">
           ${avatar({ ...c, id: c.other })}
@@ -1235,7 +1262,7 @@
           <span class="muted small d-prev">${c.last_from_me ? `<span class="d-tick ${c.last_read ? 'is-read' : ''}" title="${c.last_read ? 'Přečteno' : 'Odesláno'}">${I(c.last_read ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}${c.last_kind || c.last_body || c.last_has_image ? preview(c) : 'Nový match'}</span></div>
           <div class="d-thread-r"><small class="muted">${c.last_at ? when(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
         </button>`).join('')}</div>`
-      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Tady začínají konverzace</h3><p class="muted">Zkus někomu napsat. I obyčejné ahoj může být dobrý začátek.</p>
+      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Zatím žádné zprávy</h3><p class="muted">Najdi někoho, s kým si budeš rozumět.</p>
         ${suggest.length ? `<div class="d-row d-suggest">${suggest.map((p) => `<button class="d-mini" data-d="chat" data-id="${p.id}">${avatar(p)}<small>${esc(p.display_name)}</small></button>`).join('')}</div>` : `<div class="btn-row"><button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button></div>`}</div>`}</section>
     </div>`;
   }
@@ -1647,7 +1674,7 @@
     modal(`<div class="d-chat-tone-modal"><h2>Barvy konverzace</h2><p class="muted small">Změna platí jen pro tebe na tomto zařízení.</p><div class="d-chat-tone-list">${Object.entries(CHAT_TONES).map(([k,l])=>`<button data-d="chat-tone" data-k="${k}" aria-pressed="${k===active}" class="${k===active?'on':''}"><span class="d-tone-swatch" data-tone="${k}"></span>${l}${k===active?I('check'):''}</button>`).join('')}</div></div>`);
   }
   function setChatTone(k){if(!st.chat||!Object.hasOwn(CHAT_TONES,k))return;try{localStorage.setItem(chatToneKey(st.chat.other),k);}catch{}const el=$('#dChatStage .d-chat-inline');if(el)el.dataset.tone=k;closeModal();}
-  function chatListMarkup(){return '<div class="d-messenger-welcome">'+I('chat')+'<h2>Tvoje konverzace</h2><p class="muted">Vyber si někoho vlevo a pokračuj tam, kde jste skončili.</p></div><div class="d-messenger-list">'+chatsView()+'</div>';}
+  function chatListMarkup(){return '<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
   function chatLoadingMarkup(){return '<div class="d-chat-opening"><button class="icon-btn" data-d="chat-back" aria-label="Zpět na zprávy">'+I('arrowLeft')+'</button><div class="d-loading" role="status" aria-label="Načítám konverzaci"><span class="spin"></span></div></div>';}
   function chatStage(html,active=true){
     const stage=$('#dChatStage');if(!stage)return;
@@ -2684,7 +2711,11 @@
   });
 
   document.addEventListener('input', (ev) => {
-    if(ev.target.id==='dChatSearch'){st.chatSearch=ev.target.value;drawChatSide();return;}
+    if(['dChatSearch','dChatListSearch'].includes(ev.target.id)){
+      st.autoChat=false; st.chatSearch=ev.target.value;drawChatSide();
+      const other=$('#'+(ev.target.id==='dChatSearch'?'dChatListSearch':'dChatSearch'));if(other)other.value=st.chatSearch;
+      const list=$('#dChatListContent');if(list)list.innerHTML=chatsView();return;
+    }
     if(ev.target.closest('#dHubRoom')) st.hub.drafts[st.hub.room]=ev.target.value;
     if (ev.target.matches('.d-track input[type=range]')) syncSlider(ev.target);
     if (ev.target.closest('#dHubRoom') && ev.target.matches('textarea') && ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing&&window.matchMedia('(pointer: fine)').matches){ev.preventDefault();$('#dHubRoom')?.requestSubmit();return;}
@@ -2739,7 +2770,8 @@
     });
     if (st.session) await loadMe(false);
     st.booted = true;
-    draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);
+    if(st.me)armDefaultChat();
+    draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);else maybeOpenDefaultChat();
   }
   async function loadMe(redraw = true) {
     const owner = uid();
@@ -2753,7 +2785,7 @@
     st.loadError = false; st.me = data || null;
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
-    if (redraw) {draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);}
+    if (redraw) {if(st.me)armDefaultChat();draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);else maybeOpenDefaultChat();}
   }
   window.addEventListener('focus', () => { if (st.session && sb) {loadAccount();if(st.chat)markOpenChatRead();} });
   function passwordModal() {
