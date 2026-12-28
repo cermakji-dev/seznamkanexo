@@ -1846,8 +1846,10 @@
     disposeChat();
     chatStage(`<div class="modal-chat d-chat-inline" data-tone="${chatTone(other)}"><div class="chat">
       <div class="chat-head" id="chatHead">${chatHead(p)}</div>
-      <div class="chat-body" id="chatBody" role="log" aria-label="Konverzace" aria-live="polite"><div class="d-loading" role="status"><span class="spin"></span></div></div>
-      <button type="button" class="d-chat-jump" data-d="chat-jump" hidden>↓ Nejnovější zprávy</button>
+      <div class="d-chat-scrollstage">
+        <div class="chat-body" id="chatBody" role="log" aria-label="Konverzace" aria-live="polite"><div class="d-loading" role="status"><span class="spin"></span></div></div>
+        <button type="button" class="d-chat-jump" data-d="chat-jump" hidden><span aria-hidden="true">↓</span> Nejnovější zprávy</button>
+      </div>
       ${stickerPicker()}
       <div id="dComposePreview" class="d-compose-preview" hidden></div>
       <form class="chat-form" id="dChatForm">
