@@ -184,7 +184,10 @@
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
     if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" decoding="async" /></div>`;
-    return `<div class="d-av ${cls}">${window.NexoPortrait ? window.NexoPortrait(p.id || p.other || 'x') : ''}</div>`;
+    const name = String(p.display_name || '').trim();
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('cs-CZ');
+    const tone = hue(p.id || p.other || name || 'x') % 4;
+    return `<div class="d-av d-av-initials d-av-tone-${tone} ${cls}"><span aria-hidden="true">${initials ? esc(initials) : I('user')}</span></div>`;
   }
 
   /* Zmenšení fotky + odstranění EXIF (včetně GPS) přes canvas */
@@ -522,8 +525,8 @@
     const reset = st.authMode === 'reset';
     return `<div class="d-auth d-auth-entry">
       <section class="d-auth-intro">
-        <h1>Seznamka<br> pro kluky.</h1>
-        <p>Potkávej lidi v okolí, navazuj nové vztahy a piš si s těmi, kteří tě zaujmou.</p>
+        <h1>Místo, kde můžeš<br> být sám sebou.</h1>
+        <p>Seznamka pro kluky. Poznej někoho, s kým si budeš rozumět — na rande, přátelství nebo příjemný chat.</p>
         <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
       </section>
       <section class="d-auth-card glass">
@@ -569,7 +572,7 @@
       <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> Je mi 18 nebo víc a souhlasím s pravidly</label>`;
     if (ob.step === 2) body = `
       <h2>Ukaž se</h2>
-      <p class="muted small">Profily s fotkou dostávají mnohem víc zpráv. Hlavní fotka by měla ukazovat tvůj obličej. Z fotek před nahráním odstraníme polohu.</p>
+      <p class="muted small">Přidej fotku, na které se cítíš dobře. Hlavní fotka by měla ukazovat tvůj obličej. Z fotek před nahráním odstraníme polohu.</p>
       <div class="d-photos d-ob-photos">${Array.from({ length: 6 }, (_, i) => ob.previews[i]
         ? `<div class="d-photo"><img src="${ob.previews[i]}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : ''}<button type="button" class="d-ph-del" data-d="ob-photo-del" data-i="${i}" aria-label="Odebrat">${I('x')}</button></div>`
         : `<label class="d-photo d-photo-add ${i === ob.previews.length ? 'next' : ''}">${I('plus')}${i === ob.previews.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="ob-photo" hidden /></label>`).join('')}</div>
@@ -612,7 +615,7 @@
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
-        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
+        <header class="d-view-head"><h1>${st.view === 'grid' && st.me.display_name ? `Ahoj, ${esc(st.me.display_name)}!` : current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : ''}</header>
         ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
         ${body}
@@ -680,7 +683,7 @@
     const n = activeFilters(st.filters);
     if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné lokality.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
     if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat lokalitu</button></div></div>`;
-    return `<div class="d-empty">${I('sparkle')}<h3>Jsi tu mezi prvními</h3><p class="muted">NEXO se teprve rozjíždí a v okolí zatím nikdo není. Pozvi kamarády, čím víc lidí, tím víc se toho děje.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
+    return `<div class="d-empty">${I('sparkle')}<h3>Zatím tu nikdo není</h3><p class="muted">Zkus se podívat do jiné lokality nebo sem pozvi kamaráda. NEXO postupně roste.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
   }
   function exploreModal() {
     modal(`<div class="d-explore"><h2>${I('compass')} Vyber lokalitu</h2>
@@ -875,7 +878,7 @@
   function sideChatRows() {
     if (st.convos === null) return '<div class="d-side-empty" role="status">Načítám zprávy…</div>';
     if (st.convosError && !st.convos?.length) return '<div class="d-side-empty">Zprávy se nepodařilo načíst.<button class="link" data-d="reload-chats">Zkusit znovu</button></div>';
-    if (!st.convos?.length) return '<div class="d-side-empty">Zatím nemáš žádné konverzace.</div>';
+    if (!st.convos?.length) return '<div class="d-side-empty">Až někomu napíšeš, najdeš konverzaci tady.</div>';
     return st.convos.map((c) => `<button class="d-side-thread ${c.unread ? 'unread' : ''}" data-d="chat" data-id="${esc(c.other)}">
       <span class="d-side-avatar">${avatar({ ...c, id: c.other })}${c.online ? '<i class="dot" title="Online"></i>' : ''}</span>
       <span class="d-side-copy"><b>${esc(c.display_name)}</b><small>${c.last_kind || c.last_body || c.last_has_image ? `${c.last_from_me ? 'Ty: ' : ''}${preview(c)}` : c.is_match ? 'Nový match' : 'Nová konverzace'}</small></span>
@@ -900,7 +903,7 @@
           <span class="muted small d-prev">${c.last_from_me ? `<span class="d-tick ${c.last_read ? 'is-read' : ''}" title="${c.last_read ? 'Přečteno' : 'Odesláno'}">${I(c.last_read ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}${preview(c)}</span></div>
           <div class="d-thread-r"><small class="muted">${c.last_at ? when(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
         </button>`).join('')}</div>`
-      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Zatím ticho</h3><p class="muted">Napiš někomu z Okolí nebo mu pošli tap. Na začátek stačí 👋</p>
+      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Tady začínají konverzace</h3><p class="muted">Zkus někomu napsat. I obyčejné ahoj může být dobrý začátek.</p>
         ${suggest.length ? `<div class="d-row d-suggest">${suggest.map((p) => `<button class="d-mini" data-d="chat" data-id="${p.id}">${avatar(p)}<small>${esc(p.display_name)}</small></button>`).join('')}</div>` : `<div class="btn-row"><button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button></div>`}</div>`}</section>
     </div>`;
   }
@@ -946,7 +949,7 @@
         <div class="d-pro-who">
           <h2>${esc(m.display_name)}, ${ageOf(m.birthdate)} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
           <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
-          ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Vyplněné profily dostávají víc zpráv.</p>` : ''}
+          ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Profil můžeš průběžně doplnit vlastním tempem.</p>` : ''}
         </div>
         <button class="btn btn-ghost btn-sm d-pro-preview" data-d="open-profile" data-id="${uid()}">${I('eye')} Jak mě vidí ostatní</button>
       </header>
@@ -1642,7 +1645,7 @@
         <h3>${profileName(st.chat.p)}</h3>
         ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
         ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
-        <p class="muted small">Napiš zprávu nebo pošli samolepku.</p></div>`;
+        <p class="muted small">Stačí i obyčejné ahoj. Začni, až budeš chtít.</p></div>`;
     hydrateChatMedia(st.chat, b);
     st.chat.followBottom = follow;
     if (follow) scrollChatBottom(b);

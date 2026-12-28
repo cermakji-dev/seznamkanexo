@@ -1,0 +1,231 @@
+/* A warmer everyday NEXO. Three readable palettes, shared materials and
+   no animated background, live blur or tint on members' photographs. */
+html[data-theme=dark]:has(body.dating-app) { background:#211b1d; }
+html[data-theme=light]:has(body.dating-app) { background:#f6f1e9; }
+html[data-theme=color]:has(body.dating-app) { background:#f8ece6; }
+html[data-theme] body.dating-app {
+  --w-bg:#211b1d; --w-surface:#2b2326; --w-soft:#33292c; --w-text:#f7ede8;
+  --w-muted:#c4b1ac; --w-border:#46383b; --w-strong:#665052; --w-accent:#edb5a4;
+  --w-primary:#e8b3a2; --w-on-primary:#342322; --w-primary-hover:#f2c3b4;
+  --w-hover:#392d31; --w-selected:#503739; --w-input:#251e21;
+  --w-chat-bg:#261e21; --w-chat-in:#382c2f; --w-chat-out:#e2af9e; --w-chat-out-ink:#352323;
+  --w-green:#8cd3b0; --w-danger:#f1a4a8; --w-shadow:0 6px 20px #110c0e35;
+  --w-glow:#34252a;
+}
+html[data-theme=light] body.dating-app {
+  --w-bg:#f6f1e9; --w-surface:#fffdf9; --w-soft:#f1e9e1; --w-text:#382c29;
+  --w-muted:#6e5c54; --w-border:#e5d9cd; --w-strong:#cfbdb0; --w-accent:#91513f;
+  --w-primary:#89503f; --w-on-primary:#fffdf9; --w-primary-hover:#713e31;
+  --w-hover:#f1e6dc; --w-selected:#eeddd1; --w-input:#fcf9f4;
+  --w-chat-bg:#f5eee7; --w-chat-in:#fffdf9; --w-chat-out:#ead5c7; --w-chat-out-ink:#382c29;
+  --w-green:#226d50; --w-danger:#a32f48; --w-shadow:0 6px 20px #633e2810;
+  --w-glow:#f0e2d4;
+}
+html[data-theme=color] body.dating-app {
+  --w-bg:#f8ece6; --w-surface:#fffaf6; --w-soft:#f3e1da; --w-text:#472d30;
+  --w-muted:#755359; --w-border:#e9d4cd; --w-strong:#d4b8af; --w-accent:#a04457;
+  --w-primary:#a04457; --w-on-primary:#fffaf6; --w-primary-hover:#873746;
+  --w-hover:#f5e1dc; --w-selected:#eed4d2; --w-input:#fff8f4;
+  --w-chat-bg:#faeee8; --w-chat-in:#fffaf6; --w-chat-out:#edc8c0; --w-chat-out-ink:#472d30;
+  --w-green:#286e55; --w-danger:#a32e48; --w-shadow:0 6px 22px #79463112;
+  --w-glow:#f3d9ce;
+}
+html[data-theme] body.dating-app {
+  --bg:var(--w-bg); --bg2:var(--w-soft); --paper:var(--w-text); --text:var(--w-text);
+  --muted:var(--w-muted); --ink:var(--w-on-primary); --panel:var(--w-surface); --panel-solid:var(--w-surface);
+  --line:var(--w-border); --line2:var(--w-strong); --violet:var(--w-accent); --purple:var(--w-accent);
+  --pink:var(--w-accent); --love:var(--w-accent); --surface:var(--w-surface); --surface-2:var(--w-soft);
+  --ui-hover:var(--w-hover); --ui-selected:var(--w-selected); --ui-input:var(--w-input);
+  --ui-header:var(--w-bg); --ui-primary:var(--w-primary); --ui-primary-text:var(--w-on-primary);
+  --ui-primary-hover:var(--w-primary-hover); --ui-incoming:var(--w-chat-in); --ui-outgoing:var(--w-chat-out);
+  --ui-outgoing-text:var(--w-chat-out-ink); --ui-likes:var(--w-selected); --ui-badge:var(--w-selected);
+  --ui-danger:var(--w-danger); --ui-online:var(--w-green);
+  --fg:var(--w-text); --text-2:var(--w-muted); --field:var(--w-input); --card:var(--w-surface);
+  --hover:var(--w-hover); --soft:var(--w-soft); --soft-2:var(--w-selected); --line-strong:var(--w-strong);
+  --sel:var(--w-selected); --sel-fg:var(--w-text); --sel-soft:var(--w-selected); --sel-line:var(--w-accent);
+  --sel-fg-soft:var(--w-text); --act:var(--w-primary); --act-fg:var(--w-on-primary); --act-hover:var(--w-primary-hover);
+  --accent:var(--w-chat-out); --on-accent:var(--w-chat-out-ink); --accent-hover:var(--w-selected);
+  --accent-ink:var(--w-accent); --rule:var(--w-border); --pink-ink:var(--w-accent);
+  --danger-ink:var(--w-danger); --ok-ink:var(--w-green);
+  --chat-surface:var(--w-surface); --chat-bg:var(--w-chat-bg); --chat-tint:var(--w-soft);
+  --chat-ink:var(--w-text); --chat-muted:var(--w-muted); --chat-in:var(--w-chat-in);
+  --chat-out:var(--w-chat-out); --chat-out-ink:var(--w-chat-out-ink);
+  --chat-field:var(--w-input); --chat-edge:var(--w-border); --chat-hover:var(--w-hover);
+  --chat-date:var(--w-soft); --chat-action:var(--w-primary); --chat-action-ink:var(--w-on-primary);
+  --chat-unread:var(--w-selected); --nexo-elevation:var(--w-shadow);
+  background:radial-gradient(ellipse at 42% 0%,var(--w-glow),transparent 52%),var(--w-bg);
+  color:var(--w-text);
+}
+
+/* Consistent, touch-friendly controls, with a quiet focus ring. */
+html[data-theme] body.dating-app .topbar { background:var(--w-surface); border-color:var(--w-border); }
+html[data-theme] body.dating-app .logo { color:var(--w-text); }
+html[data-theme] body.dating-app :is(.app-web,.theme-btn,.nexo-staff-nav a) {
+  border-color:var(--w-border); color:var(--w-muted); background:var(--w-surface); border-radius:11px;
+}
+html[data-theme] body.dating-app :is(.app-web,.theme-btn,.nexo-staff-nav a):hover { background:var(--w-hover); color:var(--w-text); }
+html[data-theme] body.dating-app .theme-menu { background:var(--w-surface); background-image:none; border-color:var(--w-border); box-shadow:var(--w-shadow); }
+html[data-theme] body.dating-app .theme-menu button { color:var(--w-text); }
+html[data-theme] body.dating-app .theme-menu button small { color:var(--w-muted); }
+html[data-theme] body.dating-app .theme-menu button:hover { background:var(--w-hover); }
+html[data-theme] body.dating-app .theme-menu button[aria-checked=true] { background:var(--w-selected); }
+html[data-theme] body.dating-app :is(.btn,.icon-btn) { border-radius:11px; }
+html[data-theme] body.dating-app .btn-grad { background:var(--w-primary); color:var(--w-on-primary); border-color:transparent; }
+html[data-theme] body.dating-app .btn-grad:hover:not([disabled]) { background:var(--w-primary-hover); color:var(--w-on-primary); }
+html[data-theme] body.dating-app .btn-ghost { background:var(--w-surface); color:var(--w-text); border-color:var(--w-border); }
+html[data-theme] body.dating-app .btn-ghost:hover:not([disabled]) { background:var(--w-hover); border-color:var(--w-strong); color:var(--w-text); }
+html[data-theme] body.dating-app .link { color:var(--w-accent); }
+html[data-theme] body.dating-app .link:hover { color:var(--w-text); }
+html[data-theme] body.dating-app :is(.d-badge,.d-online-count) { color:var(--w-text); }
+html[data-theme] body.dating-app .d-badge { background:var(--w-selected); }
+html[data-theme] body.dating-app .dot { background:var(--w-green); }
+html[data-theme] body.dating-app .d-form .field :is(input,textarea,select):not([type=checkbox],[type=radio],[type=range]) {
+  background:var(--w-input); color:var(--w-text); border-color:var(--w-border); border-radius:11px;
+}
+html[data-theme] body.dating-app .d-form .field :is(input,textarea,select):focus { border-color:var(--w-accent); }
+html[data-theme] body.dating-app select { color-scheme:inherit; }
+html[data-theme] body.dating-app select :is(option,optgroup) { background:var(--w-surface); color:var(--w-text); }
+html[data-theme] body.dating-app .d-form ::placeholder { color:var(--w-muted); opacity:.82; }
+html[data-theme] body.dating-app :focus-visible { outline-color:var(--w-accent); }
+html[data-theme] body.dating-app :is(.d-filters,.d-side-filter) .chip {
+  background:var(--w-surface); color:var(--w-muted); border-color:var(--w-border); border-radius:10px;
+}
+html[data-theme] body.dating-app :is(.d-filters,.d-side-filter) .chip:hover { background:var(--w-hover); color:var(--w-text); }
+html[data-theme] body.dating-app :is(.d-filters,.d-side-filter) .chip.on { background:var(--w-selected); color:var(--w-text); border-color:var(--w-strong); }
+html[data-theme] body.dating-app .d-main > .notice { background:var(--w-surface); color:var(--w-muted); border-color:var(--w-border); border-radius:13px; }
+html[data-theme] body.dating-app :is(.seg,.d-chk span) { border-color:var(--w-border); }
+html[data-theme] body.dating-app .seg { background:var(--w-soft); }
+html[data-theme] body.dating-app .seg button { color:var(--w-muted); }
+html[data-theme] body.dating-app .seg button.on { background:var(--w-surface); color:var(--w-text); box-shadow:0 1px 5px #0000000c; }
+html[data-theme] body.dating-app .d-chk input:checked + span { background:var(--w-selected); color:var(--w-text); border-color:var(--w-strong); }
+
+/* Welcome and discovery: real photos, names and clear actions. */
+html[data-theme] body.dating-app .d-view-head { margin:2px 0 17px; }
+html[data-theme] body.dating-app .d-view-head h1 {
+  font-size:clamp(25px,3vw,34px); font-weight:650; letter-spacing:-.035em; line-height:1.15; overflow-wrap:anywhere; min-width:0;
+}
+html[data-theme] body.dating-app .d-view-head .d-reload { background:var(--w-surface); border:1px solid var(--w-border); color:var(--w-muted); flex:none; }
+html[data-theme] body.dating-app .d-gridhead { color:var(--w-muted); font-size:13px; margin:4px 0 14px; }
+html[data-theme] body.dating-app .d-grid-browse { gap:14px; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); }
+html[data-theme] body.dating-app .d-person-card {
+  background:var(--w-surface); border:1px solid var(--w-border); border-radius:17px;
+  box-shadow:var(--w-shadow); display:flex; flex-direction:column; min-width:0;
+}
+html[data-theme] body.dating-app .d-person-card:hover { border-color:var(--w-strong); }
+html[data-theme] body.dating-app .d-person-card .d-tile {
+  --text:var(--w-text); --muted:var(--w-muted); --paper:var(--w-text);
+  display:flex; flex-direction:column; flex:1; aspect-ratio:auto; border-radius:0; background:var(--w-surface);
+}
+html[data-theme] body.dating-app .d-person-card .d-tile > .d-av {
+  position:relative; inset:auto; width:100%; aspect-ratio:8/9; overflow:hidden; flex:none;
+}
+html[data-theme] body.dating-app .d-person-card .d-tile-info {
+  position:relative; inset:auto; display:grid; width:100%; padding:11px 12px 4px;
+  min-height:56px; gap:4px; background:none; color:var(--w-text); text-align:left; align-content:start;
+}
+html[data-theme] body.dating-app .d-person-card .d-tile-info b { color:var(--w-text); font-size:17px; min-width:0; }
+html[data-theme] body.dating-app .d-person-card .d-tile-info small { color:var(--w-muted); font-size:12px; }
+html[data-theme] body.dating-app .d-person-card .d-tile-info .dot { background:var(--w-green); }
+html[data-theme] body.dating-app .d-person-card .d-tile-new { background:var(--w-surface); color:var(--w-text); }
+html[data-theme] body.dating-app .d-person-card .d-card-actions {
+  display:grid; grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr); gap:7px; padding:7px 10px 11px; background:none;
+}
+html[data-theme] body.dating-app .d-person-card .d-card-actions button { min-height:41px; border-radius:10px; font-size:13px; }
+html[data-theme] body.dating-app .d-person-card .d-card-actions button:first-child { background:var(--w-soft); color:var(--w-text); }
+html[data-theme] body.dating-app .d-person-card .d-card-actions button:first-child:hover { background:var(--w-hover); }
+html[data-theme] body.dating-app .d-person-card .d-card-actions button:last-child { background:var(--w-primary); color:var(--w-on-primary); }
+html[data-theme] body.dating-app .d-person-card .d-card-actions button:last-child:hover { background:var(--w-primary-hover); }
+html[data-theme] body.dating-app .d-empty {
+  background:var(--w-surface); border:1px solid var(--w-border); border-radius:19px;
+  margin:16px auto; padding:36px 22px; box-shadow:var(--w-shadow);
+}
+html[data-theme] body.dating-app .d-empty > .ic { color:var(--w-accent); }
+html[data-theme] body.dating-app :is(.d-empty,.chat-empty) h3 { color:var(--w-text); font-weight:650; }
+html[data-theme] body.dating-app .deck .pcard { border-color:var(--w-border); box-shadow:var(--w-shadow); }
+html[data-theme] body.dating-app .round-like { background:var(--w-selected); color:var(--w-accent); }
+
+/* Actual conversations and navigation, not decorative panels. */
+html[data-theme] body.dating-app .d-tabs button { border-radius:12px; color:var(--w-muted); }
+html[data-theme] body.dating-app .d-tabs button:hover { background:var(--w-hover); color:var(--w-text); }
+html[data-theme] body.dating-app .d-tabs button.on { background:var(--w-selected); color:var(--w-text); }
+html[data-theme] body.dating-app .d-tabs button.on .ic { color:var(--w-accent); }
+html[data-theme] body.dating-app :is(.d-side-thread,.d-thread) { color:var(--w-text); border-radius:12px; }
+html[data-theme] body.dating-app :is(.d-side-thread,.d-thread):hover { background:var(--w-hover); }
+html[data-theme] body.dating-app :is(.d-side-thread,.d-thread).unread { background:var(--w-selected); }
+html[data-theme] body.dating-app .d-side-avatar > .dot { border-color:var(--w-surface); }
+html[data-theme] body.dating-app .d-side-thread.unread .d-side-copy small { color:var(--w-text); }
+html[data-theme] body.dating-app .d-chats .d-threads { background:var(--w-surface); padding:7px; border:1px solid var(--w-border); border-radius:19px; }
+html[data-theme] body.dating-app .d-chats .col-title { color:var(--w-text); }
+@media(min-width:1050px) {
+  html[data-theme] body.dating-app .d-chat-side {
+    background:var(--w-surface); border:1px solid var(--w-border); border-radius:18px;
+    padding:13px 10px; box-shadow:var(--w-shadow); min-height:0;
+  }
+  html[data-theme] body.dating-app .d-right-side { border-left:0; padding-left:0; gap:16px; }
+  html[data-theme] body.dating-app .d-right-side .d-tabs { background:var(--w-surface); padding:7px; border:1px solid var(--w-border); border-radius:16px; }
+  html[data-theme] body.dating-app .d-right-filters { border:1px solid var(--w-border); border-radius:16px; background:var(--w-surface); padding:12px; }
+}
+
+/* Settings, member details and chat use the same material. */
+html[data-theme] body.dating-app :is(.glass,.modal,.modal-profile > .d-profile-detail) {
+  background:var(--w-surface); border-color:var(--w-border);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+html[data-theme] body.dating-app :is(.d-profile-top,.d-profile-footer) {
+  background:var(--w-surface); border-color:var(--w-border);
+}
+html[data-theme] body.dating-app .d-profile-detail .d-facts :is(dt,dd) { border-color:var(--w-border); }
+html[data-theme] body.dating-app .d-profile-footer .is-liked { color:var(--w-accent); }
+html[data-theme] body.dating-app .modal:has(.chat), html[data-theme] body.dating-app .modal:has(.d-profile-detail) { box-shadow:0 16px 70px #21151b35; border-radius:20px; }
+html[data-theme] body.dating-app .modal-chat .chat-body { background:linear-gradient(155deg,var(--w-chat-bg),var(--w-soft)); }
+html[data-theme] body.dating-app .modal-chat .chat-empty { color:var(--w-text); }
+html[data-theme] body.dating-app .modal-chat .d-chat-empty-avatar .d-av { border-color:var(--w-border); background:var(--w-soft); }
+html[data-theme] body.dating-app .modal-chat .msg:not(.me):not(.msg-sticker) { box-shadow:0 1px 2px #1f101009; }
+html[data-theme] body.dating-app .modal-chat .chat-form { padding-top:11px; padding-bottom:11px; }
+html[data-theme] body.dating-app .modal-chat .d-compose-input { border-color:var(--w-border); background:var(--w-input); }
+html[data-theme] body.dating-app .modal-chat .d-compose-input:focus-within { border-color:var(--w-accent); }
+html[data-theme] body.dating-app .d-auth-entry .d-auth-card { background:var(--w-surface); box-shadow:var(--w-shadow); border-radius:22px; }
+html[data-theme] body.dating-app .d-auth-intro h1 { color:var(--w-text); font-size:clamp(40px,5.6vw,72px); letter-spacing:-.045em; line-height:1.03; }
+html[data-theme] body.dating-app .d-auth-intro p { color:var(--w-muted); }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] { background:#f6f1e9; border-color:#e5d9cd; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i { background:#eeddd1; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=light] i:last-child { background:#89503f; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] { background:#211b1d; border-color:#46383b; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i { background:#503739; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=dark] i:last-child { background:#e8b3a2; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] { background:#f8ece6; border-color:#e9d4cd; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i { background:#edc8c0; }
+html[data-theme] body.dating-app .d-theme-preview[data-preview=color] i:last-child { background:#a04457; }
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-grid-browse { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  html[data-theme] body.dating-app .d-person-card { border-radius:14px; }
+  html[data-theme] body.dating-app .d-person-card .d-tile-info { padding:9px 9px 4px; min-height:51px; }
+  html[data-theme] body.dating-app .d-person-card .d-tile-info b { font-size:15px; }
+  html[data-theme] body.dating-app .d-person-card .d-card-actions { padding:6px 7px 8px; gap:5px; }
+  html[data-theme] body.dating-app .d-person-card .d-card-actions button { min-height:44px; font-size:12px; padding-inline:4px; }
+  html[data-theme] body.dating-app .d-tabs { background:var(--w-surface); border-color:var(--w-border); }
+  html[data-theme] body.dating-app .d-tabs button { border-radius:9px; }
+  html[data-theme] body.dating-app .modal:has(.chat), html[data-theme] body.dating-app .modal:has(.d-profile-detail) { border-radius:0; }
+  html[data-theme] body.dating-app .modal-chat .chat-form { padding-bottom:max(11px,env(safe-area-inset-bottom)); }
+  html[data-theme] body.dating-app .d-empty { margin-inline:0; padding:27px 16px; }
+  html[data-theme] body.dating-app .d-auth-intro h1 { font-size:39px; }
+}
+
+/* An honest, personal fallback instead of a generic artificial portrait. */
+html[data-theme] body.dating-app .d-av.d-av-initials { background:#e9cfc1; color:#614035; }
+html[data-theme] body.dating-app .d-av.d-av-tone-1 { background:#e8c9cd; color:#6b3946; }
+html[data-theme] body.dating-app .d-av.d-av-tone-2 { background:#e3d6c6; color:#67503a; }
+html[data-theme] body.dating-app .d-av.d-av-tone-3 { background:#d8e1d6; color:#3e5a48; }
+html[data-theme=dark] body.dating-app .d-av.d-av-initials { background:#503b36; color:#f0d0bf; }
+html[data-theme=dark] body.dating-app .d-av.d-av-tone-1 { background:#57373f; color:#f1c7ce; }
+html[data-theme=dark] body.dating-app .d-av.d-av-tone-2 { background:#514438; color:#ecd9bf; }
+html[data-theme=dark] body.dating-app .d-av.d-av-tone-3 { background:#34483e; color:#c6e0cb; }
+html[data-theme] body.dating-app .d-av.d-av-initials span { font-family:var(--body); font-weight:550; color:inherit; font-size:1.15rem; line-height:1; }
+html[data-theme] body.dating-app .d-tile .d-av.d-av-initials span { font-size:clamp(34px,4vw,48px); }
+html[data-theme] body.dating-app .pcard .d-av.d-av-initials span { font-size:clamp(50px,10vw,110px); }
+html[data-theme] body.dating-app :is(.d-profile-no-photo,.d-profile-media,.d-gallery-controls) { background:var(--w-soft); color:var(--w-muted); }
+html[data-theme] body.dating-app .d-profile-no-photo > .ic { color:var(--w-muted); }
+html[data-theme] body.dating-app .d-pro-head { background:var(--w-surface); border:1px solid var(--w-border); border-radius:17px; padding:16px; margin-bottom:16px; }
+html[data-theme] body.dating-app .d-pro-who .link { color:var(--w-accent); }
+html[data-theme] body.dating-app .d-photo-viewer-body img { color:#fff; }
+@media(max-width:720px) { html[data-theme] body.dating-app .d-pro-head { padding:12px; } }
