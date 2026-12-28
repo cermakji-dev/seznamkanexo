@@ -85,7 +85,7 @@
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
-    plan: 'free', accountSeq: 0, interest: null, interestTab: 'likes', explore: null, seen: 0,
+    plan: 'free', accountSeq: 0, soundTester: false, interest: null, interestTab: 'likes', explore: null, seen: 0,
     chatSearch: '', hub: newHub(), blocked: newBlockedState(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
   const isPlus = () => st.plan === 'plus';
@@ -721,16 +721,31 @@
   }
   const newSince = (list) => (list || []).filter((x) => new Date(x.at || x.created_at).getTime() > st.seen).length;
   const interestNew = () => (st.interest ? newSince(st.interest.likes) + newSince(st.interest.views) : 0) + st.taps.filter((t) => !t.seen).length;
+  function canTestSound(account,owner){
+    const roles=Array.isArray(account?.roles)?account.roles:[];
+    return !!owner && account?.user_id===owner && (account.is_admin===true||roles.includes('admin')||roles.includes('tester'));
+  }
+  function soundPreviewMarkup(){
+    return st.soundTester?'<div class="btn-row" style="justify-content:flex-start"><button type="button" class="btn btn-ghost btn-sm" data-d="sound-preview">Vyzkoušet zvuk</button></div><p id="dSoundStatus" class="muted small" role="status" hidden></p>':'';
+  }
+  function applySoundRole(account,owner){
+    const allowed=canTestSound(account,owner);
+    if(st.soundTester===allowed)return;
+    st.soundTester=allowed;
+    const node=$('#dSoundPreview');
+    if(node){node.hidden=!allowed;node.innerHTML=soundPreviewMarkup();}
+  }
   async function loadAccount() {
     const owner = uid(), seq = ++st.accountSeq;
-    if (!owner || !sb) { window.NexoStaffNav?.update(null); return; }
+    if (!owner || !sb) { applySoundRole(null,owner);window.NexoStaffNav?.update(null); return; }
     try {
       const { data, error } = await sb.rpc('my_account');
       if (owner !== uid() || seq !== st.accountSeq) return;
       const account = !error ? (Array.isArray(data) ? data[0] : data) : null;
       st.plan = account?.plan || 'free';
+      applySoundRole(account,owner);
       window.NexoStaffNav?.update(account?.user_id === owner ? account : null);
-    } catch { if (owner === uid() && seq === st.accountSeq) window.NexoStaffNav?.update(null); }
+    } catch { if (owner === uid() && seq === st.accountSeq) {applySoundRole(null,owner);window.NexoStaffNav?.update(null);} }
   }
   async function loadTaps() {
     const owner = uid();
@@ -1449,7 +1464,7 @@
     const m = st.me;
     return `<div class="d-pro-settings">
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
-      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání NEXO na tomto zařízení.</small></span></label><div class="btn-row" style="justify-content:flex-start"><button type="button" class="btn btn-ghost btn-sm" data-d="sound-preview">Vyzkoušet zvuk</button></div><p id="dSoundStatus" class="muted small" role="status" hidden></p></div></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání NEXO na tomto zařízení.</small></span></label><div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
         <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
@@ -2312,6 +2327,7 @@
     if (!sb) return;
     switch (d) {
       case 'sound-preview': {
+        if(!st.soundTester)break;
         const status=$('#dSoundStatus');
         if(!status)break;
         status.hidden=false;status.textContent='Přehrávám…';
@@ -2831,7 +2847,7 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
-      if (changed) { window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
