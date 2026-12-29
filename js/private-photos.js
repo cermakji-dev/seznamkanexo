@@ -5,6 +5,41 @@
   const cached = new Map(), pending = new Map(), queue = [];
   let active = 0;
   const max = 120;
+  // Vodoznak je přímo v obrázku, takže zůstane i na uložené kopii a snímku obrazovky.
+  // Originál v úložišti se nemění.
+  function draw(ctx,w,h,small) {
+    // Výřezy na kartách ořezávají okraje, logo proto drží uvnitř středu 4:5.
+    const sw=Math.min(w,h*.8), sh=Math.min(h,w*1.25), left=(w-sw)/2, top=(h-sh)/2;
+    if(!small) {
+      const size=Math.max(14,Math.round(w*.04));
+      ctx.save();ctx.font=`600 ${size}px system-ui,sans-serif`;ctx.textBaseline='middle';ctx.textAlign='center';
+      ctx.fillStyle='rgba(255,255,255,.2)';ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=size*.2;
+      const step=ctx.measureText('queero.eu').width+size*3, gap=size*5;
+      ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/2);
+      let row=0;
+      for(let y=-w/2+gap/2;y<w/2;y+=gap,row++)
+        for(let x=-h/2-(row%2)*step/2;x<h/2+step;x+=step)ctx.fillText('queero.eu',x,y);
+      ctx.restore();
+    }
+    const unit=sw*(small?.075:.06)/56, pad=sw*.05;
+    ctx.save();ctx.translate(left+pad,top+pad);ctx.scale(unit,unit);
+    ctx.globalAlpha=.6;ctx.strokeStyle=ctx.fillStyle='#fff';ctx.lineWidth=8;ctx.lineCap='round';
+    ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=6*unit;
+    ctx.beginPath();ctx.arc(25,25,20.5,0,Math.PI*2);ctx.moveTo(29.5,31.5);ctx.lineTo(48,50);ctx.stroke();
+    if(!small){ctx.font='700 40px system-ui,sans-serif';ctx.textBaseline='middle';ctx.fillText('UEERO',56,27);}
+    ctx.restore();
+  }
+  async function mark(blob,small) {
+    // Animované GIFy by překreslením přestaly hrát.
+    if(!blob||blob.type==='image/gif'||typeof createImageBitmap!=='function')return blob;
+    try {
+      const image=await createImageBitmap(blob), canvas=document.createElement('canvas');
+      canvas.width=image.width;canvas.height=image.height;
+      const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);image.close();
+      draw(ctx,canvas.width,canvas.height,small);
+      return await new Promise(done=>canvas.toBlob(out=>done(out||blob),'image/jpeg',.9));
+    } catch { return blob; }
+  }
   function reset(nextClient, nextOwner) {
     if (client === nextClient && owner === nextOwner) return;
     generation++;
@@ -27,8 +62,10 @@
     const job=queue.shift(), stamp=generation, sb=client;
     if(!owner || !sb){job.resolve(null);pump();return;}
     active++;
-    Promise.resolve().then(()=>download(sb,job.path,job.original)).then(({data,error})=>{
+    Promise.resolve().then(()=>download(sb,job.path,job.original)).then(async({data,error})=>{
       if(error||!data||generation!==stamp){job.resolve(null);return;}
+      data=await mark(data,!!job.original);
+      if(generation!==stamp){job.resolve(null);return;}
       const url=URL.createObjectURL(data);cached.set(job.path,url);
       if(cached.size>max){
         // Keep displayed images alive. Their URLs are revoked on sign-out.
@@ -85,5 +122,5 @@
       for(const n of r.addedNodes)if(n.isConnected)scan(n);
     }
   }).observe(document.body,{childList:true,subtree:true});
-  window.QueeroPhotos={session:reset,url,set,thumb};
+  window.QueeroPhotos={session:reset,url,set,thumb,stamp:mark};
 })();

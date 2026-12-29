@@ -1818,7 +1818,19 @@
     if (!rows.length) return rows;
     const { data } = await sb.storage.from('albums').createSignedUrls(rows.map((r) => r.path), 3600);
     const map = Object.fromEntries((data || []).map((d) => [d.path, d.signedUrl]));
-    return rows.map((r) => ({ ...r, url: map[r.path] }));
+    return Promise.all(rows.map(async (r) => ({ ...r, url: await markedUrl(r.path, map[r.path]) })));
+  }
+  const albumUrls = new Map();
+  async function markedUrl(path, signed) {
+    if (!signed) return signed;
+    if (!albumUrls.has(path)) {
+      try {
+        const res = await fetch(signed);
+        if (!res.ok) return signed;
+        albumUrls.set(path, URL.createObjectURL(await window.QueeroPhotos.stamp(await res.blob())));
+      } catch { return signed; }
+    }
+    return albumUrls.get(path);
   }
   async function loadAlbum() {
     st.album = [];
