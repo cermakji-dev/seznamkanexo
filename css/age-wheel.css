@@ -1,7 +1,7 @@
-.q-age-frame{position:relative;background:var(--surface);border:1px solid var(--line2);border-radius:16px;overflow:hidden}
-.q-age-frame:focus-within{outline:2px solid var(--violet);outline-offset:2px}
-.q-age-frame:before{content:"";position:absolute;inset:40px 6px auto;height:40px;border-radius:11px;background:rgba(151,102,245,.19);pointer-events:none}
-.q-age-wheel{position:relative;box-sizing:border-box;height:120px;padding:40px 0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-width:none;outline:none;mask-image:linear-gradient(transparent,#000 34% 66%,transparent)}
-.q-age-wheel::-webkit-scrollbar{display:none}
-.q-age-wheel [role=option]{height:40px;line-height:40px;text-align:center;scroll-snap-align:center;cursor:pointer;user-select:none;color:var(--text-2);font-size:16px}
-.q-age-wheel [aria-selected=true]{font-size:20px;font-weight:650;color:var(--fg)}
+.q-age{min-width:0}
+.q-age-controls{display:grid;grid-template-columns:minmax(74px,1fr) minmax(112px,1.5fr);gap:8px;align-items:center}
+.q-age-controls :is(input,select){min-width:0;width:100%;height:46px;font-size:16px;box-sizing:border-box}
+.q-age-controls #qAge{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.q-age-controls #qAgeList{cursor:pointer;padding-inline:10px}
+.q-age-controls #qAge[aria-invalid=true]{border-color:#d94b71}
+.q-age:has([aria-invalid=true]) #qAgeHint{color:var(--fg);font-weight:600}

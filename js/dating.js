@@ -102,38 +102,49 @@
   const hue = (id) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const photoUrl = (path) => window.QueeroPhotos.url(path);
   const fmtDist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
+  const validAge = value => /^(?:1[89]|[2-9][0-9])$/.test(String(value));
   function agePicker(value) {
-    const limit = Math.max(99, Number(value) || 0);
-    return `<div class="field"><span id="qAgeLabel">Kolik ti je?</span>
-      <div class="q-age-frame"><div class="q-age-wheel" tabindex="0" role="listbox" aria-labelledby="qAgeLabel">
-      ${Array.from({length:limit-16},(_,i)=>`<div role="option" id="qAge${i}" data-years="${i?i+17:''}" aria-selected="${i?value===i+17:!value}">${i?(i+17)+' let':'Vyber věk'}</div>`).join('')}
-      </div></div><input type="hidden" name="age_years" value="${value || ''}"></div>`;
+    const age = validAge(value) ? Number(value) : '';
+    return `<div class="field q-age">
+      <label for="qAge">Kolik ti je?</label>
+      <div class="q-age-controls">
+        <input id="qAge" name="age_years" type="text" inputmode="numeric" autocomplete="off" required
+          pattern="1[89]|[2-9][0-9]" maxlength="2" placeholder="18–99" value="${age}" aria-describedby="qAgeHint">
+        <select id="qAgeList" aria-label="Vybrat věk ze seznamu">
+          <option value="" disabled ${age===''?'selected':''}>Vybrat věk</option>
+          ${Array.from({length:82},(_,i)=>`<option value="${i+18}" ${age===i+18?'selected':''}>${i+18} let</option>`).join('')}
+        </select>
+      </div>
+      <small id="qAgeHint" class="muted" aria-live="polite">Zadej věk nebo ho vyber ze seznamu.</small>
+    </div>`;
   }
   function bindAgePicker(root) {
-    const wheel=root.querySelector('.q-age-wheel');
-    if (!wheel) return;
-    const field=wheel.closest('.field').querySelector('input'), rows=Array.from(wheel.children);
-    const height=rows[0].offsetHeight || 40;
-    let active=Math.max(0,rows.findIndex(row=>row.dataset.years===field.value));
-    const set=(n,move)=>{
-      const i=Math.max(0,Math.min(rows.length-1,n));
-      rows[active].setAttribute('aria-selected','false');
-      rows[i].setAttribute('aria-selected','true');
-      wheel.setAttribute('aria-activedescendant',rows[i].id);
-      if(move) wheel.scrollTop=i*height;
-      active=i;
-      if(field.value!==rows[i].dataset.years){
-        field.value=rows[i].dataset.years;
-        field.dispatchEvent(new Event('input',{bubbles:true}));
-      }
+    const field=root.querySelector('#qAge');
+    if (!field) return;
+    const list=root.querySelector('#qAgeList'),hint=root.querySelector('#qAgeHint');
+    const sync=(show=false)=>{
+      const ok=validAge(field.value);
+      list.value=ok?field.value:'';
+      const error='Zadej věk od 18 do 99 let.';
+      field.setCustomValidity(ok?'':error);
+      const warn=!ok && (show || field.value.length>=2);
+      field.setAttribute('aria-invalid',String(warn));
+      hint.textContent=warn?error:'Zadej věk nebo ho vyber ze seznamu.';
     };
-    set(active,true);
-    wheel.addEventListener('scroll',()=>set(Math.round(wheel.scrollTop/height),false),{passive:true});
-    wheel.addEventListener('click',e=>{const i=rows.indexOf(e.target);if(i>=0)set(i,true);});
-    wheel.addEventListener('keydown',e=>{
-      const to={ArrowDown:active+1,ArrowUp:active-1,PageDown:active+5,PageUp:active-5,Home:1,End:rows.length-1};
-      if(Object.hasOwn(to,e.key)){e.preventDefault();set(to[e.key],true);}
+    field.addEventListener('input',()=>sync());
+    field.addEventListener('blur',()=>sync(true));
+    field.addEventListener('invalid',()=>sync(true));
+    field.addEventListener('paste',e=>{
+      const text=e.clipboardData?.getData('text/plain');
+      if(text && !/^[0-9]{1,2}$/.test(text)){
+        e.preventDefault();field.value='';field.dispatchEvent(new Event('input',{bubbles:true}));sync(true);
+      }
     });
+    list.addEventListener('change',()=>{
+      field.value=list.value;
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    sync();
   }
   const ago = (ts) => {
     if (!ts) return '';
@@ -958,7 +969,7 @@
   }
   function obCollect(f) {
     const ob = st.ob, fd = new FormData(f);
-    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.age_years = Number(fd.get('age_years')); ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
+    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.age_years = validAge(fd.get('age_years')) ? Number(fd.get('age_years')) : null; ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
     if (ob.step === 2) ob.bio = String(fd.get('bio') || '').trim();
     if (ob.step === 3) { ob.gender = fd.get('gender') || null; ob.discover_gender = fd.get('discover_gender') || 'any'; ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
   }
@@ -2865,7 +2876,7 @@
     if (f.id === 'dOnboard') {
       obCollect(f);
       const ob = st.ob;
-      if (ob.step === 1 && (!Number.isInteger(ob.age_years) || ob.age_years < 18 || ob.age_years > 99)) { toast('Vyber svůj věk. Queero je od 18 let.'); f.querySelector('.q-age-wheel')?.focus(); return; }
+      if (ob.step === 1 && (!Number.isInteger(ob.age_years) || ob.age_years < 18 || ob.age_years > 99)) { toast('Vyber svůj věk. Queero je od 18 let.'); f.querySelector('#qAge')?.focus(); return; }
       if (ob.step === 1 && (!ob.rules || !ob.consent)) { toast('Potvrď pravidla a souhlas s citlivými údaji.'); return; }
       if (ob.step < 3) { ob.step++; draw(); return; }
       if (!ob.rules || !ob.consent) { ob.step = 1; draw(); return; }
@@ -2896,7 +2907,7 @@
       const v = (k) => (fd.get(k) ? String(fd.get(k)) : null);
       const n = (k) => (fd.get(k) ? Number(fd.get(k)) : null);
       const years = n('age_years');
-      if (!Number.isInteger(years) || years < 18) { toast('Vyber svůj věk.'); return; }
+      if (!validAge(fd.get('age_years'))) { toast('Zadej věk od 18 do 99 let.'); return; }
       const preference = v('discover_gender') || 'any';
       const changedPreference = preference !== st.me.discover_gender;
       const ok = await saveMe({
