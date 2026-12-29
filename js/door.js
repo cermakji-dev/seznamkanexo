@@ -208,8 +208,30 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   function drawList() { const g = $('#guests'); if (g) g.innerHTML = guestsHtml(); }
 
   /* ---------- výsledek ověření: přes celou obrazovku ---------- */
+  const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
+  async function verifyMember(code) {
+    st.busy = true; scan.paused = true;
+    showResult(`<div class="door-res-in"><span class="spin"></span></div>`, 'wait');
+    let r;
+    try { r = await rpc('door_member', { p_code: code }); }
+    catch (e) { st.busy = false; hideResult(); toast(esc(errText(e))); return; }
+    st.busy = false;
+    const ok = r.result === 'member';
+    const tickets = ok ? (r.tickets || []).map((t) => t.status === 'checked_in'
+      ? `<p class="door-res-ev">${esc(t.title)}: už je uvnitř</p>`
+      : `<button class="btn btn-grad btn-xl" data-a="open" data-code="${esc(t.code)}">${esc(t.title)}, ${t.qty}× vstupenka</button>`).join('') : '';
+    showResult(`<div class="door-res-in">
+        <div class="door-res-top"><p class="door-res-title">${I(ok ? 'check' : 'x')} ${ok ? 'Platný člen' : 'Neplatná karta'}</p>
+          <p class="door-res-sub">${ok ? `${esc(PLANS[r.plan] || r.plan)}, člen č. ${String(r.member_no).padStart(6, '0')}` : 'Tenhle kód k žádnému účtu nepatří.'}</p></div>
+        <div class="door-res-mid">${ok ? `<p class="door-res-name">${esc(r.name)}</p>` : ''}</div>
+        <div class="door-res-act">${tickets}<button class="btn btn-ghost btn-xl" data-a="next">Další</button></div>
+      </div>`, ok ? 'ok' : 'bad');
+    beep(ok ? 'ok' : 'bad');
+    res.querySelector('[data-a=next]')?.focus();
+  }
   async function verify(code, markPaid = false, confirm = false) {
     if (st.busy) return;
+    if (/^\s*QUEERO-M:/i.test(code)) return verifyMember(code.trim());
     st.busy = true; scan.paused = true;
     if (!confirm) showResult(`<div class="door-res-in"><span class="spin"></span></div>`, 'wait');
     let r;

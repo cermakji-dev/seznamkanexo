@@ -31,3 +31,6 @@ html[data-theme] body.dating-app .d-person-card .q-featured .d-tile-info{backgro
 :is(.q-box,.q-row,.q-sheet) button:focus-visible{outline:2px solid var(--violet)}
 @media(prefers-reduced-motion:no-preference){.q-box,.q-sheet[open]{animation:q-in .2s ease-out}.q-row .chip{transition:background .16s,border-color .16s}@keyframes q-in{from{opacity:0;transform:translateY(5px)}}}
 @media(max-width:600px){.q-sheet{padding:16px}.q-box{padding:14px}.q-row .chip{min-height:42px}.q-map iframe{height:245px}}
+
+.d-member-card svg{border-radius:12px;max-width:100%;height:auto;margin:8px auto;display:block}
+html[data-theme] body.dating-app .d-pro-head .d-pro-card{grid-column:1/-1;width:auto;min-width:max-content;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}

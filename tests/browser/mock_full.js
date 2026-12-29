@@ -22,6 +22,7 @@
   const rpcs = {
     queero_access_closed: () => false,
     my_account: () => [account],
+    my_card: () => ({ code: 'QUEERO-M:0123456789ABCDEF0123', member_no: 42, plan: 'plus', name: 'Test' }),
     event_list: () => events, my_tickets: () => [],
     nearby: () => people, profile_cards: () => people,
     conversations: () => people.slice(0, 4).map((p, i) => ({ other: p.id, display_name: p.display_name, photos: [], online: p.online, is_match: i < 3,

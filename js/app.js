@@ -511,7 +511,7 @@
             </div>
             <div class="mc-foot">Lidé, místa a společné noci</div>
           </div>
-          <div class="acc-side">${isPlus()?'<div id="qWallet"></div><div id="qGoogleWallet"></div>':''}
+          <div class="acc-side"><div id="qMemberQr" class="mc-qr"></div>${isPlus()?'<div id="qWallet"></div><div id="qGoogleWallet"></div>':''}
             <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
@@ -1126,6 +1126,10 @@
     const sameRoute = lastRoute === r.name;
     const pageScroll = sameRoute ? window.scrollY : null;
     app.innerHTML = view(r.params);
+    if(r.name==='ucet'&&live.session){
+      const box=app.querySelector('#qMemberQr');
+      if(box)sb.rpc('my_card').then(({data})=>{if(box.isConnected&&data?.code)box.innerHTML=realQr(data.code,180)+'<p class="muted small">Členský QR kód. Ukaž ho u vstupu.</p>';});
+    }
     if(r.name==='ucet'&&live.session&&isPlus()){
       const slot=app.querySelector('#qWallet');
       async function card(request_card=false){

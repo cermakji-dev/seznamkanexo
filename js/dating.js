@@ -1648,11 +1648,28 @@
           <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
           ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Profil můžeš průběžně doplnit vlastním tempem.</p>` : ''}
         </div>
+        <button class="btn btn-grad btn-sm d-pro-card" data-d="member-card">${I('qr')} Členská karta</button>
         <button class="btn btn-ghost btn-sm d-pro-preview" data-d="open-profile" data-id="${uid()}">${I('eye')} Jak mě vidí ostatní</button>
       </header>
       <div class="seg d-seg d-pro-tabs">${tabs.map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-d="me-tab" data-k="${k}">${l}</button>`).join('')}</div>
       ${body}
     </div>`;
+  }
+
+  async function memberCard() {
+    const owner = uid();
+    const { data, error } = await sb.rpc('my_card');
+    if (owner !== uid()) return;
+    if (error || !data?.code || !window.qrcode) return toast('Kartu se nepodařilo načíst. Zkus to znovu.');
+    const q = window.qrcode(0, 'M');
+    q.addData(data.code); q.make();
+    const n = q.getModuleCount();
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    modal(`<div class="center d-member-card"><h2>Členská karta</h2>
+      <svg viewBox="-3 -3 ${n + 6} ${n + 6}" width="240" height="240" shape-rendering="crispEdges" role="img" aria-label="Členský QR kód"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#000"/></svg>
+      <p><b>${esc(data.name)}</b><br>${data.plan === 'plus' ? 'Queero+' : data.plan === 'adfree' ? 'Ad-Free' : 'Free'}, člen č. ${String(data.member_no).padStart(6, '0')}</p>
+      <p class="muted small">Ukaž kód u vstupu. Nikomu ho neposílej.</p></div>`);
   }
 
   function meProfile() {
@@ -2975,6 +2992,7 @@
         if (more) { more.hidden = !st.filterPanelOpen; panel.classList.toggle('is-open', st.filterPanelOpen); el.setAttribute('aria-expanded', String(st.filterPanelOpen)); }
         break;
       }
+      case 'member-card': memberCard(); break;
       case 'me-tab': st.meTab = el.dataset.k;if(st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();draw(); break;
       case 'blocked-reload': st.blocked.error=false;paintBlocked();loadBlockedAccounts();break;
       case 'unblock-open': unblockOpen(id);break;

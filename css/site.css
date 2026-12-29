@@ -347,3 +347,5 @@
   .site .product-foot { flex-direction: column; align-items: stretch; gap: 8px; }
   .site .product-foot .btn { width: 100%; justify-content: center; }
 }
+
+.mc-qr{text-align:center;margin-top:14px}.mc-qr:empty{display:none}.mc-qr svg{border-radius:12px;max-width:100%;height:auto}
