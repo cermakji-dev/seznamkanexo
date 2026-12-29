@@ -942,7 +942,7 @@
     let result;
     try {
       for(let offset=0; ;offset+=40){
-        result=await sb.rpc('nearby',{p_filters:f,p_limit:40,p_offset:offset,p_exclude_swiped:true});
+        result=await sb.rpc('nearby',{p_filters:{...f,sort:undefined},p_limit:40,p_offset:offset,p_exclude_swiped:true});
         if(st.deckRequest!==request||result.error||!(isPlus()&&f.qShared)||result.data?.length!==40||result.data.some(p=>sharedInterests(p).length)||offset>=360)break;
       }
     } catch (error) { result = {error}; }
@@ -1329,7 +1329,11 @@
   }
   function gridView() {
     if(!st.grid)loadGrid();
-    return filterBar()+`<div class="q-row"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return filterBar()+`<div class="q-row"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div>${sortBar()}<div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+  }
+  function sortBar() {
+    const current = st.filters.sort || 'distance';
+    return `<div class="q-row q-sort" role="group" aria-label="Řazení">${[['distance','Podle polohy'],['newest','Nejnovější'],['popular','Populární']].map(([k,l])=>`<button class="chip ${current===k?'on':''}" data-d="sort" data-k="${k}" aria-pressed="${current===k}">${l}</button>`).join('')}</div>`;
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
@@ -2993,6 +2997,7 @@
       }
       case 'locate': await heartbeat(); resetGrid(); st.deck = null; draw(); break;
       case 'filters': filtersModal(); break;
+      case 'sort': if((st.filters.sort||'distance')!==el.dataset.k){st.filters.sort=el.dataset.k; saveFilters(); resetGrid(); draw();} break;
       case 'f-toggle': st.filters[el.dataset.k] = !st.filters[el.dataset.k]; saveFilters(); resetGrid(); st.deck = null; draw(); break;
       case 'f-tribe': {
         const k = el.dataset.k, t = st.filters.tribes;
