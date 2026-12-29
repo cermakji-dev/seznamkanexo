@@ -6,6 +6,7 @@
   <title>Queero Administrace</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#07060b" />
+  <script src="../js/theme.js?v=2"></script>
   <link rel="icon" href="../assets/queero-icon.svg?v=2" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -16,6 +17,7 @@
   <link rel="stylesheet" href="../css/admin.css?v=2" />
   <link rel="stylesheet" href="../css/staff-back.css?v=1" />
   <link rel="stylesheet" href="../css/brand.css?v=4" />
+  <link rel="stylesheet" href="../css/admin-workspace.css?v=1" />
 </head>
 <body class="site admin">
   <header class="topbar app-bar">
@@ -23,10 +25,20 @@
       <a href="../" class="staff-back" data-staff-back aria-label="Zpět" title="Zpět na předchozí stránku"><span aria-hidden="true">←</span><span class="staff-back-label">Zpět</span></a>
       <a href="./" class="app-brand" aria-label="Queero"><span class="queero-logo" role="img" aria-label="Queero">Queero</span><span class="app-name">Administrace</span></a>
     </div>
-    <nav class="a-tabs" id="tabs" aria-label="Sekce administrace"></nav>
-    <a href="../" class="app-web">Web Queero</a>
+    <div class="a-header-actions">
+      <a href="../" class="a-header-link">Web Queero</a>
+      <a href="../app/" class="a-header-link">Seznamka</a>
+      <button type="button" class="theme-btn" data-theme-toggle aria-label="Změnit vzhled"></button>
+    </div>
   </header>
-  <main class="container a-main" id="app"></main>
+  <div class="a-layout" id="aLayout">
+    <button class="a-menu-control" id="aMenu" data-a="nav-toggle" aria-controls="aSidebar" aria-expanded="false" hidden><span>Menu</span></button>
+    <aside class="a-sidebar" id="aSidebar" hidden>
+      <nav class="a-tabs" id="tabs" aria-label="Sekce administrace"></nav>
+      <div class="a-sidebar-user" id="aSidebarUser"></div>
+    </aside>
+    <main class="a-main" id="app" tabindex="-1"></main>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="modal-root" id="modal"></div>
 
@@ -36,7 +48,7 @@
   <script src="../js/portrait.js"></script>
   <script src="../js/icons.js"></script>
   <script src="../js/private-photos.js?v=1"></script>
-  <script src="../js/admin.js?v=5"></script>
+  <script src="../js/admin.js?v=6"></script>
   <script src="../js/staff-back.js?v=1"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   }) : null;
 
   const st = {
-    session: null, account: null, tab: (location.hash || '').slice(1),
+    ready: false, navOpen: false, session: null, account: null, tab: (location.hash || '').slice(1),
     stats: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, testers: null, audit: null, aq: '', access: null,
@@ -83,6 +83,7 @@
     m.innerHTML = `<div class="modal-backdrop" data-a="close"></div><div class="modal ${cls}" role="dialog" aria-modal="true"><button class="modal-x" data-a="close" aria-label="Zavřít">${I('x')}</button>${html}</div>`;
     m.classList.add('open');
     document.body.style.overflow = 'hidden';
+    renderTableLabels(m);
   }
   function closeModal() {
     $('#modal').classList.remove('open');
@@ -101,95 +102,133 @@
     return false;
   };
 
-  /* ---------- Vykreslení ---------- */
+  /* ---------- Workspace navigation ---------- */
+  const NAV_GROUPS = [
+    ['', ['prehled']],
+    ['Komunita', ['clenove','seznamka','nahlaseni']],
+    ['Provoz', ['akce','obsah','nastaveni']],
+    ['Nástroje', ['testovani','zaznam']],
+  ];
+  const sectionData = {prehled:'stats',akce:'events',clenove:'members',seznamka:'profiles',nahlaseni:'reports',obsah:'content',testovani:'testers',zaznam:'audit',nastaveni:'access'};
+  const errors = {};
+  function renderTableLabels(root) {
+    for(const table of root.querySelectorAll('.a-table')) {
+      const labels=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+      for(const row of table.querySelectorAll('tbody tr')) [...row.cells].forEach((cell,i)=>{
+        if(labels[i])cell.dataset.label=labels[i];
+      });
+    }
+  }
+  function navOpen(open) {
+    st.navOpen=!!open;
+    $('#aLayout').classList.toggle('nav-open',st.navOpen);
+    $('#aMenu').setAttribute('aria-expanded',String(st.navOpen));
+  }
   function draw() {
-    const tabs = $('#tabs');
-    if (!sb) { app.innerHTML = `<div class="a-empty"><h1 class="a-h">Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; tabs.innerHTML = ''; return; }
-    if (!st.session) { tabs.innerHTML = ''; app.innerHTML = loginView(); return; }
-    if (!st.account) { tabs.innerHTML = ''; app.innerHTML = `<div class="a-empty"><p class="muted">Načítám…</p></div>`; return; }
-    const adminTabs = TABS.filter((t) => can(...t[3]));
-    if (!adminTabs.length && can('door')) {
-      tabs.innerHTML = '';
-      app.innerHTML = `<div class="a-empty"><h1 class="a-h">Kontrola vstupenek je jinde</h1>
-        <p class="muted">Tvůj účet má roli Vstup. Vstupenky odbavuješ v samostatné aplikaci, administraci nepotřebuješ.</p>
-        <div class="btn-row" style="justify-content:flex-start"><a class="btn btn-grad" href="../vstup/">${I('qr')} Otevřít Vstup</a><button class="btn btn-ghost" data-a="logout">Odhlásit</button></div></div>`;
+    const tabs = $('#tabs'), layout=$('#aLayout'), sidebar=$('#aSidebar'), menu=$('#aMenu');
+    const allowed = TABS.filter(t=>can(...t[3]));
+    const workspace = !!st.session && !!st.account && allowed.length>0;
+    layout.classList.toggle('has-sidebar',workspace);
+    document.body.classList.toggle('admin-active',workspace);
+    sidebar.hidden=menu.hidden=!workspace;
+    if(!workspace){tabs.innerHTML='';$('#aSidebarUser').innerHTML='';navOpen(false);}
+    if (!sb) { app.innerHTML = `<div class="a-empty"><h1 class="a-h">Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; return; }
+    if (!st.ready || (st.session&&!st.account)) { app.innerHTML = '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám administraci…</div>'; return; }
+    if (!st.session) { app.innerHTML=loginView(); return; }
+    if (!allowed.length && can('door')) {
+      app.innerHTML = `<div class="a-empty"><h1 class="a-h">Kontrola vstupenek</h1>
+        <p class="muted">Tvůj účet má přístup k odbavení vstupenek.</p>
+        <div class="btn-row"><a class="btn btn-grad" href="../vstup/">${I('qr')} Otevřít Vstup</a><button class="btn btn-ghost" data-a="logout">Odhlásit</button></div></div>`;
       return;
     }
-    if (!roles().length) {
-      tabs.innerHTML = '';
+    if (!allowed.length) {
       app.innerHTML = `<div class="a-empty"><h1 class="a-h">Sem nemáš přístup</h1>
-        <p class="muted">Účet ${esc(st.account.email)} nemá v administraci žádnou roli. Roli ti přidělí správce v sekci Členové, nebo správce serveru příkazem:</p>
-        <pre class="a-cmd">sudo bash /var/www/nexo/deploy/make-admin.sh ${esc(st.account.email)}</pre>
+        <p class="muted">Účet ${esc(st.account.email)} nemá oprávnění k administraci. Oslov správce Queero.</p>
         <button class="btn btn-ghost" data-a="logout">Odhlásit</button></div>`;
       return;
     }
-    const allowed = TABS.filter((t) => can(...t[3]));
-    if (!allowed.find((t) => t[0] === st.tab)) st.tab = allowed[0][0];
-    tabs.innerHTML = allowed.map(([k, l, ic]) => `<a href="#${k}" class="${st.tab === k ? 'on' : ''}">${I(ic)}<span>${l}</span></a>`).join('')
-      + (can('admin', 'tester', 'door') ? `<a href="../vstup/" class="a-door-link" title="Kontrola vstupenek u dveří (samostatná aplikace)">${I('qr')}<span>Odbavení</span></a>` : '')
-      + `<span class="a-who" title="${esc(st.account.email)}">${roles().map((r) => ROLES[r]).join(', ')}</span>`
-      + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
-    const view = {
-      prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
-      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView,
-    }[st.tab];
-    app.innerHTML = view();
+    if (!allowed.some(t=>t[0]===st.tab)) st.tab=allowed[0][0];
+    const tabLink=([k,l,ic])=>`<a href="#${k}" class="${st.tab===k?'on':''}" ${st.tab===k?'aria-current="page"':''}>${I(ic)}<span>${l}</span>${k==='nahlaseni'&&Number(st.stats?.reports_open)>0?`<span class="a-nav-count">${num(st.stats.reports_open)}</span>`:''}</a>`;
+    tabs.innerHTML=NAV_GROUPS.map(([title,keys])=>{
+      const group=keys.map(k=>allowed.find(t=>t[0]===k)).filter(Boolean);
+      return group.length?`<div class="a-nav-group">${title?`<div class="a-nav-label">${title}</div>`:''}${group.map(tabLink).join('')}</div>`:'';
+    }).join('')+(can('admin','tester','door')?`<div class="a-nav-group a-nav-external"><a href="../vstup/">${I('qr')}<span>Odbavení</span>${I('arrowRight')}</a></div>`:'');
+    const email=st.account.email||st.session.user.email||'';
+    const name=st.account.display_name||email.split('@')[0]||'Účet';
+    $('#aSidebarUser').innerHTML=`<div class="a-account"><span class="a-account-avatar">${esc(name.slice(0,1).toUpperCase())}</span><div class="a-account-copy"><b title="${esc(email)}">${esc(name)}</b><small>${roles().map(r=>ROLES[r]||r).map(esc).join(', ')}</small></div><button class="a-logout" data-a="logout" title="Odhlásit se" aria-label="Odhlásit se">${I('logout')}</button></div>`;
+    menu.innerHTML=`${I('list')} <span>${allowed.find(t=>t[0]===st.tab)[1]}</span><span class="a-menu-arrow">⌄</span>`;
+    navOpen(st.navOpen);
+    const view = {prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
+      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
+    const key=sectionData[st.tab];
+    if(errors[key]){
+      app.innerHTML=`<section class="a-empty"><h1 class="a-h">${allowed.find(t=>t[0]===st.tab)[1]}</h1><p class="muted">Data se nepodařilo načíst. Zkus to znovu.</p><button class="btn btn-grad" data-a="retry-section" data-key="${key}">${I('refresh')} Zkusit znovu</button></section>`;
+    } else app.innerHTML=view();
+    renderTableLabels(app);
   }
 
   function accessView() {
-    if(st.access===null){load('access',()=>rpc('queero_access_closed'));return '<p class="muted">Načítám nastavení…</p>';}
+    if(st.access===null){load('access',()=>rpc('queero_access_closed'));return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám nastavení…</div>';}
     if(typeof st.access!=='boolean')return '<p class="muted">Nastavení se nepodařilo načíst.</p><button class="btn btn-ghost" data-a="access-reload">Zkusit znovu</button>';
-    return `<section><h1 class="a-h">Přístup do Queero</h1><div class="glass queero-access-setting">
-      <h2>${st.access?'Pouze přihlášení':'Veřejný provoz'}</h2>
-      <p class="muted">${st.access?'Web i seznamka jsou uzamčené. Přihlásit se mohou existující účty, nové účty přidává správce nebo tester.':'Úvodní web je veřejný, registrace do seznamky je otevřená.'}</p>
-      <button class="btn btn-grad" data-a="access-change" data-closed="${st.access?'0':'1'}">${st.access?'Otevřít veřejnosti':'Uzamknout – pouze přihlášení'}</button>
-    </div></section>`;
+    return `<section><div class="a-bar"><h1 class="a-h">Přístup do Queero</h1></div>
+      <div class="a-settings-grid"><article class="a-panel a-access-panel">
+        <div class="a-access-heading"><span class="a-panel-icon">${I(st.access?'lock':'compass')}</span><div><h2>${st.access?'Pouze přihlášení':'Veřejný provoz'}</h2><span class="a-status ${st.access?'closed':'public'}"><i></i>${st.access?'Uzamčeno':'Otevřeno'}</span></div></div>
+        <p class="muted">${st.access?'Web i seznamka jsou uzamčené. Přihlásit se mohou existující účty, nové účty přidává správce nebo tester.':'Úvodní web je veřejný, registrace do seznamky je otevřená.'}</p>
+        <button class="btn btn-grad" data-a="access-change" data-closed="${st.access?'0':'1'}">${st.access?'Otevřít veřejnosti':'Uzamknout – pouze přihlášení'}</button>
+      </article>
+      <article class="a-panel a-access-detail"><h2>Aktuální oprávnění</h2><dl>
+        <div><dt>Úvodní web bez účtu</dt><dd>${st.access?'Zakázáno':'Povoleno'}</dd></div>
+        <div><dt>Nové veřejné registrace</dt><dd>${st.access?'Zakázáno':'Povoleno'}</dd></div>
+        <div><dt>Přihlášení existujících účtů</dt><dd>Povoleno</dd></div>
+        <div><dt>Správa testovacích účtů</dt><dd>Správce, tester</dd></div>
+      </dl><a class="link" href="#testovani">Spravovat testovací účty ${I('arrowRight')}</a></article></div></section>`;
   }
   function loginView() {
-    return `<form class="a-login w-auth d-form" id="aLogin">
+    return `<div class="a-login-wrap"><form class="a-login w-auth d-form" id="aLogin">
+      <span class="queero-logo a-login-logo" role="img" aria-label="Queero">Queero</span>
       <h1>Administrace</h1>
-      <p class="muted small">Přihlas se svým účtem Queero.</p>
+      <p class="muted">Přihlas se svým účtem Queero.</p>
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
       <label class="field"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password" /></label>
       <p class="w-err" role="alert" hidden></p>
       <button class="btn btn-grad btn-block">Přihlásit se</button>
-    </form>`;
+    </form></div>`;
   }
 
   /* ================= PŘEHLED ================= */
   function overviewView() {
-    if (!st.stats) { load('stats', () => rpc('admin_stats')); return `<p class="muted">Načítám přehled…</p>`; }
-    const s = st.stats;
-    const p = s.plans || {};
-    const tile = (label, value, note = '') => `<div class="a-tile"><span class="a-tile-v">${value}</span><span class="a-tile-l">${label}</span>${note ? `<span class="a-tile-n">${note}</span>` : ''}</div>`;
+    if (!st.stats) { load('stats', () => rpc('admin_stats')); return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám přehled…</div>'; }
+    if(can('admin')&&st.access===null&&!errors.access)load('access',()=>rpc('queero_access_closed'));
+    const s = st.stats, p = s.plans || {};
+    const tile = (ic,label,value,note='',href='') => {
+      const tag=href?'a':'div';
+      return `<${tag} class="a-tile" ${href?`href="${href}"`:''}><div class="a-tile-top"><span class="a-tile-l">${label}</span><span class="a-tile-icon">${I(ic)}</span></div><span class="a-tile-v">${value}</span>${note?`<span class="a-tile-n">${note}</span>`:''}</${tag}>`;
+    };
     const days = s.signups_14d || [];
-    const max = Math.max(1, ...days.map((d) => d.n));
-    return `<section>
-      <div class="a-bar"><h1 class="a-h">Přehled</h1><button class="btn btn-ghost btn-sm" data-a="reload-stats">${I('undo')} Obnovit</button></div>
-      <h2 class="a-sub">Lidé</h2>
-      <div class="a-tiles">
-        ${tile('účtů celkem', num(s.users_total), `+${num(s.users_new_7d)} za 7 dní`)}
-        ${tile('online teď', num(s.online_now))}
-        ${tile('aktivních za 24 h', num(s.active_24h), `${num(s.active_7d)} za 7 dní`)}
-        ${tile('ověřených profilů', num(s.profiles_verified), `${num(s.profiles_hidden)} skrytých`)}
+    const max = Math.max(1,...days.map(d=>Number(d.n)||0));
+    const total = days.reduce((sum,d)=>sum+(Number(d.n)||0),0);
+    const group=(title,html)=>`<section class="a-stat-group"><h2 class="a-sub">${title}</h2><div class="a-tiles">${html}</div></section>`;
+    return `<section class="a-dashboard">
+      <div class="a-bar"><div><h1 class="a-h">Přehled</h1><p class="a-page-note">${esc(new Date().toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</p></div>
+        <button class="btn btn-ghost btn-sm" data-a="reload-stats">${I('refresh')} Obnovit</button></div>
+      ${can('admin')&&typeof st.access==='boolean'?`<a class="a-access-strip" href="#nastaveni"><span class="a-panel-icon">${I('lock')}</span><span class="grow"><b>${st.access?'Queero je uzamčené':'Queero je otevřené veřejnosti'}</b><small>${st.access?'Vstup pouze pro existující účty':'Veřejná registrace povolena'}</small></span><span class="a-status ${st.access?'closed':'public'}"><i></i>${st.access?'Pouze přihlášení':'Veřejný provoz'}</span>${I('arrowRight')}</a>`:''}
+      ${group('Lidé',tile('users','Účty celkem',num(s.users_total),`+${num(s.users_new_7d)} za 7 dní`,can('admin')?'#clenove':'')+
+        tile('user','Online právě teď',num(s.online_now))+
+        tile('clock','Aktivní za 24 hodin',num(s.active_24h),`${num(s.active_7d)} za 7 dní`)+
+        tile('check','Ověřené profily',num(s.profiles_verified),`${num(s.profiles_hidden)} skrytých`,can('admin','moderator')?'#seznamka':''))}
+      <div class="a-dashboard-detail">
+        <section class="a-panel a-chart-panel"><div class="a-panel-head"><div><h2>Nové registrace</h2><p class="muted small">Posledních 14 dní</p></div><span class="a-chart-total">${num(total)}</span></div>
+          ${days.length?`<ol class="a-days" style="--days:${Math.max(1,days.length)}">${days.map(d=>`<li title="${esc(dmy(d.day))}: ${num(d.n)}"><span class="a-day-n">${num(d.n)}</span><div class="a-day-track"><span class="a-day-bar" style="--h:${Math.round(Number(d.n)/max*100)}%"></span></div><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>`:'<p class="muted">Zatím nejsou žádná data.</p>'}
+          <div class="a-chart-footer muted small">Ukázkové profily nejsou započítány.</div></section>
+        <section class="a-panel a-work-panel"><h2>Správa komunity</h2>
+          ${can('admin','moderator')?`<a href="#nahlaseni" class="a-work-row"><span class="a-panel-icon">${I('shield')}</span><span class="grow"><b>Nahlášení</b><small>${num(s.reports_open)} otevřených</small></span><span class="a-work-value">${num(s.reports_open)}</span>${I('arrowRight')}</a>`:''}
+          ${can('admin','moderator')?`<a href="#seznamka" class="a-work-row"><span class="a-panel-icon">${I('heart')}</span><span class="grow"><b>Moderace profilů</b><small>${num(s.profiles_hidden)} skrytých</small></span>${I('arrowRight')}</a>`:''}
+          ${can('admin','tester')?`<a href="#testovani" class="a-work-row"><span class="a-panel-icon">${I('flame')}</span><span class="grow"><b>Testovací účty</b><small>Správa a zakládání</small></span>${I('arrowRight')}</a>`:''}
+          <div class="a-work-row"><span class="a-panel-icon">${I('users')}</span><span class="grow"><b>Tým Queero</b><small>Účty s rolí</small></span><span class="a-work-value">${num(s.staff)}</span></div>
+        </section>
       </div>
-      <h2 class="a-sub">Seznamka</h2>
-      <div class="a-tiles">
-        ${tile('matchů za 7 dní', num(s.matches_7d), `${num(s.matches_total)} celkem`)}
-        ${tile('zpráv za 24 h', num(s.messages_24h), `${num(s.messages_7d)} za 7 dní`)}
-        ${tile('tapů za 7 dní', num(s.taps_7d))}
-        ${tile('otevřených nahlášení', num(s.reports_open))}
-      </div>
-      <h2 class="a-sub">Akce a členství</h2>
-      <div class="a-tiles">
-        ${tile('vypsaných akcí', num(s.events_upcoming))}
-        ${tile('rezervovaných vstupů', num(s.tickets_upcoming), `${num(s.tickets_unpaid)} platí u vstupu`)}
-        ${tile('odbaveno za 30 dní', num(s.checked_in_30d), kc(s.revenue_30d || 0))}
-        ${tile('členů Queero+', num(p.plus || 0), `${num(p.adfree || 0)} Ad-Free, ${num(p.free || 0)} Free`)}
-      </div>
-      <h2 class="a-sub">Nové registrace za 14 dní</h2>
-      <ol class="a-days">${days.map((d) => `<li title="${dmy(d.day)}: ${d.n}"><span class="a-day-bar" style="--h:${Math.round((d.n / max) * 100)}%"></span><span class="a-day-n">${d.n}</span><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>
-      <p class="muted small">Ukázkové profily se do počtů nezapočítávají. Lidí s rolí v administraci: ${num(s.staff)}.</p>
+      ${group('Seznamka',tile('heart','Matche za 7 dní',num(s.matches_7d),`${num(s.matches_total)} celkem`)+tile('chat','Zprávy za 24 hodin',num(s.messages_24h),`${num(s.messages_7d)} za 7 dní`)+tile('bolt','Tapy za 7 dní',num(s.taps_7d))+tile('shield','Otevřená nahlášení',num(s.reports_open),'',can('admin','moderator')?'#nahlaseni':''))}
+      ${group('Akce a členství',tile('calendar','Nadcházející akce',num(s.events_upcoming),'',can('admin')?'#akce':'')+tile('ticket','Rezervované vstupy',num(s.tickets_upcoming),`${num(s.tickets_unpaid)} platí u vstupu`)+tile('qr','Odbaveno za 30 dní',num(s.checked_in_30d),kc(s.revenue_30d||0))+tile('gem','Členové Queero+',num(p.plus||0),`${num(p.adfree)} Ad-Free, ${num(p.free)} Free`))}
     </section>`;
   }
 
@@ -282,25 +321,36 @@
 
   /* ================= ČLENOVÉ A ROLE ================= */
   function membersView() {
-    if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return `<p class="muted">Načítám členy…</p>`; }
+    if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám členy…</div>'; }
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Členové</h1>
-        <form id="aSearch" class="a-search"><input name="q" value="${esc(st.q)}" placeholder="Jméno, e-mail nebo číslo člena" aria-label="Hledat člena" /><button class="btn btn-ghost">Hledat</button></form></div>
-      <p class="muted small">Role: <b>Správce</b> vše, <b>Moderátor</b> seznamka a nahlášení, <b>Tester</b> odbavení a testovací nástroje. Tarif nastav ručně, dokud nejsou online platby. Lidé s rolí jsou nahoře.</p>
-      <div class="a-table-wrap"><table class="a-table">
-        <thead><tr><th>Č.</th><th>Jméno</th><th>E-mail</th><th>Tarif</th><th>Platí do</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
-        <tbody>${st.members.map((m) => `<tr data-user="${m.user_id}">
-          <td><button type="button" class="btn btn-ghost btn-sm" data-a="member-number" data-id="${esc(m.user_id)}" title="Změnit členské číslo" aria-label="Změnit členské číslo: ${esc(m.display_name || m.email)}">${esc(m.member_no)}</button></td>
-          <td><b>${esc(m.display_name || '–')}</b>${m.is_demo ? ' <span class="a-pill">ukázkový</span>' : ''}${m.is_test ? ' <span class="a-pill">testovací</span>' : ''}${m.reports ? ` <span class="a-pill bad" title="Otevřená nahlášení">${m.reports}× nahlášen</span>` : ''}</td>
-          <td class="small">${esc(m.email)}</td>
-          <td><select name="plan" aria-label="Tarif">${Object.entries(PLANS).map(([k, l]) => `<option value="${k}" ${m.plan === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
-          <td><input name="plan_until" type="date" value="${m.plan_until ? toLocalInput(m.plan_until).slice(0, 10) : ''}" aria-label="Platnost tarifu" /></td>
-          <td class="a-roles">${Object.entries(ROLES).map(([k, l]) => `<label title="${ROLE_HINT[k]}"><input type="checkbox" name="role" value="${k}" ${(m.roles || []).includes(k) ? 'checked' : ''}/> ${l}</label>`).join('')}</td>
-          <td class="small a-nowrap">${ago(m.last_active)}<div class="muted">${m.tickets} vstupenek</div></td>
-          <td class="a-actions"><button class="btn btn-sm btn-grad" data-a="save-member">Uložit</button>
-            ${m.user_id === st.account.user_id ? '' : `<button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${m.user_id}">Smazat</button>`}</td>
-        </tr>`).join('')}</tbody></table></div>
+      <div class="a-bar"><div><h1 class="a-h">Členové</h1><p class="a-page-note">${num(st.members.length)} ${st.q?'výsledků hledání':'účtů v přehledu'}</p></div>
+        <form id="aSearch" class="a-search"><label class="a-search-field">${I('search')}<input name="q" value="${esc(st.q)}" placeholder="Jméno, e-mail nebo číslo člena" aria-label="Hledat člena" /></label><button class="btn btn-ghost">Hledat</button>${st.q?'<button class="btn btn-ghost" type="button" data-a="clear-member-search" aria-label="Zrušit hledání">×</button>':''}</form></div>
+      ${st.members.length?`<div class="a-table-wrap"><table class="a-table a-member-table">
+        <thead><tr><th>Člen</th><th>Tarif</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
+        <tbody>${st.members.map(m=>{
+          const name=m.display_name||m.email?.split('@')[0]||'Člen';
+          const memberRoles=(m.roles||[]).map(r=>`<span class="a-role-chip ${r==='admin'?'is-admin':''}">${esc(ROLES[r]||r)}</span>`).join('');
+          return `<tr data-user="${esc(m.user_id)}"><td><div class="a-person"><span class="a-person-avatar">${esc(name[0].toUpperCase())}</span><div class="a-person-info"><b>${esc(name)} <span class="a-member-number">#${esc(m.member_no)}</span></b><small>${esc(m.email||'')}</small><div class="a-member-flags">${m.is_demo?'<span class="a-pill">Ukázkový</span>':''}${m.is_test?'<span class="a-pill">Testovací</span>':''}${m.reports?`<span class="a-pill bad">${num(m.reports)}× nahlášen</span>`:''}</div></div></div></td>
+          <td><span class="a-pill ${m.plan==='plus'?'plus':''}">${esc(PLANS[m.plan]||m.plan||'Free')}</span>${m.plan_until?`<small class="a-cell-note">Do ${dmy(m.plan_until)}</small>`:''}</td>
+          <td><div class="a-role-chips">${memberRoles||'<span class="muted small">Člen</span>'}</div></td>
+          <td><span class="a-activity ${m.last_active&&Date.now()-dt(m.last_active)<300000?'is-online':''}">${esc(ago(m.last_active))}</span><small class="a-cell-note">${num(m.tickets)} vstupenek</small></td>
+          <td class="a-actions"><button class="btn btn-ghost btn-sm" data-a="edit-member" data-id="${esc(m.user_id)}">Upravit ${I('arrowRight')}</button></td></tr>`;
+        }).join('')}</tbody></table></div>`:'<div class="a-empty a-panel"><h3>Žádní členové</h3><p class="muted">Zkus jiné hledání.</p></div>'}
     </section>`;
+  }
+  function memberEditModal(id) {
+    const m=st.members?.find(x=>x.user_id===id);
+    if(!m||!can('admin'))return;
+    const name=m.display_name||m.email||'Člen';
+    modal(`<form class="a-member-edit d-form" id="aMemberEdit" data-user="${esc(id)}">
+      <div class="a-person a-edit-person"><span class="a-person-avatar">${esc(name[0].toUpperCase())}</span><div class="a-person-info"><h2>${esc(name)}</h2><small>${esc(m.email||'')}</small></div></div>
+      <div class="a-edit-number"><span>Členské číslo <b>#${esc(m.member_no)}</b></span><button type="button" class="btn btn-ghost btn-sm" data-a="member-number" data-id="${esc(id)}">Změnit</button></div>
+      <div class="a-two"><label class="field"><span>Tarif</span><select name="plan">${Object.entries(PLANS).map(([k,l])=>`<option value="${k}" ${m.plan===k?'selected':''}>${l}</option>`).join('')}</select></label>
+        <label class="field"><span>Platí do</span><input name="plan_until" type="date" value="${m.plan_until?toLocalInput(m.plan_until).slice(0,10):''}"/></label></div>
+      <fieldset class="a-role-editor"><legend>Oprávnění</legend>${Object.entries(ROLES).map(([k,l])=>`<label class="a-role-choice"><input type="checkbox" name="role" value="${k}" ${(m.roles||[]).includes(k)?'checked':''}/><span><b>${l}</b><small>${ROLE_HINT[k]}</small></span></label>`).join('')}</fieldset>
+      <div class="a-member-save"><button type="button" class="btn btn-ghost" data-a="close">Zrušit</button><button type="submit" class="btn btn-grad">Uložit změny</button></div>
+      ${id!==st.account.user_id?`<div class="a-danger-zone"><button type="button" class="btn btn-ghost a-danger" data-a="delete-user" data-id="${esc(id)}">Smazat účet</button></div>`:''}
+    </form>`,'a-edit-modal');
   }
 
   function memberNumberModal(id) {
@@ -499,11 +549,13 @@
   const loading = {};
   async function load(key, fn) {
     if (loading[key]) return;
-    loading[key] = true;
-    try { st[key] = await fn(); } catch { st[key] = key === 'stats' ? {} : []; } finally { loading[key] = false; }
-    draw();
+    const owner=st.session?.user?.id, token=Symbol(key);
+    loading[key]=token;delete errors[key];
+    try{const data=await fn();if(loading[key]===token&&owner===st.session?.user?.id)st[key]=data;}
+    catch{if(loading[key]===token&&owner===st.session?.user?.id){errors[key]=true;st[key]=null;}}
+    finally{if(loading[key]===token){delete loading[key];draw();}}
   }
-  const reload = (...keys) => { keys.forEach((k) => (st[k] = null)); draw(); };
+  const reload = (...keys) => { keys.forEach(k=>{delete errors[k];delete loading[k];st[k]=null;});draw(); };
 
   /* ---------- Události ---------- */
   document.addEventListener('click', async (ev) => {
@@ -513,7 +565,11 @@
     switch (a) {
       case 'close': closeModal(); break;
       case 'logout': await sb.auth.signOut(); break;
-      case 'reload-stats': reload('stats'); break;
+      case 'reload-stats': reload('stats','access'); break;
+      case 'nav-toggle': navOpen(!st.navOpen);break;
+      case 'retry-section': if(el.dataset.key===sectionData[st.tab])reload(el.dataset.key);break;
+      case 'clear-member-search': st.q='';reload('members');break;
+      case 'edit-member': memberEditModal(id);break;
       case 'access-reload': if(can('admin'))reload('access'); break;
       case 'access-change': {
         if(!can('admin')||el.disabled)break;
@@ -538,22 +594,9 @@
         break;
       }
       case 'member-number': memberNumberModal(id); break;
-      case 'save-member': {
-        const tr = el.closest('tr');
-        const until = tr.querySelector('[name=plan_until]').value;
-        const rs = [...tr.querySelectorAll('[name=role]:checked')].map((x) => x.value);
-        try {
-          await rpc('admin_set_member', { p_user: tr.dataset.user, p_plan: tr.querySelector('[name=plan]').value,
-            p_plan_until: until ? new Date(until + 'T23:59:59').toISOString() : null, p_roles: rs });
-          toast(`${I('check')} Uloženo`);
-          if (tr.dataset.user === st.account.user_id) await loadAccount();
-          reload('members');
-        } catch { /* toast */ }
-        break;
-      }
       case 'delete-user': {
         if (!confirmTwice(el, 'Opravdu smazat účet?')) break;
-        try { await rpc('admin_delete_user', { p_user: id }); toast('Účet smazán'); reload('members', 'reports', 'profiles', 'stats'); } catch { /* toast */ }
+        try { await rpc('admin_delete_user', { p_user: id }); closeModal(); toast('Účet smazán'); reload('members', 'reports', 'profiles', 'stats'); } catch { /* toast */ }
         break;
       }
       case 'hide': {
@@ -609,14 +652,32 @@
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
     if (!sb) return;
-    const known = ['aLogin', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo', 'aMemberNumber', 'aMemberNumberApply'];
+    const known = ['aLogin', 'aEvent', 'aSearch', 'aPSearch', 'aASearch', 'aTestAcc', 'aDemo', 'aMemberNumber', 'aMemberNumberApply', 'aMemberEdit'];
     if (!known.includes(f.id) && !f.classList.contains('a-content') && !f.classList.contains('a-resolve')) return;
     ev.preventDefault();
     const fd = new FormData(f);
     const btn = f.querySelector('button.btn-grad, button.btn');
     if (f.id === 'aLogin') {
-      const { error } = await sb.auth.signInWithPassword({ email: String(fd.get('email')).trim().toLowerCase(), password: String(fd.get('password')) });
-      if (error) { const m = f.querySelector('.w-err'); m.textContent = errText(error); m.hidden = false; }
+      if(btn?.disabled)return;
+      if(btn)btn.disabled=true;
+      try{
+        const {error}=await sb.auth.signInWithPassword({email:String(fd.get('email')).trim().toLowerCase(),password:String(fd.get('password'))});
+        if(error)throw error;
+      }catch(error){const m=f.querySelector('.w-err');m.textContent=errText(error);m.hidden=false;}
+      finally{if(btn)btn.disabled=false;}
+      return;
+    }
+    if(f.id==='aMemberEdit'){
+      const save=f.querySelector('button[type=submit]');
+      if(!can('admin')||save?.disabled)return;
+      if(save)save.disabled=true;
+      const user=f.dataset.user, until=String(fd.get('plan_until')||'');
+      try{
+        await rpc('admin_set_member',{p_user:user,p_plan:String(fd.get('plan')),p_plan_until:until?new Date(until+'T23:59:59').toISOString():null,p_roles:fd.getAll('role')});
+        closeModal();toast(`${I('check')} Změny uloženy`);
+        if(user===st.account.user_id)await loadAccount();
+        reload('members','stats','audit');
+      }catch{if(save)save.disabled=false;}
       return;
     }
     if (f.id === 'aMemberNumber') {
@@ -693,33 +754,39 @@
   });
 
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal.open')) closeModal(); });
-  window.addEventListener('hashchange', () => { st.tab = (location.hash || '').slice(1); closeModal(); draw(); });
+  $('#tabs').addEventListener('click',ev=>{if(ev.target.closest('a'))navOpen(false);});
+  window.addEventListener('hashchange', () => { st.tab = (location.hash || '').slice(1); navOpen(false);closeModal();draw();window.scrollTo(0,0); });
 
   /* ---------- Start ---------- */
   async function loadAccount() {
-    if (!st.session) { st.account = null; return; }
-    const { data, error } = await sb.rpc('my_account');
-    if (error) { toast(esc(errText(error))); st.account = { email: st.session.user.email, roles: [] }; return; }
-    st.account = (data && data[0]) || { email: st.session.user.email, roles: [] };
+    const user=st.session?.user;
+    if(!user){st.account=null;return;}
+    try{
+      const {data,error}=await sb.rpc('my_account');
+      if(st.session?.user?.id!==user.id)return;
+      if(error)toast(esc(errText(error)));
+      st.account=!error&&data?.[0]?data[0]:{email:user.email,roles:[]};
+    }catch{if(st.session?.user?.id===user.id)st.account={email:user.email,roles:[]};}
   }
   async function boot() {
     draw();
-    if (!sb) return;
-    const { data } = await sb.auth.getSession();
-    st.session = data.session;
+    if(!sb){st.ready=true;return;}
+    try{const {data}=await sb.auth.getSession();st.session=data.session;}
+    catch{st.session=null;}
     window.QueeroPhotos.session(sb,st.session?.user?.id||null);
     await loadAccount();
-    draw();
-    sb.auth.onAuthStateChange(async (event, session) => {
-      const changed = (session?.user?.id || null) !== (st.session?.user?.id || null);
-      st.session = session;
+    st.ready=true;draw();
+    sb.auth.onAuthStateChange((event,session)=>{
+      if(event==='INITIAL_SESSION')return;
+      const changed=(session?.user?.id||null)!==(st.session?.user?.id||null);
+      st.session=session;
       window.QueeroPhotos.session(sb,session?.user?.id||null);
-      if (!changed) return;
-      Object.assign(st, { stats: null, events: null, members: null, profiles: null, reports: null, content: null, testers: null, audit: null, access: null });
-      st.account = null;
-      draw();
-      await loadAccount();
-      draw();
+      if(!changed)return;
+      Object.keys(loading).forEach(k=>delete loading[k]);
+      Object.keys(errors).forEach(k=>delete errors[k]);
+      Object.assign(st,{stats:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
+      closeModal();draw();
+      setTimeout(async()=>{await loadAccount();draw();},0);
     });
   }
   boot();
