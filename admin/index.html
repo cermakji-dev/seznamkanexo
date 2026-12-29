@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>NEXO Administrace</title>
+  <title>Queero Administrace</title>
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#07060b" />
-  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="../assets/queero-icon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@200;300;400;500;600&family=Hanken+Grotesk:wght@400;500;600;700&display=optional" rel="stylesheet" />
@@ -15,15 +15,16 @@
   <link rel="stylesheet" href="../css/dating.css" />
   <link rel="stylesheet" href="../css/admin.css" />
   <link rel="stylesheet" href="../css/staff-back.css?v=1" />
+  <link rel="stylesheet" href="../css/brand.css?v=1" />
 </head>
 <body class="site admin">
   <header class="topbar app-bar">
     <div class="staff-heading">
       <a href="../" class="staff-back" data-staff-back aria-label="Zpět" title="Zpět na předchozí stránku"><span aria-hidden="true">←</span><span class="staff-back-label">Zpět</span></a>
-      <a href="./" class="app-brand"><span class="logo">NEXO</span><span class="app-name">Administrace</span></a>
+      <a href="./" class="app-brand" aria-label="Queero"><span class="queero-logo" role="img" aria-label="Queero">Queero</span><span class="app-name">Administrace</span></a>
     </div>
     <nav class="a-tabs" id="tabs" aria-label="Sekce administrace"></nav>
-    <a href="../" class="app-web">Web NEXO</a>
+    <a href="../" class="app-web">Web Queero</a>
   </header>
   <main class="container a-main" id="app"></main>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -31,10 +32,10 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="../js/config.js"></script>
-  <script src="../js/content.js"></script>
+  <script src="../js/content.js?v=2"></script>
   <script src="../js/portrait.js"></script>
   <script src="../js/icons.js"></script>
-  <script src="../js/admin.js?v=3"></script>
+  <script src="../js/admin.js?v=4"></script>
   <script src="../js/staff-back.js?v=1"></script>
 </body>
 </html>

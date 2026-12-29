@@ -1,4 +1,4 @@
-/* NEXO Vstup — kontrola vstupenek u dveří. Samostatně od administrace:
+/* Queero Vstup — kontrola vstupenek u dveří. Samostatně od administrace:
    smí sem správce, tester a role „Vstup“ (door). Oprávnění hlídá i databáze. */
 (() => {
   'use strict';
@@ -12,7 +12,7 @@
 
   const EVENT_KEY = 'nexo-door-event';
   const ALLOWED = ['admin', 'tester', 'door'];
-  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
+  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
   const st = {
     session: null, account: null, accountSeq: 0, events: null, event: null, mode: 'scan',
     guests: null, q: '', busy: false, current: null,
@@ -136,12 +136,12 @@
   function loginView() {
     return `<form class="door-login d-form" id="dLogin">
       <h1>Kontrola vstupenek</h1>
-      <p class="muted">Použij svůj účet NEXO s rolí Vstup, Tester nebo Správce.</p>
+      <p class="muted">Použij svůj účet Queero s rolí Vstup, Tester nebo Správce.</p>
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
       <label class="field"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password" /></label>
       <p class="w-err" role="alert" hidden></p>
       <button class="btn btn-grad btn-block" type="submit">Přihlásit se</button>
-      <a class="door-back" href="../">Zpět na NEXO</a>
+      <a class="door-back" href="../">Zpět na Queero</a>
     </form>`;
   }
 

@@ -1,4 +1,4 @@
-/* NEXO — single-page app (vanilla JS, bez build kroku). */
+/* Queero — single-page app (vanilla JS, bez build kroku). */
 (() => {
   'use strict';
   const D = window.NEXO_DATA;
@@ -98,7 +98,7 @@
     const dn = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()];
     return `${dn} ${d.getDate()}. ${d.getMonth() + 1}.`;
   };
-  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
+  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
 
   const shopDiscount = (p) => (isPlus() ? (p.exclusive ? 0.1 : 0.05) : 0);
   const shopPrice = (p) => Math.round(p.price * (1 - shopDiscount(p)));
@@ -158,7 +158,7 @@
       case 'seznamka':
         return `<div class="art art-date"><div class="orb o1"></div><div class="orb o2"></div>${I('heart', 'art-heart')}</div>`;
       case 'shop':
-        return `<div class="art art-shop"><span class="bottle b1"><i>NEXO</i></span><span class="bottle b2"><i>NEXO</i></span><span class="bottle b3"></span><span class="bottle b4"><i>NEXO</i></span></div>`;
+        return `<div class="art art-shop"><span class="bottle b1"><i>Queero</i></span><span class="bottle b2"><i>Queero</i></span><span class="bottle b3"></span><span class="bottle b4"><i>Queero</i></span></div>`;
       case 'heaven':
         return `<div class="art art-club"><div class="beams"></div><div class="neon">HEAVEN<small>CLUB</small></div><div class="crowd"></div></div>`;
       case 'pitch':
@@ -200,7 +200,7 @@
     const early = !live.booted && !live.session && readChip();
     if (early) {
       chip.className = `plan-chip ${early.plan || ''}`;
-      chip.innerHTML = early.plus ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(early.label)}</span>`;
+      chip.innerHTML = early.plus ? `<span class="grad-text">Queero+</span>` : `${I('user')}<span>${esc(early.label)}</span>`;
     } else if (!live.session) {
       chip.className = 'plan-chip';
       chip.setAttribute('href', '#ucet');
@@ -209,10 +209,10 @@
       const a = live.account;
       chip.className = `plan-chip ${curPlan()}`;
       const label = a?.display_name || (a?.email || '').split('@')[0] || 'Účet';
-      chip.innerHTML = isPlus() ? `<span class="grad-text">NEXO+</span>` : `${I('user')}<span>${esc(label)}</span>`;
+      chip.innerHTML = isPlus() ? `<span class="grad-text">Queero+</span>` : `${I('user')}<span>${esc(label)}</span>`;
       if (a) saveChip({ user: live.session.user.id, label, plan: curPlan(), plus: isPlus() });
     }
-    chip.setAttribute('aria-label', chip.textContent.trim() === 'NEXO+' ? 'Účet NEXO+' : (chip.textContent.trim() || 'Účet'));
+    chip.setAttribute('aria-label', chip.textContent.trim() === 'Queero+' ? 'Účet Queero+' : (chip.textContent.trim() || 'Účet'));
   }
 
   /* ---------- Stránky ---------- */
@@ -232,14 +232,14 @@
     ['Vstup do Heaven a na akce v The Pitch', '', '', '−20 %'],
     ['Akce jen pro členy', '', '', 'ano'],
     ['Přednostní registrace na akce', '', '', 'ano'],
-    ['Body NEXO Rewards', '', '', '1 bod za 10 Kč'],
+    ['Body Queero Rewards', '', '', '1 bod za 10 Kč'],
   ];
   function plansTable() {
     const cell = (v) => (v === 'ano' ? `<span class="yes" aria-label="ano">${I('check')}</span>` : v ? esc(v) : '<span class="no" aria-label="ne">–</span>');
     return `<div class="t-wrap"><table class="t-plans">
       <thead><tr><th scope="col"><span class="sr">Funkce</span></th>${D.plans.map((p) => `
         <th scope="col" class="${p.id === 'plus' ? 'is-plus' : ''} ${live.session && curPlan() === p.id ? 'is-current' : ''}">
-          <span class="t-name">${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</span>
+          <span class="t-name">${p.id === 'plus' ? '<span class="grad-text">Queero+</span>' : esc(p.name)}</span>
           <span class="t-price">${planPrice(p.id) ? `${planPrice(p.id)} Kč <small>měsíčně</small>` : 'Zdarma'}</span>
         </th>`).join('')}</tr></thead>
       <tbody>${PLAN_ROWS.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((v, i) => `<td class="${i === 2 ? 'is-plus' : ''}">${cell(v)}</td>`).join('')}</tr>`).join('')}</tbody>
@@ -271,12 +271,12 @@
       return `
       <section class="container h-hero">
         <div class="h-brand">
-          <h1 class="h-mark">NEXO</h1>
+          <h1 class="h-mark"><span class="queero-logo queero-logo-hero" role="img" aria-label="Queero">Queero</span></h1>
           <p class="h-claim">${esc(C.home.claim)}</p>
           <p class="h-lead">${esc(C.home.lead)}</p>
           <div class="hero-cta">
             <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
-            <a class="btn btn-ghost" href="#clenstvi">Členství NEXO+</a>
+            <a class="btn btn-ghost" href="#clenstvi">Členství Queero+</a>
           </div>
         </div>
         <div class="h-week">
@@ -286,7 +286,7 @@
         </div>
       </section>
 
-      <section class="container h-places" aria-label="Místa a služby NEXO">
+      <section class="container h-places" aria-label="Místa a služby Queero">
         ${places().map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
       </section>
 
@@ -317,7 +317,7 @@
           <div class="perks">
             <span>${I('truck')} Doprava zdarma od 1 500 Kč</span>
             <span>${I('eyeOff')} Neutrální balení</span>
-            <span>${I('percent')} ${isPlus() ? '<b>Tvá NEXO+ sleva je aktivní</b>' : '5–10 % s NEXO+'}</span>
+            <span>${I('percent')} ${isPlus() ? '<b>Tvá Queero+ sleva je aktivní</b>' : '5–10 % s Queero+'}</span>
           </div>
         </div>
         <div class="chips">${D.productCats.map((c) => `<button class="chip ${cat === c.id ? 'on' : ''}" data-act="cat" data-cat="${c.id}">${c.name}</button>`).join('')}</div>
@@ -347,10 +347,10 @@
             </div>`).join('')}
           <div class="cart-sum">
             <div><span>Mezisoučet</span><span>${kc(full)}</span></div>
-            ${full !== sub ? `<div class="accent"><span>Sleva NEXO+</span><span>−${kc(full - sub)}</span></div>` : ''}
+            ${full !== sub ? `<div class="accent"><span>Sleva Queero+</span><span>−${kc(full - sub)}</span></div>` : ''}
             <div><span>Doprava (diskrétní balení)</span><span>${ship ? kc(ship) : 'Zdarma'}</span></div>
             <div class="total"><span>Celkem</span><span>${kc(sub + ship)}</span></div>
-            ${isPlus() ? `<div class="muted small">Za objednávku získáš <b>${Math.floor(sub / 10)} NEXO bodů</b>.</div>` : `<div class="muted small">S NEXO+ bys ušetřil ${kc(lines.reduce((a, l) => a + Math.round(l.p.price * (l.p.exclusive ? 0.1 : 0.05)) * l.q, 0))} a sbíral body. <a class="link" href="#clenstvi">Více</a></div>`}
+            ${isPlus() ? `<div class="muted small">Za objednávku získáš <b>${Math.floor(sub / 10)} Queero bodů</b>.</div>` : `<div class="muted small">S Queero+ bys ušetřil ${kc(lines.reduce((a, l) => a + Math.round(l.p.price * (l.p.exclusive ? 0.1 : 0.05)) * l.q, 0))} a sbíral body. <a class="link" href="#clenstvi">Více</a></div>`}
           </div>
           <button class="btn btn-grad btn-block" data-act="checkout" data-total="${sub + ship}">Pokračovat k platbě</button>
         </div>` : `<div class="empty glass">${I('bag')}<h3>Košík je prázdný</h3><a class="btn btn-ghost" href="#shop">Do e-shopu</a></div>`}
@@ -413,7 +413,7 @@
         <header class="v-head"><h1 class="v-name">Ahoj, ${esc(name)}</h1><p class="v-lead">Tvůj členský průkaz a vstupenky. Profil a fotky upravíš v <a class="link" href="app/">seznamce</a>.</p></header>
         <div class="account">
           <div class="member-card ${curPlan()}">
-            <div class="mc-top"><span class="logo logo-sm">NEXO</span><span class="mc-plan">${isPlus() ? 'NEXO+' : planName()}</span></div>
+            <div class="mc-top"><span class="queero-logo queero-logo-small" role="img" aria-label="Queero">Queero</span><span class="mc-plan">${isPlus() ? 'Queero+' : planName()}</span></div>
             <div class="mc-mid">
               <div><div class="mc-name">${esc(name)}</div><div class="mc-id">Člen č. ${no}</div><div class="mc-since">Členem od ${a.created_at ? dt(a.created_at).toLocaleDateString('cs-CZ') : ''}</div></div>
             </div>
@@ -524,7 +524,7 @@
         <p class="muted small">${esc(p.desc)}</p>
         <div class="product-foot">
           <div class="pprice">${d ? `<s>${kc(p.price)}</s>` : ''}<b>${kc(shopPrice(p))}</b></div>
-          ${locked ? `<a href="#clenstvi" class="btn btn-sm btn-ghost">${I('lock')} Jen NEXO+</a>` : `<button class="btn btn-sm btn-grad" data-act="add" data-id="${p.id}">Do košíku</button>`}
+          ${locked ? `<a href="#clenstvi" class="btn btn-sm btn-ghost">${I('lock')} Jen Queero+</a>` : `<button class="btn btn-sm btn-grad" data-act="add" data-id="${p.id}">Do košíku</button>`}
         </div>
       </div>
     </article>`;
@@ -553,7 +553,7 @@
     }
     if (e.my_ticket_status) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
     else if (!live.session) action = `<button class="btn btn-sm btn-grad" data-act="login">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
-    else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen NEXO+</a>`;
+    else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen Queero+</a>`;
     else if (prio && !isPlus()) action = `<span class="w-note">Pro nečleny od ${dmy(e.priority_until)} ${hm(e.priority_until)}</span>`;
     else if (left === 0) action = `<span class="w-note">Vyprodáno</span>`;
     else action = `<button class="btn btn-sm btn-grad" data-act="book" data-id="${e.id}">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
@@ -588,7 +588,7 @@
       ['Otevřeno', lines(V.hours).map(esc).join('<br>')],
       ['Adresa', V.where ? `<a class="link" href="https://mapy.cz/zakladni?q=${encodeURIComponent(V.where)}" target="_blank" rel="noopener">${esc(V.where)}</a>` : ''],
       ['Kontakt', contact.join('<br>')],
-      ['S NEXO+', esc(V.plus)],
+      ['S Queero+', esc(V.plus)],
     ].filter(([, x]) => x);
     const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
@@ -600,7 +600,7 @@
         </header>
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-        <h2 class="sec-title">Akce s rezervací přes NEXO</h2>
+        <h2 class="sec-title">Akce s rezervací přes Queero</h2>
         ${live.events === null ? `<p class="muted program-state">Načítám program…</p>` : live.eventsErr ? `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`
           : evs.length ? `<div class="events">${evs.map(eventCard).join('')}</div>` : `<p class="muted program-state">Teď tu nic vypsaného nemáme.${V.web ? ` Celý program podniku je na <a class="link" href="${esc(V.web)}" target="_blank" rel="noopener">${esc(site)}</a>.` : ''}</p>`}
         ${evs.length ? (!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`) : ''}
@@ -617,7 +617,7 @@
       return;
     }
     if (dir === 'super' && !isPlus()) {
-      toast(`${I('star')} Super like je součástí NEXO+`);
+      toast(`${I('star')} Super like je součástí Queero+`);
       return;
     }
     const card = $(`.pcard.top`);
@@ -671,7 +671,7 @@
 
   function filtersModal() {
     if (!noAds()) {
-      modal(`<div class="center"><h2>${I('filter')} Pokročilé filtry</h2><p class="muted">Filtry podle věku, vzdálenosti a ověření jsou součástí Ad-Free a NEXO+.</p><a href="#clenstvi" class="btn btn-grad" data-act="close-modal">Zobrazit tarify</a></div>`);
+      modal(`<div class="center"><h2>${I('filter')} Pokročilé filtry</h2><p class="muted">Filtry podle věku, vzdálenosti a ověření jsou součástí Ad-Free a Queero+.</p><a href="#clenstvi" class="btn btn-grad" data-act="close-modal">Zobrazit tarify</a></div>`);
       return;
     }
     const f = S.filters;
@@ -697,7 +697,7 @@
       case 'pass': swipe('pass'); break;
       case 'super': swipe('super'); break;
       case 'undo': {
-        if (!noAds()) { toast('Vrácení swipu je v Ad-Free a NEXO+'); break; }
+        if (!noAds()) { toast('Vrácení swipu je v Ad-Free a Queero+'); break; }
         const last = S.history.pop();
         if (!last) { toast('Není co vrátit'); break; }
         S.passed = S.passed.filter((x) => x !== last.id);
@@ -786,7 +786,7 @@
       case 'choose-plan': {
         if (!live.session) { authModal('login'); break; }
         const p = D.plans.find((x) => x.id === el.dataset.plan);
-        modal(`<div class="center"><h2>${p.id === 'plus' ? '<span class="grad-text">NEXO+</span>' : esc(p.name)}</h2>
+        modal(`<div class="center"><h2>${p.id === 'plus' ? '<span class="grad-text">Queero+</span>' : esc(p.name)}</h2>
           <p class="muted">${esc(C.plans.activation_note)} Stačí nahlásit číslo člena <b>${live.account?.member_no ? String(live.account.member_no).padStart(6, '0') : ''}</b>.</p>
           <button class="btn btn-ghost" data-act="close-modal">Rozumím</button></div>`);
         break;
@@ -923,7 +923,7 @@
     if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });
     else if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });
     lastRoute = r.name;
-    document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' ? 'Košík' : 'NEXO'])[1]} — NEXO` : 'NEXO — People • Places • Experiences';
+    document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' ? 'Košík' : 'Queero'])[1]} — Queero` : 'Queero — People • Places • Experiences';
   }
   window.addEventListener('hashchange', () => { closeModal(); render(); });
 

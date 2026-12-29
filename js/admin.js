@@ -1,4 +1,4 @@
-/* NEXO — administrace. Sekce se zobrazují podle rolí (správce, moderátor, tester);
+/* Queero — administrace. Sekce se zobrazují podle rolí (správce, moderátor, tester);
    oprávnění navíc hlídá databáze, takže skrytí v UI není jediná ochrana. */
 (() => {
   'use strict';
@@ -17,8 +17,8 @@
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, testers: null, audit: null, aq: '',
   };
-  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'NEXO' };
-  const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'NEXO+' };
+  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
+  const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
   const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester', door: 'Vstup' };
   const ROLE_HINT = { admin: 'všechno', moderator: 'seznamka a nahlášení', tester: 'testování a vstup', door: 'jen kontrola vstupenek' };
   const TSTATUS = { reserved: 'Platba u vstupu', paid: 'Zaplaceno', checked_in: 'Odbaveno', cancelled: 'Zrušeno' };
@@ -138,7 +138,7 @@
   function loginView() {
     return `<form class="a-login w-auth d-form" id="aLogin">
       <h1>Administrace</h1>
-      <p class="muted small">Přihlas se svým účtem NEXO.</p>
+      <p class="muted small">Přihlas se svým účtem Queero.</p>
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>
       <label class="field"><span>Heslo</span><input name="password" type="password" required autocomplete="current-password" /></label>
       <p class="w-err" role="alert" hidden></p>
@@ -175,7 +175,7 @@
         ${tile('vypsaných akcí', num(s.events_upcoming))}
         ${tile('rezervovaných vstupů', num(s.tickets_upcoming), `${num(s.tickets_unpaid)} platí u vstupu`)}
         ${tile('odbaveno za 30 dní', num(s.checked_in_30d), kc(s.revenue_30d || 0))}
-        ${tile('členů NEXO+', num(p.plus || 0), `${num(p.adfree || 0)} Ad-Free, ${num(p.free || 0)} Free`)}
+        ${tile('členů Queero+', num(p.plus || 0), `${num(p.adfree || 0)} Ad-Free, ${num(p.free || 0)} Free`)}
       </div>
       <h2 class="a-sub">Nové registrace za 14 dní</h2>
       <ol class="a-days">${days.map((d) => `<li title="${dmy(d.day)}: ${d.n}"><span class="a-day-bar" style="--h:${Math.round((d.n / max) * 100)}%"></span><span class="a-day-n">${d.n}</span><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>
@@ -211,7 +211,7 @@
           const sold = e.reserved + e.paid + e.checked_in;
           return `<tr class="${e.published ? '' : 'is-off'}">
             <td class="a-nowrap">${when(e.starts_at)}</td>
-            <td><b>${esc(e.title)}</b><div class="muted small">${esc(e.category)}${e.members_only ? ', jen NEXO+' : ''}${e.priority_until ? `, přednost do ${dmy(e.priority_until)}` : ''}</div></td>
+            <td><b>${esc(e.title)}</b><div class="muted small">${esc(e.category)}${e.members_only ? ', jen Queero+' : ''}${e.priority_until ? `, přednost do ${dmy(e.priority_until)}` : ''}</div></td>
             <td>${VENUES[e.venue]}</td>
             <td>${e.price_czk ? kc(e.price_czk) : 'Zdarma'}</td>
             <td class="a-nowrap"><b>${sold}</b>${e.capacity ? ` / ${e.capacity}` : ''}<div class="muted small">${e.checked_in} odbaveno, ${e.reserved} neplaceno</div></td>
@@ -239,8 +239,8 @@
         <label class="field"><span>Kapacita <small class="muted">(prázdné = bez omezení)</small></span><input name="capacity" type="number" min="1" max="100000" value="${e.capacity ?? ''}" /></label>
       </div>
       <label class="field"><span>Popis</span><textarea name="description" rows="3" maxlength="2000">${esc(e.description || '')}</textarea></label>
-      <label class="check"><input type="checkbox" name="members_only" ${e.members_only ? 'checked' : ''}/> Jen pro členy NEXO+</label>
-      <label class="field"><span>Přednost pro NEXO+ do <small class="muted">(nepovinné, ostatní se registrují až potom)</small></span><input name="priority_until" type="datetime-local" value="${toLocalInput(e.priority_until)}" /></label>
+      <label class="check"><input type="checkbox" name="members_only" ${e.members_only ? 'checked' : ''}/> Jen pro členy Queero+</label>
+      <label class="field"><span>Přednost pro Queero+ do <small class="muted">(nepovinné, ostatní se registrují až potom)</small></span><input name="priority_until" type="datetime-local" value="${toLocalInput(e.priority_until)}" /></label>
       <label class="check"><input type="checkbox" name="published" ${isNew || e.published ? 'checked' : ''}/> Zveřejnit v programu</label>
       <p class="w-err" role="alert" hidden></p>
       <div class="a-form-actions">
@@ -263,7 +263,7 @@
         <thead><tr><th>Jméno</th><th>E-mail</th><th>Člen</th><th>Vstupů</th><th>Cena</th><th>Kód</th><th>Stav</th></tr></thead>
         <tbody>${rows.map((r) => `<tr class="${r.status === 'cancelled' ? 'is-off' : ''}">
           <td><b>${esc(r.name)}</b></td><td class="small">${esc(r.email)}</td>
-          <td class="a-nowrap">č. ${r.member_no ?? '–'}${r.plan === 'plus' ? ' <span class="a-pill plus">NEXO+</span>' : ''}</td>
+          <td class="a-nowrap">č. ${r.member_no ?? '–'}${r.plan === 'plus' ? ' <span class="a-pill plus">Queero+</span>' : ''}</td>
           <td>${r.qty}×</td><td class="a-nowrap">${r.total_czk ? kc(r.total_czk) : 'Zdarma'}</td><td class="a-mono">${esc(r.code)}</td>
           <td><select data-a="tstatus" data-id="${r.id}" data-event="${id}" aria-label="Stav vstupenky ${esc(r.code)}">${Object.entries(TSTATUS).map(([k, l]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
         </tr>`).join('')}</tbody></table></div>`
@@ -377,10 +377,10 @@
   const CONTENT_FORMS = [
     ['home', 'Úvodní stránka', [['claim', 'Hlavní věta', 'line'], ['lead', 'Podtitul', 'text'], ['dating_title', 'Nadpis sekce seznamky', 'line'], ['dating_text', 'Text sekce seznamky', 'text'], ['plans_text', 'Text u tarifů', 'text']]],
     ['places', 'Rejstřík míst na úvodu', [['seznamka', 'Seznamka', 'line'], ['heaven', 'Heaven', 'line'], ['pitch', 'The Pitch', 'line'], ['friends', 'Friends', 'line'], ['shop', 'E-shop', 'line']]],
-    ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
-    ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
-    ['friends', 'Friends', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody NEXO+', 'line']]],
-    ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena NEXO+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
+    ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
+    ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
+    ['friends', 'Friends', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
+    ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena Queero+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
   ];
   function contentView() {
     if (st.content === null) {
@@ -398,7 +398,7 @@
     };
     return `<section>
       <div class="a-bar"><h1 class="a-h">Obsah webu</h1><a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">Otevřít web</a></div>
-      <p class="muted small">Změny se na webu projeví po obnovení stránky. Prázdné pole vrátí výchozí text. Slevy NEXO+ na akce (−20 %, akce NEXO −10 %) jsou zatím pevné.</p>
+      <p class="muted small">Změny se na webu projeví po obnovení stránky. Prázdné pole vrátí výchozí text. Slevy Queero+ na akce (−20 %, akce Queero −10 %) jsou zatím pevné.</p>
       ${CONTENT_FORMS.map(([sec, title, fields]) => `
         <form class="a-content d-form" data-key="${sec}">
           <div class="a-content-head"><h2>${title}</h2><span class="muted small">${meta(sec)}</span></div>

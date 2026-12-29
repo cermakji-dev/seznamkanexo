@@ -1,4 +1,4 @@
-/* NEXO Seznamka — skutečná seznamka nad Supabase (Tinder swipe + Grindr mřížka + realtime chat). */
+/* Queero Seznamka — skutečná seznamka nad Supabase (Tinder swipe + Grindr mřížka + realtime chat). */
 (() => {
   'use strict';
   const I = window.ICONS;
@@ -57,7 +57,7 @@
     ['Libeň', 50.1050, 14.4750], ['Pankrác', 50.0520, 14.4380], ['Chodov', 50.0310, 14.4910], ['Stodůlky', 50.0460, 14.3320],
   ];
   const RULES = [
-    ['Jen 18+', 'NEXO je pro dospělé. Profil, který vypadá na nezletilého, hned nahlas.'],
+    ['Jen 18+', 'Queero je pro dospělé. Profil, který vypadá na nezletilého, hned nahlas.'],
     ['Souhlas je základ', 'Ne znamená ne, i v chatu. Nevyžádané intimní fotky posílej jen tomu, kdo o ně stojí.'],
     ['Respekt', 'Bez rasismu, body shamingu a urážek kvůli HIV statusu, věku nebo vzhledu. „Žádní…“ do profilu nepatří.'],
     ['Pravdivý profil', 'Vlastní fotky a skutečný věk. Cizí fotky, prodej a reklama vedou ke smazání účtu.'],
@@ -89,7 +89,7 @@
     chatSearch: '', hub: newHub(), blocked: newBlockedState(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
   const isPlus = () => st.plan === 'plus';
-  const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí NEXO+. <a class="link" href="../#clenstvi">Tarify</a>`);
+  const plusNeeded = (what) => toast(`${I('gem')} ${what} je součástí Queero+. <a class="link" href="../#clenstvi">Tarify</a>`);
 
   /* ---------- Pomocné ---------- */
   const uid = () => st.session?.user?.id;
@@ -806,7 +806,7 @@
     if (side) { side.textContent = n; side.hidden = !n; }
     if (b) { b.textContent = n; b.hidden = !n; }
     if (c) { c.textContent = k; c.hidden = !k; }
-    const base = 'NEXO Seznamka';
+    const base = 'Queero Seznamka';
     document.title = n + k ? `(${n + k}) ${base}` : base;
   }
 
@@ -821,7 +821,7 @@
       </section>
       <section class="d-auth-card glass">
         <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
-          <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v NEXO.'}</p></div>
+          <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v Queero.'}</p></div>
         <form id="dAuth" class="d-form">
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="tvuj@email.cz" /></label>
           ${!reset ? `<label class="field"><span>Heslo</span><div class="d-input-wrap"><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Minimálně 8 znaků" /><button type="button" class="d-pass" data-d="auth-password" aria-label="Zobrazit heslo" aria-pressed="false">${I('eye')}</button></div></label>` : ''}
@@ -860,7 +860,7 @@
     const head = `<ol class="d-steps">${steps.map((t, i) => `<li class="${ob.step === i + 1 ? 'on' : ob.step > i + 1 ? 'done' : ''}"><span>${ob.step > i + 1 ? I('check') : i + 1}</span>${t}</li>`).join('')}</ol>`;
     let body = '';
     if (ob.step === 1) body = `
-      <h2>Vítej v NEXO</h2>
+      <h2>Vítej v Queero</h2>
       <p class="muted small">Profil zabere dvě minuty. Všechno kromě data narození můžeš později změnit.</p>
       <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(ob.name)}" autocomplete="nickname" /></label>
       <label class="field"><span>Datum narození <small class="muted">(ostatní uvidí jen věk, později nejde změnit)</small></span><input name="birthdate" type="date" required max="${maxDate.toISOString().slice(0, 10)}" value="${esc(ob.birthdate)}" /></label>
@@ -1002,7 +1002,7 @@
     const n = activeFilters(st.filters);
     if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné lokality.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
     if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat lokalitu</button></div></div>`;
-    return `<div class="d-empty">${I('sparkle')}<h3>Zatím tu nikdo není</h3><p class="muted">Zkus se podívat do jiné lokality nebo sem pozvi kamaráda. NEXO postupně roste.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
+    return `<div class="d-empty">${I('sparkle')}<h3>Zatím tu nikdo není</h3><p class="muted">Zkus se podívat do jiné lokality nebo sem pozvi kamaráda. Queero postupně roste.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
   }
   function exploreModal() {
     modal(`<div class="d-explore"><h2>${I('compass')} Vyber lokalitu</h2>
@@ -1136,9 +1136,9 @@
         : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou lokalitu.'}</p>
           <div class="btn-row">${st.interest?.likes?.length ? `<button class="btn btn-grad" data-d="view" data-v="interest">${I('heart')} Kdo mě lajkl</button>` : ''}<button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`}</div>
       ${top ? `<div class="swipe-btns">
-        <button class="round round-sm ${isPlus() ? '' : 'is-locked'}" data-d="undo" aria-label="Vrátit poslední swipe" title="Vrátit poslední swipe (NEXO+)">${I('undo')}</button>
+        <button class="round round-sm ${isPlus() ? '' : 'is-locked'}" data-d="undo" aria-label="Vrátit poslední swipe" title="Vrátit poslední swipe (Queero+)">${I('undo')}</button>
         <button class="round round-lg" data-d="swipe" data-l="0" aria-label="Přeskočit">${I('x')}</button>
-        <button class="round round-sm round-super ${isPlus() ? '' : 'is-locked'}" data-d="super" aria-label="Super like" title="Super like (NEXO+)">${I('star')}</button>
+        <button class="round round-sm round-super ${isPlus() ? '' : 'is-locked'}" data-d="super" aria-label="Super like" title="Super like (Queero+)">${I('star')}</button>
         <button class="round round-lg round-like" data-d="swipe" data-l="1" aria-label="Líbí se mi">${I('heart')}</button>
         <button class="round round-sm" data-d="open-profile" data-id="${top.id}" aria-label="Detail profilu">${I('user')}</button>
       </div><p class="center small muted d-hint">Táhni kartu nebo použij šipky ← →. Super like uvidí hned.</p>` : `${isPlus() ? `<div class="center"><button class="btn btn-ghost btn-sm" data-d="undo">${I('undo')} Vrátit poslední swipe</button></div>` : ''}`}
@@ -1470,7 +1470,7 @@
     const m = st.me;
     return `<div class="d-pro-settings">
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
-      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání NEXO na tomto zařízení.</small></span></label><div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání Queero na tomto zařízení.</small></span></label><div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
         <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
@@ -1481,7 +1481,7 @@
 
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Blokované účty</h3><p class="muted small">Účty, které už nechceš blokovat, můžeš kdykoliv odblokovat.</p></div><div id="dBlockedAccounts">${blockedMarkup()}</div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
-        <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'NEXO+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí NEXO+</a>`}</dd></div></dl>
+        <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'Queero+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí Queero+</a>`}</dd></div></dl>
         <div class="btn-row" style="justify-content:flex-start">
           <button class="btn btn-ghost btn-sm" data-d="rules">${I('shield')} Pravidla a bezpečí</button>
           <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
@@ -1552,7 +1552,7 @@
       <header class="d-profile-top">
         <div class="d-profile-identity">
           <h2><span class="d-profile-name">${profileName(p)}</span> ${verBadge(p)}</h2>
-          <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na NEXO</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
+          <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na Queero</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
         </div>
         ${self ? '' : `<div class="d-profile-controls">
           ${profileList(p.id).length > 1 ? `<div class="d-profile-nav" role="group" aria-label="Procházení profilů"><button type="button" class="icon-btn" data-d="profile-step" data-step="-1" aria-label="Předchozí profil">${I('arrowLeft')}</button><span id="dProfilePosition" aria-live="polite"></span><button type="button" class="icon-btn" data-d="profile-step" data-step="1" aria-label="Další profil">${I('arrowRight')}</button></div>` : ''}
@@ -2051,7 +2051,7 @@
     if (!body) return;
     body.scrollTop = body.scrollHeight;
   }
-  // The database values remain unchanged; only the rendering uses the shared NEXO icon set.
+  // The database values remain unchanged; only the rendering uses the shared Queero icon set.
   const REACTION_ICONS = Object.freeze({
     '❤️':['heart','Srdce'], '😂':['laugh','Smích'], '😍':['heartEyes','Nadšení'],
     '👍':['thumbsUp','Palec nahoru'], '🔥':['flame','Oheň'], '😮':['surprise','Překvapení'], '😢':['sad','Smutek']
@@ -2387,9 +2387,9 @@
       }
       case 'invite': {
         const url = location.origin + location.pathname;
-        const text = 'Pojď na NEXO, seznamku pro kluky z celé ČR.';
+        const text = 'Pojď na Queero, seznamku pro kluky z celé ČR.';
         try {
-          if (navigator.share) await navigator.share({ title: 'NEXO', text, url });
+          if (navigator.share) await navigator.share({ title: 'Queero', text, url });
           else { await navigator.clipboard.writeText(`${text} ${url}`); toast(`${I('check')} Odkaz zkopírován`); }
         } catch { /* zrušeno */ }
         break;
@@ -2742,7 +2742,7 @@
     if (f.id === 'dOnboard') {
       obCollect(f);
       const ob = st.ob;
-      if (ob.step === 1 && ageOf(ob.birthdate) < 18) { toast('NEXO je pouze pro osoby starší 18 let.'); return; }
+      if (ob.step === 1 && ageOf(ob.birthdate) < 18) { toast('Queero je pouze pro osoby starší 18 let.'); return; }
       if (ob.step < 3) { ob.step++; draw(); return; }
       st.busy = true; draw();
       const row = {
@@ -2751,7 +2751,7 @@
         rules_accepted_at: new Date().toISOString(),
       };
       const { data, error } = await sb.from('profiles').insert(row).select().single();
-      if (error) { st.busy = false; toast(esc(/18/.test(error.message) ? 'NEXO je pouze pro osoby starší 18 let.' : errText(error))); draw(); return; }
+      if (error) { st.busy = false; toast(esc(/18/.test(error.message) ? 'Queero je pouze pro osoby starší 18 let.' : errText(error))); draw(); return; }
       st.me = data;
       try {
         const paths = [];

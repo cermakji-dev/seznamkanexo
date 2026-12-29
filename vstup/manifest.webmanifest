@@ -1,5 +1,5 @@
 {
-  "name": "NEXO Vstup",
+  "name": "Queero Vstup",
   "short_name": "Vstup",
   "description": "Kontrola vstupenek u dveří.",
   "lang": "cs",
@@ -10,6 +10,6 @@
   "background_color": "#07060b",
   "theme_color": "#07060b",
   "icons": [
-    { "src": "../assets/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "../assets/queero-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

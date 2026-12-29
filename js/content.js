@@ -6,7 +6,7 @@ window.NEXO_CONTENT_DEFAULTS = {
     lead: 'Seznamka, kluby Heaven, The Pitch a Friends a e-shop. Jeden účet a jedno členství pro všechno.',
     dating_title: 'Kdo je teď poblíž',
     dating_text: 'Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.',
-    plans_text: 'Základ je zdarma. NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.',
+    plans_text: 'Základ je zdarma. Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.',
   },
   places: {
     seznamka: 'Lidé v okolí podle vzdálenosti, swipe, když chceš rande, a chat.',
@@ -50,7 +50,7 @@ window.NEXO_CONTENT_DEFAULTS = {
   plans: {
     adfree_price: 99,
     plus_price: 299,
-    membership_lead: 'Základ je zdarma. Ad-Free vypne reklamy v seznamce, NEXO+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.',
+    membership_lead: 'Základ je zdarma. Ad-Free vypne reklamy v seznamce, Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.',
     activation_note: 'Placené tarify zatím aktivujeme ručně, online platby spustíme brzy. Řekni si o aktivaci u baru v Heaven nebo na akci v The Pitch.',
   },
   faq: {

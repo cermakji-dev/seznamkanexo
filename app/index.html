@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>NEXO Seznamka</title>
-  <meta name="description" content="NEXO Seznamka — lidé v okolí, swipe, matche a chat v reálném čase. Pro gay komunitu v celé České republice." />
+  <title>Queero Seznamka</title>
+  <meta name="description" content="Queero Seznamka — lidé v okolí, swipe, matche a chat v reálném čase. Pro gay komunitu v celé České republice." />
   <meta name="theme-color" content="#0b0a10" />
   <script src="../js/theme.js?v=2"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="NEXO" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="../assets/favicon.svg" />
+  <meta name="apple-mobile-web-app-title" content="Queero" />
+  <link rel="manifest" href="manifest.webmanifest?v=2" />
+  <link rel="icon" href="../assets/queero-icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="../assets/queero-icon.svg" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -25,16 +25,17 @@
   <link rel="stylesheet" href="../css/motion.css?v=7" />
   <link rel="stylesheet" href="../css/chat-cozy.css?v=2" />
   <link rel="stylesheet" href="../css/warmth.css?v=15" />
+  <link rel="stylesheet" href="../css/brand.css?v=1" />
 </head>
 <body class="dating-app">
   <div class="bg-glow" aria-hidden="true"></div>
 
   <header class="topbar app-bar">
     <div class="app-switch">
-      <a href="./" class="app-brand" aria-label="NEXO Seznamka" aria-current="page">
-        <span class="logo">NEXO</span><span class="app-name">Seznamka</span>
+      <a href="./" class="app-brand" aria-label="Queero Seznamka" aria-current="page">
+        <span class="queero-logo" role="img" aria-label="Queero">Queero</span><span class="app-name">Seznamka</span>
       </a>
-      <a href="../" class="app-web" aria-label="Web NEXO">Web<span class="app-web-x"> NEXO</span></a>
+      <a href="../" class="app-web" aria-label="Web Queero">Web<span class="app-web-x"> Queero</span></a>
     </div>
     <div class="app-actions">
       <nav id="staffNav" class="nexo-staff-nav" aria-label="Pracovní nástroje" hidden>
@@ -46,7 +47,7 @@
   </header>
 
   <main class="container d-page">
-    <div id="dating-root"><div class="d-loading" role="status" aria-label="Načítám NEXO"><span class="spin"></span></div></div>
+    <div id="dating-root"><div class="d-loading" role="status" aria-label="Načítám Queero"><span class="spin"></span></div></div>
     <noscript><p>Pro používání seznamky povol JavaScript.</p></noscript>
   </main>
 
@@ -60,7 +61,7 @@
   <script src="../js/staff-nav.js?v=2"></script>
   <script src="../js/mobile.js?v=3"></script>
   <script src="../js/choices.js?v=1"></script>
-  <script src="../js/dating.js?v=34"></script>
+  <script src="../js/dating.js?v=35"></script>
   <script>
     window.NexoDating && window.NexoDating.mount(document.getElementById('dating-root'));
   </script>
