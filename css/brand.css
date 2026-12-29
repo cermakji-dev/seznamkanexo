@@ -104,7 +104,7 @@ body.dating-app.access-locked .d-auth-links:empty {display:none;}
 /* ---------- Seznamka na mobilu: klidnější okolí a chat ---------- */
 /* Okolí: filtry v jednom posuvném řádku, věk a vzdálenost po rozbalení */
 html[data-theme] body.dating-app .d-inline-filter-panel { padding:0; background:none; border:0; border-radius:0; }
-html[data-theme] body.dating-app .d-filter-row { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:2px 16px 4px; }
+html[data-theme] body.dating-app .d-filter-row { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:0 -14px; padding:2px 14px 4px; }
 html[data-theme] body.dating-app .d-filter-row::-webkit-scrollbar { display:none; }
 html[data-theme] body.dating-app .d-filter-row .chip { flex:none; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; height:40px; line-height:1; }
 html[data-theme] body.dating-app .d-filter-row .chip :is(.ic,.dot) { flex:none; margin:0; }
@@ -133,3 +133,18 @@ html[data-theme] body.dating-app .d-form input[type=date]::-webkit-date-and-time
 /* Swipe: kategorie v jednom posuvném řádku místo dvou nestejných. */
 html[data-theme] body.dating-app .d-swipe > .d-seg { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:2px; scrollbar-width:none; }
 html[data-theme] body.dating-app .d-swipe > .d-seg button { flex:1 0 auto; padding-inline:14px; white-space:nowrap; }
+
+/* Mobil: větší plochy na klepnutí a úsporná hlavička profilu. */
+@media(max-width:720px){
+  html[data-theme] body.dating-app :is(.d-danger,.notice,.d-pro-danger) .link{display:inline-block;padding:9px 4px}
+  html[data-theme] body.dating-app .d-danger{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px}
+  html[data-theme] body.dating-app .d-pro-head{row-gap:10px}
+  html[data-theme] body.dating-app .d-pro-head .d-pro-card{grid-column:1/-1;min-width:0;width:100%}
+  html[data-theme] body.dating-app .d-pro-head .d-pro-preview{grid-column:1/-1;grid-row:auto;justify-self:stretch;width:100%;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+  html[data-theme] body.dating-app .d-pro-head :is(.d-pro-card,.d-pro-preview){min-height:40px;margin:0}
+  html[data-theme] body.dating-app .d-pro-head{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  html[data-theme] body.dating-app .d-pro-head .d-pro-av{grid-column:1;width:72px;justify-self:start}
+  html[data-theme] body.dating-app .d-pro-head .d-pro-who{grid-column:1/-1}
+  html[data-theme] body.dating-app .d-pro-head .d-pro-who h2{font-size:22px}
+}
+.dating-app .d-hub-links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;padding:8px 0}.dating-app .d-hub-links>*{flex:none}

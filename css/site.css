@@ -353,3 +353,16 @@
 .mc-qr{flex:none;line-height:0}.mc-qr:empty{display:none}.mc-qr svg{width:clamp(104px,32vw,132px);height:auto;border-radius:12px}
 /* iPhone: hlavička musí začínat níž, jinak ji systém pod stavovým řádkem rozmaže. */
 @media(max-width:720px){html[data-theme] body.site .topbar{padding-top:calc(env(safe-area-inset-top) + 14px);-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
+
+/* Mobil: karta se řídí obsahem, tlačítka v hlavičce se vejdou i na úzký telefon a štítky jsou v jednom řádku. */
+@media(max-width:720px){
+  .site .member-card{aspect-ratio:auto;min-height:210px;gap:12px}
+  .site :is(.chips,.qc-page nav){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .site :is(.chips,.qc-page nav)>*{flex:none;white-space:nowrap}
+}
+@media(max-width:360px){
+  .site .topbar{padding-inline:12px}
+  .site .topbar-actions{gap:5px}
+  .site .mc-qr svg{width:96px}
+  .site .member-card .mc-id{letter-spacing:.04em;white-space:nowrap}
+}
