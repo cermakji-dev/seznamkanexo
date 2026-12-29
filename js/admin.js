@@ -229,7 +229,7 @@
   }
   function loginView() {
     return `<div class="a-login-wrap"><form class="a-login w-auth d-form" id="aLogin">
-      <span class="queero-logo a-login-logo" role="img" aria-label="Queero">Queero</span>
+      <a href="../" class="queero-logo a-login-logo" aria-label="Queero domů">Queero</a>
       <h1>Administrace</h1>
       <p class="muted">Přihlas se svým účtem Queero.</p>
       <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" /></label>

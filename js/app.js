@@ -356,7 +356,7 @@
       return `
       <section class="container h-hero">
         <div class="h-brand">
-          <h1 class="h-mark"><span class="queero-logo queero-logo-hero" role="img" aria-label="Queero">Queero</span></h1>
+          <h1 class="h-mark"><a href="./" class="queero-logo queero-logo-hero" aria-label="Queero domů">Queero</a></h1>
           <p class="h-claim">${esc(C.home.claim)}</p>
           <p class="h-lead">${esc(C.home.lead)}</p>
           <div class="hero-cta">
@@ -502,7 +502,7 @@
         <header class="v-head"><h1 class="v-name">Ahoj, ${esc(name)}</h1><p class="v-lead">Tvůj členský průkaz a vstupenky. Profil a fotky upravíš v <a class="link" href="app/">seznamce</a>.</p></header>
         <div class="account">
           <div class="member-card ${curPlan()}">
-            <div class="mc-top"><span class="queero-logo queero-logo-small" role="img" aria-label="Queero">Queero</span><span class="mc-plan">${isPlus() ? 'Queero+' : planName()}</span></div>
+            <div class="mc-top"><a href="./" class="queero-logo queero-logo-small" aria-label="Queero domů">Queero</a><span class="mc-plan">${isPlus() ? 'Queero+' : planName()}</span></div>
             <div class="mc-mid">
               <div><div class="mc-name">${esc(name)}</div><div class="mc-id">Člen č. ${no}</div><div class="mc-since">Členem od ${a.created_at ? dt(a.created_at).toLocaleDateString('cs-CZ') : ''}</div></div>
             </div>
@@ -1108,7 +1108,7 @@
       return;
     }
     if (locked) {
-      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Podpora a kontakt</a></nav></div></section>`;
+      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><a href="./" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Podpora a kontakt</a></nav></div></section>`;
       document.title='Přihlášení — Queero';
       return;
     }

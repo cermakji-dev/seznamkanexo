@@ -889,7 +889,7 @@
         <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
       </section>
       <section class="d-auth-card glass">
-        ${st.closed ? '<span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>' : ''}
+        ${st.closed ? '<a href="../" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>' : ''}
         <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
           <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v Queero.'}</p></div>
         <form id="dAuth" class="d-form">
