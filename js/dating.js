@@ -190,6 +190,7 @@
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
     chat: null, live: null, hb: null, unreadMsgs: 0,
+    history: new Map(), media: new Map(),
     plan: 'free', accountSeq: 0, soundTester: false, interest: null, interestTab: 'likes', explore: null, seen: 0,
     chatSearch: '', hub: newHub(), blocked: newBlockedState(), album: null, albumShares: null, ob: null, total: null, socialReady: false, ownMood: null, pins: new Set(), moods: new Map(), moodFetched: new Map(), moodLoading: new Set(),
   };
@@ -514,6 +515,10 @@
     for(const url of h.photos.values()) URL.revokeObjectURL(url);
     h.photos.clear();
   }
+  // Při odchodu ze záložky zůstávají momentky v paměti; po návratu se hned ukážou a na pozadí ověří.
+  function hubLeave() {
+    const h=st.hub; h.observer?.disconnect(); h.observer=null; h.seq++; h.loading=false; h.pending=new Set();
+  }
   function hubLoadPhotos() {
     const h=st.hub,owner=uid(),seq=h.seq,feed=$('#communityFeed');
     if(!feed || st.view!=='community') return;
@@ -536,8 +541,9 @@
       } catch { if(node.isConnected) node.textContent='Fotka není dostupná.'; }
       finally {h.pending.delete(id);}
     }
-    function show(node,url){if(node.querySelector('img')) return; const img=document.createElement('img');img.src=url;img.alt='Fotografie z momentky';img.loading='lazy';img.draggable=false;node.replaceChildren(img);}
+    function show(node,url){if(node.querySelector('img')) return; const img=document.createElement('img');img.decoding='sync';img.src=url;img.alt='Fotografie z momentky';img.draggable=false;node.replaceChildren(img);}
     const nodes=feed.querySelectorAll('[data-hub-photo]');
+    nodes.forEach(n=>{const url=h.photos.get(n.dataset.hubPhoto);if(url)show(n,url);});
     if(typeof IntersectionObserver==='undefined'){nodes.forEach(load);return;}
     h.observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){h.observer?.unobserve(e.target);load(e.target);}}),{rootMargin:'250px'});
     nodes.forEach(n=>h.observer.observe(n));
@@ -688,13 +694,15 @@
     viewScroll.set(st.view, viewScrollTop());
     closeModal(); closeConversation();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();
-    if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
+    if(st.view==='community')hubLeave();
     st.view = v;
     if(v==='me'&&st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();
     if (v === 'chats' && st.convos !== null && !st.convosLoading) loadConvos();
     if (v === 'interest') { loadInterest(); loadTaps(); }
+    const cachedHub = v === 'community' && st.hub.rows !== null;
     if (v === 'grid' && !st.grid) resetGrid();
     draw();
+    if (cachedHub) hubFetch();
     scrollViewTo(viewScroll.get(v) || 0);
   }
   // Zpět / vpřed v prohlížeči přepíná záložky
@@ -812,6 +820,9 @@
   function onMessageUpdate(m) {
     const chat = st.chat;
     const pending = st.chatOpening;
+    if (m.image_revoked_at) forgetPhoto(m.image_path);
+    const stored = st.history.get(m.sender === uid() ? m.recipient : m.sender)?.find((x) => String(x.id) === String(m.id));
+    if (stored) Object.assign(stored, m);
     if (pending && pending.owner === uid() && (m.sender === pending.other || m.recipient === pending.other)) pending.updates.set(String(m.id), m);
     if (chat && (m.sender === chat.other || m.recipient === chat.other)) {
       const row = chat.msgs.find((x) => String(x.id) === String(m.id));
@@ -976,7 +987,7 @@
       toast(esc(errText(result.error)));
     } else {st.convos = result.data || [];detectInboxSound(owner,st.convos);}
     st.unreadMsgs = st.convos.reduce((a, c) => a + (Number(c.unread) || 0), 0);
-    if (st.view === 'chats' && !st.chat) { const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true}); }
+    if (st.view === 'chats' && !st.chat) { const shown=st.listHtml; if(chatListMarkup()===shown && st.drawnView==='chats' && $('#dChatStage')){drawBadge();drawChatSide();} else {const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true});} }
     else { drawBadge(); drawChatSide(); }
     if (st.convosQueued) { st.convosQueued = false; loadConvos(); }
   }
@@ -998,6 +1009,7 @@
         const all = [...data.likes, ...data.views, ...data.favorites].map((x) => x.id);
         await people(all);
         if (owner !== uid()) return;
+        if (JSON.stringify(data) === JSON.stringify(st.interest)) { drawBadge(); return; }
         st.interest = data;
       } catch (error) {
         if (owner !== uid()) return;
@@ -1045,7 +1057,9 @@
         if (error || owner !== uid()) return;
         await people((data || []).map((t) => t.from_id));
         if (owner !== uid()) return;
-        st.taps = (data || []).map((t) => ({ ...t, p: st.people[t.from_id] })).filter((t) => t.p);
+        const next = (data || []).map((t) => ({ ...t, p: st.people[t.from_id] })).filter((t) => t.p);
+        if (JSON.stringify(next) === JSON.stringify(st.taps)) return;
+        st.taps = next;
         drawBadge();
         if (st.view === 'interest' && st.interestTab === 'taps') draw();
       } catch { /* leave current taps visible */ }
@@ -2053,7 +2067,7 @@
       '<h2>Tvoje konverzace</h2><p class="muted">Vyber si někoho vlevo.</p>';
     return '<div class="d-messenger-welcome"><div class="d-messenger-welcome-copy">'+I('chat')+content+'</div></div>';
   }
-  function chatListMarkup(){return chatWelcomeMarkup()+'<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
+  function chatListMarkup(){return st.listHtml=chatWelcomeMarkup()+'<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
   function chatLoadingMarkup(){return '<div class="d-chat-opening"><button class="icon-btn" data-d="chat-back" aria-label="Zpět na zprávy">'+I('arrowLeft')+'</button><div class="d-loading" role="status" aria-label="Načítám konverzaci"><span class="spin"></span></div></div>';}
   function chatStage(html,active=true){
     const stage=$('#dChatStage');if(!stage)return;
@@ -2093,7 +2107,7 @@
     clearInterval(chat.photoClock);
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
     chat.resizeObserver?.disconnect(); chat.mediaObserver?.disconnect();
-    for (const url of chat.media?.values() || []) URL.revokeObjectURL(url);
+    if (chat.loaded && chat.owner === uid()) st.history.set(chat.other, chat.msgs.filter((m) => !m._state));
     clearTimeout(chat.typingT);
     closeTyping(); st.chat = null;
   }
@@ -2160,19 +2174,20 @@
     if(st.view!=='chats'){
       viewScroll.set(st.view,viewScrollTop());
       if(st.view==='interest')markInterestSeen();
-      if(st.view==='community'){hubClearPhotos();st.hub.seq++;st.hub.loading=false;st.hub.pending=new Set();st.hub.rows=null;}
+      if(st.view==='community')hubLeave();
       st.view='chats';draw();
     }
     if(push && location.hash!=='#zpravy/'+other)history.pushState({view:'chats',chat:other},'','#zpravy/'+other);
     const seq = ++st.chatSeq; st.profileSeq++;
     const owner = uid();
     const pending = st.chatOpening = { owner, other, incoming: new Map(), updates: new Map() };
-    chatStage(chatLoadingMarkup());
+    const cached = st.people[other] ? st.history.get(other) : null;
+    if (!cached) chatStage(chatLoadingMarkup());
     const historyRequest = Promise.resolve(sb.from('messages').select('*')
       .or(`and(sender.eq.${owner},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${owner})`)
       .order('created_at', { ascending: false }).limit(300)).catch(error => ({error}));
-    let p;
-    try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
+    let p = cached ? st.people[other] : null;
+    if (!cached) try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
     if (st.chatOpening === pending) st.chatOpening = null;
     if (seq !== st.chatSeq || owner !== uid()) return;
     if (!p) {toast('Profil není dostupný');historyReplaceChatList();draw();return;}
@@ -2198,7 +2213,7 @@
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" enterkeyhint="enter" autocapitalize="sentences" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div></div>`);
-    const chat = st.chat = { other, p, owner: uid(), msgs: [...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other), typing: false, historyError: false, followBottom: true, media: new Map(), mediaPending: new Set(), mediaFailed: new Set() };
+    const chat = st.chat = { other, p, owner: uid(), msgs: [...(cached || []), ...[...st.outbox.values()].filter((m) => m.sender === uid() && m.recipient === other)], typing: false, historyError: false, followBottom: true, media: st.media, mediaPending: new Set(), mediaFailed: new Set() };
     chat.msgs.push(...pending.incoming.values());
     drawChatSide();
     chat.photoClock=setInterval(()=>{if(st.chat===chat && chat.msgs.some(m=>m.image_mode=== "timed"))drawChatBody();},30000);
@@ -2218,6 +2233,7 @@
       });
       chat.resizeObserver.observe(body);
     }
+    if (cached) drawChatBody(true);
     openTyping(other);
     const me = uid();
     const { data, error } = await historyRequest;
@@ -2225,12 +2241,22 @@
     if (error) { st.chat.historyError = true; toast(esc(errText(error))); }
     // Keep the newest history and any messages delivered while the query was running.
     const merged = new Map((data || []).map((m) => [m.id, { ...m, ...pending.updates.get(String(m.id)) }]));
+    // Zprávy z paměti nahrazuje čerstvá historie (smazané zmizí); při chybě zůstanou.
+    const stale = new Set(error ? [] : cached || []);
     chat.msgs.forEach((m) => {
+      if (stale.has(m)) return;
       if (!m.client_nonce || !(data || []).some((x) => x.client_nonce === m.client_nonce)) merged.set(m.id, m);
       else if (m._state) removeOutbox(m);
     });
     chat.msgs = [...merged.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    drawChatBody(true);
+    chat.loaded = !error;
+    const unchanged = cached && !error && JSON.stringify(chat.msgs) === JSON.stringify(cached);
+    if (!unchanged) drawChatBody(!cached);
+    if (cached) person(other, true).then((fresh) => {
+      if (st.chat !== chat) return;
+      if (!fresh) { st.history.delete(other); chat.loaded = false; toast('Profil není dostupný'); closeConversation(); historyReplaceChatList(); draw(); return; }
+      chat.p = fresh; const head = $('#chatHead'); if (head) head.innerHTML = chatHead(fresh);
+    }, () => {});
     const missing = [...new Set(chat.msgs.filter((m) => m.reply_to != null && !chatMessage(chat,m.reply_to)).map((m) => m.reply_to))];
     if (missing.length) {
       sb.from('messages').select('*').in('id',missing).then(({data:quoted}) => {
@@ -2306,7 +2332,16 @@
   function photoUnavailable(m) {
     return m.image_revoked_at ? 'Fotografie odvolána' : m.image_mode==='once' && m.image_opened_at ? 'Fotografie zobrazena' : m.image_expires_at && Date.parse(m.image_expires_at)<=Date.now() ? 'Fotografie vypršela' : '';
   }
-  function chatImg(url,id) { return `<button type="button" class="d-chat-photo-thumb" data-d="chat-photo-open" data-id="${esc(id)}" aria-label="Otevřít fotografii"><img class="msg-img" src="${esc(url)}" alt="Fotka" decoding="async" draggable="false" /></button>`; }
+  function forgetChats() {
+    for (const url of st.media.values()) URL.revokeObjectURL(url);
+    st.media.clear(); st.history.clear();
+    hubClearPhotos(); st.hub = newHub();
+  }
+  function forgetPhoto(path) {
+    const url = st.media.get(path);
+    if (url) { URL.revokeObjectURL(url); st.media.delete(path); }
+  }
+  function chatImg(url,id) { return `<button type="button" class="d-chat-photo-thumb" data-d="chat-photo-open" data-id="${esc(id)}" aria-label="Otevřít fotografii"><img class="msg-img" src="${esc(url)}" alt="Fotka" decoding="sync" draggable="false" /></button>`; }
   let photoViewer = null;
   function closePhotoViewer() {
     const v=photoViewer; if (!v) return; photoViewer=null;
@@ -2345,6 +2380,7 @@
     const {data,error}=await sb.rpc('nexo_revoke_chat_photo',{p_id:String(id)});
     if(error){toast('Fotografii se nepodařilo odvolat.');return;}
     m.image_revoked_at=new Date().toISOString();
+    forgetPhoto(m.image_path);
     if(data){const result=await sb.storage.from('chat-media').remove([data]); if(result.error)toast('Přístup byl odvolán, odstranění souboru se nepodařilo.');}
     if(st.chat===chat)drawChatBody();
   }
@@ -2906,6 +2942,7 @@
       case 'unmatch': {
         if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.innerHTML = `${I('heart')} Opravdu? Konverzace zmizí oběma`; break; }
         const { error } = await sb.rpc('unmatch', { p_other: id });
+        st.history.delete(id);st.hub.rows=null;
         if (error) { toast(esc(errText(error))); break; }
         if (st.people[id]) st.people[id].is_match = false;
         st.convos = null; loadConvos(); closeModal(); if(st.chat?.other===id){closeConversation();historyReplaceChatList();} draw();
@@ -2963,6 +3000,7 @@
       case 'block': {
         if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.textContent = 'Opravdu blokovat?'; break; }
         const { error } = await sb.from('blocks').insert({ blocker: uid(), blocked: id });
+        st.history.delete(id);st.hub.rows=null;
         if (error) { toast(esc(errText(error))); break; }
         st.blocked=newBlockedState();delete st.people[id];
         if(st.hub.rows){st.hub.rows=st.hub.rows.filter(r=>r.author!==id);hubPaint();}
@@ -3193,7 +3231,7 @@
       const target = f.dataset.id;
       const { error } = await sb.from('reports').insert({ reporter: uid(), reported: target, reason: fd.get('reason'), details: String(fd.get('details') || '') });
       if (error) return toast(esc(errText(error)));
-      if (fd.get('block')) {await sb.from('blocks').insert({ blocker: uid(), blocked: target });st.blocked=newBlockedState();}
+      if (fd.get('block')) {st.history.delete(target);st.hub.rows=null;await sb.from('blocks').insert({ blocker: uid(), blocked: target });st.blocked=newBlockedState();}
       delete st.people[target]; resetGrid(); st.deck = null; st.convos = null; loadConvos();
       closeModal(); if(fd.get('block')&&st.chat?.other===target){closeConversation();historyReplaceChatList();} draw(); toast('Děkujeme, hlášení prověříme.');
     }
@@ -3452,8 +3490,8 @@
       st.session = session;
       window.QueeroPhotos.session(sb,session?.user?.id||null);
       if(!session && changed){st.closed=true;st.authMode='login';setTimeout(()=>refreshAccessMode(true),0);}
-      if (changed) { social.reset();stopLive();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
-      if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
+      if (changed) { social.reset();stopLive();forgetChats();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (event === 'SIGNED_OUT') { stopLive(); forgetChats(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) {draw();setTimeout(() => loadMe().catch(() => { st.loadingAccount=false;st.loadError = true; draw(); }), 0);}
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });

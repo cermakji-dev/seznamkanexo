@@ -57,6 +57,9 @@
   },{rootMargin:'250px'}) : null;
   function visit(img) {
     if(!img.dataset.queeroPhoto)return;
+    // Už stažená fotka se nastaví hned, ještě před vykreslením, takže při překreslení neproblikne.
+    const ready=cached.get(img.dataset.queeroPhoto);
+    if(ready){img.decoding='sync';img.src=ready;return;}
     if(img.loading==='lazy'&&visible)visible.observe(img);else set(img,img.dataset.queeroPhoto);
   }
   function scan(node) {
