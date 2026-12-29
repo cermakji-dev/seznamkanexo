@@ -755,6 +755,8 @@ html[data-theme] .dating-app .logo { background-image: none; -webkit-text-fill-c
 
 /* Klidné otevření: obsah, který se dokresluje skriptem, nesmí posouvat patičku ani blikat načítáním. */
 #app:empty { min-height: 100vh; }
-.d-loading { opacity: 0; animation: d-loading-in .2s .4s forwards; }
+.d-loading, .a-loading, .door-empty .spin, .q-boot { opacity: 0; animation: d-loading-in .2s 1.5s forwards; }
+.q-boot { display: grid; place-items: center; min-height: 60vh; color: var(--muted); }
+.door-empty .spin { animation: spin .8s linear infinite, d-loading-in .2s 1.5s forwards; }
 @keyframes d-loading-in { to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .d-loading { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .d-loading, .a-loading, .door-empty .spin, .q-boot { animation: d-loading-in .01s 1.5s forwards !important; } }

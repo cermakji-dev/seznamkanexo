@@ -1112,8 +1112,12 @@
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
     }
+    if (locked && !live.booted) {
+      app.innerHTML = '<div class="d-loading q-boot" role="status">Načítám…</div>';
+      return;
+    }
     if (locked) {
-      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><a href="./" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Podpora a kontakt</a></nav></div></section>`;
+      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><a href="./" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Podpora a kontakt</a></nav></div></section>`;
       document.title='Přihlášení — Queero';
       return;
     }
