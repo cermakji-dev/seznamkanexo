@@ -2,14 +2,14 @@
 (() => {
   const now = Date.now(), H = 3600e3, D = 24 * H;
   const iso = (t) => new Date(t).toISOString();
-  const ME = 'me-0000-0000-0000-000000000000';
+  const ME = '00000000-0000-4000-8000-0000000000ff';
   const plan = localStorage.getItem('mock-plan') || 'plus';
   const roles = (localStorage.getItem('mock-roles') ?? 'admin,door').split(',').filter(Boolean);
   const loggedOut = localStorage.getItem('mock-logged-out') === '1';
   let session = loggedOut ? null : { user: { id: ME, email: 'jakub@queero.test' }, access_token: 'x' };
   const listeners = [];
   const names = ['Tomáš', 'Ondra', 'Lukáš', 'Matěj', 'Vojta', 'David', 'Filip', 'Kuba', 'Martin', 'Adam', 'Petr', 'Honza'];
-  const person = (n, i) => ({ id: `p${i}-0000-0000-0000-00000000000${i % 10}`, user_id: `p${i}`, display_name: n, age: 22 + i * 2, birthdate: '1995-05-05', bio: 'Rád chodím do Heavenu.', distance_m: 300 + i * 450, distance_km: (300 + i * 450) / 1000, last_active: iso(now - i * 25 * 60e3), online: i < 4, verified: i % 3 === 0, photos: [], looking_for: ['date'], tags: ['hudba'], tribes: [], position: 'versatile' });
+  const person = (n, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, user_id: `p${i}`, display_name: n, age: 22 + i * 2, birthdate: '1995-05-05', bio: 'Rád chodím do Heavenu.', distance_m: 300 + i * 450, distance_km: (300 + i * 450) / 1000, last_active: iso(now - i * 25 * 60e3), online: i < 4, verified: i % 3 === 0, photos: [], looking_for: ['date'], tags: ['hudba'], tribes: [], position: 'versatile' });
   const people = names.map(person);
   const me = { id: ME, display_name: 'Jakub', birthdate: '1993-03-03', bio: 'Tester', photos: [], looking_for: ['date'], tags: [], tribes: [], position: 'versatile', verified: true, show_distance: true, show_in_grid: true, incognito: false, onboarded: true, created_at: iso(now - 90 * D) };
   if (localStorage.getItem('mock-consent') === 'missing') me.sensitive_consent_at = null; else me.sensitive_consent_at = iso(now - D);
@@ -23,11 +23,16 @@
     queero_access_closed: () => false,
     my_account: () => [account],
     event_list: () => events, my_tickets: () => [],
-    nearby: () => people, profile_cards: () => people, conversations: () => [], interest: () => ({ likes: [], views: [], favorites: [] }),
+    nearby: () => people, profile_cards: () => people,
+    conversations: () => people.slice(0, 4).map((p, i) => ({ other: p.id, display_name: p.display_name, photos: [], online: p.online, is_match: i < 3,
+      last_body: ['Ahoj, jdeš dneska do Heavenu?', 'To zní dobře 🙂', 'Kde přesně?', 'Díky za fajn večer'][i], last_kind: 'text', last_at: iso(now - (i * 47 + 3) * 60e3),
+      last_from_me: i % 2 === 1, last_read: i !== 0, unread: i === 0 ? 2 : 0, last_has_image: false })),
+    interest: () => ({ likes: people.slice(4, 7).map((p) => ({ id: p.id, at: iso(now - 2 * H) })), views: people.slice(2, 6).map((p) => ({ id: p.id, at: iso(now - 5 * H) })), favorites: people.slice(0, 2).map((p) => ({ id: p.id, at: iso(now - D) })) }),
     heartbeat: () => null, nexo_social_state: () => ({}), nexo_profile_moods: () => [], nexo_chat_features: () => true, nexo_photo_modes_ready: () => true,
     nexo_community_feed: () => [], nexo_blocked_accounts: () => [],
   };
-  const tableRows = { profiles: people.map((p) => ({ ...p })) };
+  const msgs = (other) => Array.from({ length: 8 }, (_, i) => ({ id: 'm' + i, sender: i % 2 ? ME : other, recipient: i % 2 ? other : ME, body: ['Ahoj!', 'Čau, jak se máš?', 'Fajn, jdeš dneska do Heavenu?', 'Možná kolem desáté', 'Super, tak se tam potkáme', 'Platí 🙂', 'Budu u baru', 'Dám vědět'][i], kind: 'text', created_at: iso(now - (8 - i) * 6 * 60e3), read_at: iso(now), reactions: {} }));
+  const tableRows = { profiles: people.map((p) => ({ ...p })), messages: msgs(people[0].id) };
   function from(table) {
     let single = false, eqId = null;
     const q = new Proxy({}, {

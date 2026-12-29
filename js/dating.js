@@ -955,7 +955,19 @@
     const tribes = Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}" aria-pressed="${f.tribes.includes(k)}">${l}</button>`).join('');
     const reset=`<button class="link small" data-d="f-reset" data-filter-reset ${n?'':'hidden'}>Zrušit vše</button>`;
     if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
-    return `<section class="d-inline-filter-panel" aria-label="Rychlé filtry"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-filters d-inline-filters">${controls}</div></section>`;
+    // Mobil: rychlé filtry v jednom řádku, věk a vzdálenost až po rozbalení, ať jsou lidi vidět hned.
+    const km = st.explore?.nationwide || f.max_km == null ? 'bez limitu' : `do ${f.max_km} km`;
+    const open = !!st.filterPanelOpen;
+    return `<section class="d-inline-filter-panel ${open ? 'is-open' : ''}" aria-label="Filtry">
+      <div class="d-filter-row">
+        <button class="chip d-filter-toggle ${n ? 'on' : ''}" data-d="f-panel" aria-expanded="${open}" aria-controls="dFilterMore">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}<small>${f.min_age}–${f.max_age} let, ${km}</small></button>
+        <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
+        ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}
+      </div>
+      <div class="d-filter-more" id="dFilterMore" ${open ? '' : 'hidden'}>
+        <div class="d-side-filter-head"><h2>Věk a vzdálenost</h2>${reset}</div>${quickRangeFilters()}
+        <button class="btn btn-ghost btn-sm d-fbtn" data-d="filters" data-filter-count>${I('filter')} Všechny filtry a kategorie${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+      </div></section>`;
   }
   function tile(p, note = '', discover = false) {
     return `<button class="d-tile" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
@@ -2107,6 +2119,15 @@
     } catch(error) { m.reactions = before; toast(esc(errText(error))); }
     finally { chat.reacting = false; if (st.chat === chat) drawChatBody(); }
   }
+  // Mobil: odpověď a reakce se ukážou až po klepnutí na zprávu, ať konverzace není přeplácaná.
+  document.addEventListener('click', (ev) => {
+    const bubble = ev.target.closest('#chatBody .msg');
+    if (!bubble || ev.target.closest('button, a, img, input, video, audio')) return;
+    const line = bubble.closest('.msg-line');
+    const on = !line.classList.contains('is-active');
+    for (const x of document.querySelectorAll('#chatBody .msg-line.is-active')) x.classList.remove('is-active');
+    line.classList.toggle('is-active', on);
+  });
   function drawChatBody(forceScroll = false) {
     const b = $('#chatBody');
     if (!b || !st.chat) return;
@@ -2119,7 +2140,7 @@
     const anchorId = anchor?.dataset.msgId;
     const anchorOffset = anchor ? anchor.getBoundingClientRect().top - bodyTop : 0;
     const lastMine = [...msgs].reverse().find((m) => m.sender === me);
-    const grouped = (a, c) => a && c && a.sender === c.sender && new Date(a.created_at).toDateString() === new Date(c.created_at).toDateString() && Math.abs(new Date(a.created_at) - new Date(c.created_at)) < 120000;
+    const grouped = (a, c) => a && c && a.sender === c.sender && new Date(a.created_at).toDateString() === new Date(c.created_at).toDateString() && Math.abs(new Date(a.created_at) - new Date(c.created_at)) < 300000;
     let lastDay = '';
     b.innerHTML = msgs.length ? msgs.map((m, i) => {
       const day = new Date(m.created_at).toDateString();
@@ -2546,6 +2567,12 @@
       }
       case 'incognito': await setPrivacy({ incognito: false }); break;
       case 'appearance': changeAppearance(el.dataset.theme); break;
+      case 'f-panel': {
+        st.filterPanelOpen = !st.filterPanelOpen;
+        const panel = el.closest('.d-inline-filter-panel'), more = panel?.querySelector('.d-filter-more');
+        if (more) { more.hidden = !st.filterPanelOpen; panel.classList.toggle('is-open', st.filterPanelOpen); el.setAttribute('aria-expanded', String(st.filterPanelOpen)); }
+        break;
+      }
       case 'me-tab': st.meTab = el.dataset.k;if(st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();draw(); break;
       case 'blocked-reload': st.blocked.error=false;paintBlocked();loadBlockedAccounts();break;
       case 'unblock-open': unblockOpen(id);break;
