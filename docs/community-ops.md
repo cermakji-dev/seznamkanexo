@@ -16,6 +16,10 @@ Na serveru je potřeba Python 3 s balíčkem cryptography, flock, kontejner nexo
 
 Dokud chybí podepisovací materiál, tlačítko pro stažení zůstává skryté. V adresáři /etc/nexo/wallet s oprávněním 0700 připrav soukromý klíč pass.key v PEM s oprávněním 0600, odpovídající certifikát pass.pem, mezilehlý certifikát wwdr.pem a obrázky icon.png, icon@2x.png a icon@3x.png. Soubor config.json přidej až nakonec. Obsahuje hodnoty passTypeIdentifier a teamIdentifier z účtu Apple Developer. Všechny soubory musí zůstat mimo web. Proces vyrobí až 40 karet za běh. Stáhni první testovací kartu z účtu Queero+ a ověř v iPhonu. Karta obsahuje členské číslo. Nárok na slevu ověřuj vždy v aktuálním účtu. Skutečné nabídky publikuj po dohodě s partnerem. Ukázky nelze uplatnit.
 
+## Google Wallet
+
+V Google Pay & Wallet Console (https://pay.google.com/business/console) založ účet vydavatele a zapni Google Wallet API, tam je Issuer ID. V Google Cloud vytvoř service account, stáhni jeho klíč JSON a jeho e-mail přidej ve Wallet konzoli mezi uživatele. Klíč ulož jako /etc/nexo/wallet/google.json (0600) a do /etc/nexo/wallet/config.json přidej "googleIssuerId". Dokud Google účet vydavatele neschválí pro veřejné použití, jde karta uložit jen testovacím účtům přidaným v konzoli. Apple a Google fungují nezávisle, stačí nastavit jeden z nich.
+
 ## Hudba
 
 Profil přijímá odkazy open.spotify.com/track. Přehrávač se načte až po kliknutí. Aplikace se nepřihlašuje ke Spotify a nečte knihovnu uživatele.

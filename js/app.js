@@ -511,7 +511,7 @@
             </div>
             <div class="mc-foot">Lidé, místa a společné noci</div>
           </div>
-          <div class="acc-side">${isPlus()?'<div id="qWallet"></div>':''}
+          <div class="acc-side">${isPlus()?'<div id="qWallet"></div><div id="qGoogleWallet"></div>':''}
             <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
@@ -1140,7 +1140,23 @@
        const link=document.createElement('a');link.textContent='Stáhnout členskou kartu pro Apple Wallet';link.className='link';
        link.href='data:application/vnd.apple.pkpass;base64,'+data.replace(/\s/g,'');link.download='Queero.pkpass';slot.replaceChildren(link);
       }
-      card().catch(()=>{});
+      async function googleCard(request_card=false){
+       const slot=app.querySelector('#qGoogleWallet');
+       if(!slot)return;
+       const {data,error}=await sb.rpc('q_google_wallet',{request_card});
+       if(!slot.isConnected||error||!data||data==='disabled')return;
+       if(data==='available'||data==='pending'){
+        const b=document.createElement('button');b.className='chip';
+        b.textContent=data==='available'?'Připravit kartu pro Google Wallet':'Připravujeme kartu · zkontrolovat stav';
+        b.onclick=()=>googleCard(true);slot.replaceChildren(b);return;
+       }
+       if(!data.startsWith('https://pay.google.com/gp/v/save/'))return;
+       const link=document.createElement('a');link.textContent='Přidat členskou kartu do Google Wallet';link.className='link';
+       link.href=data;link.target='_blank';link.rel='noopener';slot.replaceChildren(link);
+      }
+      // Na iPhonu dává smysl jen Apple Wallet, na Androidu jen Google.
+      if(!/Android/i.test(navigator.userAgent))card().catch(()=>{});
+      if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))googleCard().catch(()=>{});
     }
     if(r.name==='komunita') QCircle.mount(app.querySelector('.qc-page'),sb,live.session?.user?.id);
     renderChrome(r.name);
