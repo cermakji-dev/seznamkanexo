@@ -57,9 +57,10 @@
   schedule();
 
   // Keep the keyboard code independent of sound support and browser autoplay restrictions.
-  const alertUrl = new URL('../assets/message-alert.wav?v=1',document.currentScript?.src || location.href).href;
+  const alertUrl = new URL('../assets/message-alert.wav?v=2',document.currentScript?.src || location.href).href;
   let context = null, media = null, primed = false, silentContext = null, resumeTask = null, playing = false, lastPlay = -Infinity;
   let pending = null, activeOwner = null, previewing = false;
+  let decoded = null, bufferTask = null, bufferContext = null;
   const seen = new Map(), memory = new Map();
   const key = owner => 'nexo-message-sound:'+owner;
   function soundEnabled(owner){if(memory.has(owner))return memory.get(owner);try{return localStorage.getItem(key(owner))!=='off';}catch{return true;}}
@@ -92,6 +93,25 @@
       return task;
     }catch{return Promise.resolve(false);}
   }
+  // Preload the same notification for Web Audio when the media element is blocked.
+  function prepareBuffer(ctx){
+    if(!ctx)return Promise.resolve(null);
+    if(bufferContext===ctx&&bufferTask)return bufferTask;
+    bufferContext=ctx;decoded=null;
+    const task=fetch(alertUrl,{cache:'force-cache'})
+      .then(response=>{if(!response.ok)throw new Error('Notification unavailable');return response.arrayBuffer();})
+      .then(bytes=>ctx.decodeAudioData(bytes))
+      .then(buffer=>{if(bufferContext===ctx)decoded=buffer;return buffer;})
+      .catch(()=>{if(bufferContext===ctx){bufferTask=null;decoded=null;}return null;});
+    bufferTask=task;return task;
+  }
+  function playBuffer(ctx){
+    if(ctx?.state!=='running'||bufferContext!==ctx||!decoded)return false;
+    try{
+      const source=ctx.createBufferSource();source.buffer=decoded;
+      source.connect(ctx.destination);source.onended=()=>source.disconnect();source.start();return true;
+    }catch{return false;}
+  }
   function unlock(){
     const ctx=getContext();
     if(ctx){
@@ -104,6 +124,7 @@
       }
       if(ctx.state!=='running')resumeTask=null;
       resume(ctx);
+      void prepareBuffer(ctx);
     }
     const audio=getMedia();
     // Prime the SAME element with the silent tail; never ping merely on a page tap.
@@ -120,16 +141,16 @@
   }
   // Capture before the app replaces clicked DOM nodes; cover touch and keyboard as well.
   for(const event of ['pointerup','touchend','click','keydown'])document.addEventListener(event,unlock,{capture:true,passive:true});
-  // A short, audible two-part UI chime. Synthesis is the resilient no-file path.
+  // Soft emergency fallback only when the notification asset cannot be decoded.
   function playSynth(ctx){
     if(ctx?.state!=='running')return false;
     try{
       const now=ctx.currentTime;
-      for(const [offset,freq,volume] of [[0,875,.28],[.095,1120,.25]]){
+      for(const [offset,freq,volume] of [[0,660,.19],[.086,880,.16]]){
         const t=now+offset, gain=ctx.createGain(), tone=ctx.createOscillator();
-        gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.009);
+        gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.018);
         gain.gain.exponentialRampToValueAtTime(.0001,t+.25);gain.connect(ctx.destination);
-        tone.type='sine';tone.frequency.setValueAtTime(freq,t);tone.frequency.exponentialRampToValueAtTime(freq-55,t+.18);
+        tone.type='sine';tone.frequency.setValueAtTime(freq,t);tone.frequency.exponentialRampToValueAtTime(freq-12,t+.18);
         tone.connect(gain);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(t);tone.stop(t+.26);
       }
       return true;
@@ -146,19 +167,19 @@
   }
   async function playAlert(preview=false){
     if(playing||previewing)return true;
-    if(!preview&&Date.now()-lastPlay<420)return true;
+    if(!preview&&Date.now()-lastPlay<900)return true;
     playing=true;
     try{
-      const ctx=getContext();
+      const ctx=getContext();const sourceReady=prepareBuffer(ctx);
       // Prefer an already unlocked media element, especially on iOS where Web
       // Audio may be muted by the ringer switch even while the context is running.
       let ok=primed?await playMedia():false;
-      if(!ok)ok=playSynth(ctx);
+      if(!ok)ok=playBuffer(ctx);
       if(!ok){
         const mediaResult=primed?Promise.resolve(false):playMedia();
         const ready=resume(ctx);
         ok=await mediaResult;
-        if(!ok&&await ready)ok=playSynth(ctx);
+        if(!ok&&await ready){await timeout(sourceReady,550);ok=playBuffer(ctx)||playSynth(ctx);}
       }
       if(ok)lastPlay=Date.now();
       return ok;
@@ -184,11 +205,12 @@
   }
   // The explicitly requested preview is also the safest way to unlock audio on iOS.
   async function preview(){
+    if(previewing||playing)return true;
     previewing=true;pending=null;
     try{
-      const ctx=getContext();const ready=resume(ctx);
+      const ctx=getContext();const ready=resume(ctx);const sourceReady=prepareBuffer(ctx);
       if(await playMedia()){lastPlay=Date.now();return true;}
-      if(await ready&&playSynth(ctx)){lastPlay=Date.now();return true;}
+      if(await ready){await timeout(sourceReady,550);if(playBuffer(ctx)||playSynth(ctx)){lastPlay=Date.now();return true;}}
       return false;
     }finally{previewing=false;}
   }
