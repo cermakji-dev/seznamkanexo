@@ -574,7 +574,7 @@
       <h2>Jaké údaje a proč</h2>
       <table class="legal-table"><thead><tr><th>Údaje</th><th>K čemu</th><th>Právní základ</th></tr></thead><tbody>
         <tr><td data-label="Údaje">E-mail a heslo (uložené jen jako otisk)</td><td data-label="K čemu">Účet a přihlášení na webu i v seznamce</td><td data-label="Právní základ">Smlouva (čl. 6 odst. 1 písm. b GDPR)</td></tr>
-        <tr><td data-label="Údaje">Přezdívka, datum narození, fotky, popis</td><td data-label="K čemu">Profil v seznamce. Ostatní vidí jen věk, nikdy datum narození.</td><td data-label="Právní základ">Smlouva</td></tr>
+        <tr><td data-label="Údaje">Přezdívka, věk v letech, fotky, popis</td><td data-label="K čemu">Profil v seznamce. Datum narození neukládáme. Věk si aktualizuješ v profilu.</td><td data-label="Právní základ">Smlouva</td></tr>
         <tr><td data-label="Údaje">Skutečnost, že používáš seznamku, a údaje, které vyplníš (např. identita, preference seznamování, HIV status)</td><td data-label="K čemu">Seznamování. Tyto údaje vypovídají o sexuální orientaci nebo zdraví.</td><td data-label="Právní základ">Výslovný souhlas (čl. 9 odst. 2 písm. a GDPR)</td></tr>
         <tr><td data-label="Údaje">Poloha</td><td data-label="K čemu">Výpočet vzdálenosti. Ukládáme jen poslední polohu, ostatní vidí hrubou vzdálenost (zaokrouhlenou na stovky metrů), nikdy místo.</td><td data-label="Právní základ">Výslovný souhlas</td></tr>
         <tr><td data-label="Údaje">Zprávy, fotky v chatu, lajky, matche</td><td data-label="K čemu">Fungování chatu a seznamky</td><td data-label="Právní základ">Smlouva</td></tr>

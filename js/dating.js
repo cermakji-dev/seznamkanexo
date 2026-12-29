@@ -102,7 +102,39 @@
   const hue = (id) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const photoUrl = (path) => window.QueeroPhotos.url(path);
   const fmtDist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
-  const ageOf = (bd) => { const d = new Date(bd), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+  function agePicker(value) {
+    const limit = Math.max(99, Number(value) || 0);
+    return `<div class="field"><span id="qAgeLabel">Kolik ti je?</span>
+      <div class="q-age-frame"><div class="q-age-wheel" tabindex="0" role="listbox" aria-labelledby="qAgeLabel">
+      ${Array.from({length:limit-16},(_,i)=>`<div role="option" id="qAge${i}" data-years="${i?i+17:''}" aria-selected="${i?value===i+17:!value}">${i?(i+17)+' let':'Vyber věk'}</div>`).join('')}
+      </div></div><input type="hidden" name="age_years" value="${value || ''}"></div>`;
+  }
+  function bindAgePicker(root) {
+    const wheel=root.querySelector('.q-age-wheel');
+    if (!wheel) return;
+    const field=wheel.closest('.field').querySelector('input'), rows=Array.from(wheel.children);
+    const height=rows[0].offsetHeight || 40;
+    let active=Math.max(0,rows.findIndex(row=>row.dataset.years===field.value));
+    const set=(n,move)=>{
+      const i=Math.max(0,Math.min(rows.length-1,n));
+      rows[active].setAttribute('aria-selected','false');
+      rows[i].setAttribute('aria-selected','true');
+      wheel.setAttribute('aria-activedescendant',rows[i].id);
+      if(move) wheel.scrollTop=i*height;
+      active=i;
+      if(field.value!==rows[i].dataset.years){
+        field.value=rows[i].dataset.years;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    };
+    set(active,true);
+    wheel.addEventListener('scroll',()=>set(Math.round(wheel.scrollTop/height),false),{passive:true});
+    wheel.addEventListener('click',e=>{const i=rows.indexOf(e.target);if(i>=0)set(i,true);});
+    wheel.addEventListener('keydown',e=>{
+      const to={ArrowDown:active+1,ArrowUp:active-1,PageDown:active+5,PageUp:active-5,Home:1,End:rows.length-1};
+      if(Object.hasOwn(to,e.key)){e.preventDefault();set(to[e.key],true);}
+    });
+  }
   const ago = (ts) => {
     if (!ts) return '';
     const s = (Date.now() - new Date(ts)) / 1000;
@@ -795,7 +827,7 @@
     if (!st.booted || st.loadingAccount) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
     document.body.classList.toggle('access-locked', !st.session && st.closed);
     if (!st.session) { st.root.innerHTML = authView(); return; }
-    if (!st.me) { st.root.innerHTML = onboardingView(); return; }
+    if (!st.me) { st.root.innerHTML = onboardingView(); bindAgePicker(st.root); return; }
     const sameView = st.drawnView === st.view && st.drawnOwner === uid();
     if(sameView && st.view==='chats' && st.chat && $('#dChatStage .chat')) { drawBadge(); drawChatSide(); return; }
     const pageScroll = sameView ? viewScrollTop() : null;
@@ -804,7 +836,7 @@
       return [selector, node?.scrollTop || 0, node?.scrollLeft || 0];
     });
     const animateView = st.drawnOwner === uid() && st.drawnView && !sameView;
-    st.root.innerHTML = shell();
+    st.root.innerHTML = shell(); bindAgePicker(st.root);
     if (animateView && !reducedMotion()) {
       const main = $('.d-main');
       if (main) {
@@ -886,16 +918,16 @@
       <small class="muted">Volba platí pro Okolí i Swipe. Ostatní ji na profilu neuvidí.</small></div>`;
   }
   function onboardingView() {
-    const ob = st.ob || (st.ob = { step: 1, name: '', birthdate: '', bio: '', looking: ['date'], position: '', tribes: [], files: [], previews: [] });
-    const maxDate = new Date(); maxDate.setFullYear(maxDate.getFullYear() - 18);
+    const ob = st.ob || (st.ob = { step: 1, name: '', age_years: null, bio: '', looking: ['date'], position: '', tribes: [], files: [], previews: [] });
+
     const steps = ['O tobě', 'Fotky', 'Co hledáš'];
     const head = `<ol class="d-steps">${steps.map((t, i) => `<li class="${ob.step === i + 1 ? 'on' : ob.step > i + 1 ? 'done' : ''}"><span>${ob.step > i + 1 ? I('check') : i + 1}</span>${t}</li>`).join('')}</ol>`;
     let body = '';
     if (ob.step === 1) body = `
       <h2>Vítej v Queero</h2>
-      <p class="muted small">Profil zabere dvě minuty. Všechno kromě data narození můžeš později změnit.</p>
+      <p class="muted small">Profil zabere dvě minuty. Ukládáme jen věk v celých letech.</p>
       <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(ob.name)}" autocomplete="nickname" /></label>
-      <label class="field"><span>Datum narození <small class="muted">(ostatní uvidí jen věk, později nejde změnit)</small></span><input name="birthdate" type="date" required max="${maxDate.toISOString().slice(0, 10)}" value="${esc(ob.birthdate)}" /></label>
+      ${agePicker(ob.age_years)}
       <div class="d-rules-mini"><b>${I('shield')} Pravidla komunity</b><ul>${RULES.map(([h]) => `<li>${h}</li>`).join('')}</ul><button type="button" class="link small" data-d="rules-ob">Přečíst celá pravidla</button></div>
       <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> <span>Je mi 18 nebo víc a souhlasím s ${legalLink('rules', 'Pravidly komunity')}</span></label>
       <label class="check d-consent"><input type="checkbox" name="consent" required ${ob.consent ? 'checked' : ''} /> <span>${CONSENT_TEXT()}</span></label>`;
@@ -925,7 +957,7 @@
   }
   function obCollect(f) {
     const ob = st.ob, fd = new FormData(f);
-    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.birthdate = fd.get('birthdate') || ''; ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
+    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.age_years = Number(fd.get('age_years')); ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
     if (ob.step === 2) ob.bio = String(fd.get('bio') || '').trim();
     if (ob.step === 3) { ob.gender = fd.get('gender') || null; ob.discover_gender = fd.get('discover_gender') || 'any'; ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
   }
@@ -1373,7 +1405,7 @@
       <header class="d-pro-head">
         <button class="d-pro-av" data-d="open-profile" data-id="${uid()}" aria-label="Náhled profilu">${avatar({ ...m, id: uid() })}</button>
         <div class="d-pro-who">
-          <h2>${esc(m.display_name)}, ${ageOf(m.birthdate)} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
+          <h2>${esc(m.display_name)}, ${m.age_years} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
           <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
           ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Profil můžeš průběžně doplnit vlastním tempem.</p>` : ''}
         </div>
@@ -1388,9 +1420,9 @@
     const m = st.me;
     const part = (id, title, hint, html) => `<section class="d-pro-sec" id="sec-${id}"><div class="d-pro-sec-h"><h3>${title}</h3>${hint ? `<p class="muted small">${hint}</p>` : ''}</div><div class="d-pro-sec-b">${html}</div></section>`;
     return `<form id="dProfile" class="d-form d-pro-form">
-      ${part('basic', 'O tobě', 'Věk se počítá z data narození a změnit nejde.', `
+      ${part('basic', 'O tobě', 'Po narozeninách si tu můžeš věk aktualizovat.', `
         <div class="d-two"><label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(m.display_name)}" /></label>
-        <div class="field"><span>Věk</span><b class="d-pro-age">${ageOf(m.birthdate)}</b></div></div>
+        ${agePicker(m.age_years)}</div>
         <label class="field"><span>O mně</span><textarea name="bio" maxlength="500" rows="4" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(m.bio)}</textarea></label>
         <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>
         ${discoveryChoice(m.discover_gender)}`)}
@@ -1712,7 +1744,7 @@
     const self = id === uid();
     let p;
     try {
-      if (self) p = { ...st.me, id: uid(), age: ageOf(st.me.birthdate) };
+      if (self) p = { ...st.me, id: uid(), age: st.me.age_years };
       else {
         const { data, error } = await sharedRead('person:' + id, () => sb.rpc('profile_cards', { p_ids: [id] }));
         if (error) throw error;
@@ -2838,13 +2870,13 @@
     if (f.id === 'dOnboard') {
       obCollect(f);
       const ob = st.ob;
-      if (ob.step === 1 && ageOf(ob.birthdate) < 18) { toast('Queero je pouze pro osoby starší 18 let.'); return; }
+      if (ob.step === 1 && (!Number.isInteger(ob.age_years) || ob.age_years < 18 || ob.age_years > 99)) { toast('Vyber svůj věk. Queero je od 18 let.'); f.querySelector('.q-age-wheel')?.focus(); return; }
       if (ob.step === 1 && (!ob.rules || !ob.consent)) { toast('Potvrď pravidla a souhlas s citlivými údaji.'); return; }
       if (ob.step < 3) { ob.step++; draw(); return; }
       if (!ob.rules || !ob.consent) { ob.step = 1; draw(); return; }
       st.busy = true; draw();
       const row = {
-        id: uid(), display_name: ob.name, birthdate: ob.birthdate, bio: ob.bio,
+        id: uid(), display_name: ob.name, age_years: ob.age_years, bio: ob.bio,
         gender: ob.gender, discover_gender: ob.discover_gender,
         looking_for: ob.looking.length ? ob.looking : ['date'], position: ob.position || null, tribes: ob.tribes,
         rules_accepted_at: new Date().toISOString(), sensitive_consent_at: new Date().toISOString(),
@@ -2868,10 +2900,12 @@
     if (f.id === 'dProfile') {
       const v = (k) => (fd.get(k) ? String(fd.get(k)) : null);
       const n = (k) => (fd.get(k) ? Number(fd.get(k)) : null);
+      const years = n('age_years');
+      if (!Number.isInteger(years) || years < 18) { toast('Vyber svůj věk.'); return; }
       const preference = v('discover_gender') || 'any';
       const changedPreference = preference !== st.me.discover_gender;
       const ok = await saveMe({
-        discover_gender: preference, display_name: String(fd.get('name')).trim(), bio: String(fd.get('bio') || '').trim(),
+        age_years: years, discover_gender: preference, display_name: String(fd.get('name')).trim(), bio: String(fd.get('bio') || '').trim(),
         looking_for: fd.getAll('looking').length ? fd.getAll('looking') : ['date'],
         tags: fd.getAll('tags').slice(0, 20), tribes: fd.getAll('tribes'), meet_at: fd.getAll('meet_at'), languages: fd.getAll('languages').slice(0, 8),
         height_cm: n('height'), weight_kg: n('weight'), body_type: v('body_type'), position: v('position'),
