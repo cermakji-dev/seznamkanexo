@@ -413,7 +413,8 @@
   function goView(v, push = true) {
     const VIEW_SLUG = viewSlugs();
     if (!VIEW_SLUG[v]) v = 'grid';
-    if (push && location.hash !== '#' + VIEW_SLUG[v]) history.pushState({ view: v }, '', '#' + VIEW_SLUG[v]);
+    // Záložky seznamky se v historii nevrší: zpět vede z chatu do seznamu a ze seznamky pryč, ne přes každou záložku.
+    if (push && location.hash !== '#' + VIEW_SLUG[v]) history.replaceState({ view: v }, '', '#' + VIEW_SLUG[v]);
     if (st.view === v) { closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
     viewScroll.set(st.view, viewScrollTop());
     closeModal(); closeConversation();

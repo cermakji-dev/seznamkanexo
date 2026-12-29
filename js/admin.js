@@ -807,6 +807,16 @@
     }
   });
 
+  // Sekce se přepínají bez nových záznamů v historii prohlížeče, takže Zpět vede rovnou ven z administrace.
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest('a[href^="#"]');
+    if (!a || ev.defaultPrevented || ev.button !== 0 || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey) return;
+    const tab = a.getAttribute('href').slice(1);
+    if (!TABS.some((t) => t[0] === tab)) return;
+    ev.preventDefault();
+    if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+    st.tab = tab; navOpen(false); closeModal(); draw(); window.scrollTo(0, 0);
+  });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal.open')) closeModal(); });
   $('#tabs').addEventListener('click',ev=>{if(ev.target.closest('a'))navOpen(false);});
   window.addEventListener('hashchange', () => { st.tab = (location.hash || '').slice(1); navOpen(false);closeModal();draw();window.scrollTo(0,0); });
