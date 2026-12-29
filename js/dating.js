@@ -18,7 +18,7 @@
     meet_at: { my_place: 'U mě', your_place: 'U tebe', bar: 'Bar', cafe: 'Kavárna', restaurant: 'Restaurace', outdoors: 'Venku', event: 'Na akci' },
     nsfw: { never: 'Nikdy', not_first: 'Ne hned', yes: 'Ano' },
     hiv_status: { negative: 'Negativní', negative_prep: 'Negativní, na PrEP', positive: 'Pozitivní', positive_undetectable: 'Pozitivní, nedetekovatelný (U=U)', unknown: 'Nevím' },
-    gender: { man: 'Muž', trans_man: 'Trans muž', nonbinary: 'Nebinární', genderqueer: 'Genderqueer', trans_woman: 'Trans žena', other: 'Jiné' },
+    gender: { man: 'Muž', woman: 'Žena', trans_man: 'Trans muž', nonbinary: 'Nebinární', genderqueer: 'Genderqueer', trans_woman: 'Trans žena', other: 'Jiné' },
     smoking: { no: 'Nekouřím', sometimes: 'Příležitostně', yes: 'Kouřím' },
   };
   const LOOKING = OPT.looking;
@@ -67,7 +67,7 @@
   // Právní stránky jsou na webu Queero (fungují i bez přihlášení).
   const LEGAL = { rules: '../#pravidla', privacy: '../#soukromi', operator: '../#provozovatel' };
   const legalLink = (k, t) => `<a class="link" href="${LEGAL[k]}" target="_blank" rel="noopener">${t}</a>`;
-  const CONSENT_TEXT = () => `Souhlasím se zpracováním citlivých údajů: z používání seznamky plyne moje sexuální orientace a zdravotní údaje (třeba HIV status) uvádím jen, pokud je sám vyplním. Podrobnosti v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}. Souhlas můžu kdykoli odvolat smazáním účtu.`;
+  const CONSENT_TEXT = () => `Souhlasím se zpracováním citlivých údajů: moje preference a další údaje mohou vypovídat o mé sexuální orientaci. Zdravotní údaje (třeba HIV status) vyplňuji dobrovolně. Podrobnosti v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}. Souhlas můžu kdykoli odvolat smazáním účtu.`;
   const EXPLORE_KEY = 'nexo-dating-explore', SEEN_KEY = 'nexo-dating-seen';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez úložiště */ } };
@@ -603,7 +603,16 @@
   }
 
   /* ---------- Načítání dat ---------- */
-  const withExplore = (f) => st.explore?.nationwide ? {...f, max_km: null} : st.explore ? { ...f, at: { lat: st.explore.lat, lng: st.explore.lng } } : f;
+  const preferredGenders = {men: ['man','trans_man'], women: ['woman','trans_woman']};
+  function withExplore(filters) {
+    const allowed = preferredGenders[st.me?.discover_gender];
+    const f = {...filters};
+    if (allowed) {
+      f.gender = filters.gender?.length ? filters.gender.filter(g => allowed.includes(g)) : allowed;
+      if (!f.gender.length) f.gender = ['no_match'];
+    }
+    return st.explore?.nationwide ? {...f, max_km: null} : st.explore ? { ...f, at: { lat: st.explore.lat, lng: st.explore.lng } } : f;
+  }
   const GRID_BATCH = 36;
   const gridKey = () => JSON.stringify([uid(), withExplore(st.filters)]);
   function resetGrid() {
@@ -830,8 +839,8 @@
     const reset = st.authMode === 'reset';
     return `<div class="d-auth d-auth-entry">
       <section class="d-auth-intro" ${st.closed ? 'hidden' : ''}>
-        <h1>Místo, kde můžeš<br> být sám sebou.</h1>
-        <p>Seznamka pro kluky. Poznej někoho, s kým si budeš rozumět — na rande, přátelství nebo příjemný chat.</p>
+        <h1>Místo, kam<br> patříš.</h1>
+        <p>Seznamka pro LGBTQ+ komunitu. Poznej někoho, s kým si budeš rozumět — na rande, přátelství nebo příjemný chat.</p>
         <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
       </section>
       <section class="d-auth-card glass">
@@ -845,6 +854,7 @@
           <p class="muted small">Registrací souhlasíš s ${legalLink('rules', 'Pravidly komunity')}. Jak chráníme tvoje údaje, najdeš v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}.</p>` : ''}
           <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
+        ${legalLink('operator', 'Kontaktovat podporu')}
         <div class="d-auth-links">
           ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : st.closed ? '' : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
         </div>
@@ -869,6 +879,11 @@
   const sec = (title, body, open = true) => `<details class="d-sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="d-sec-body">${body}</div></details>`;
 
   /* Registrace profilu ve třech krocích. Data drží st.ob, do databáze se uloží až na konci. */
+  function discoveryChoice(value) {
+    return `<div class="field" role="radiogroup" aria-label="Koho chceš poznat?"><span>Koho chceš poznat?</span>
+      ${chips('discover_gender', {men:'Muži', women:'Ženy', any:'Nezáleží'}, [value || 'any'], 'radio')}
+      <small class="muted">Volba platí pro Okolí i Swipe. Ostatní ji na profilu neuvidí.</small></div>`;
+  }
   function onboardingView() {
     const ob = st.ob || (st.ob = { step: 1, name: '', birthdate: '', bio: '', looking: ['date'], position: '', tribes: [], files: [], previews: [] });
     const maxDate = new Date(); maxDate.setFullYear(maxDate.getFullYear() - 18);
@@ -892,12 +907,15 @@
       <label class="field"><span>O mně <small class="muted">(nepovinné)</small></span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(ob.bio)}</textarea></label>`;
     if (ob.step === 3) body = `
       <h2>Co hledáš</h2>
+      <label class="field"><span>Moje identita <small class="muted">(nepovinné, veřejné)</small></span>${pick('gender','gender',ob.gender)}</label>
+      ${discoveryChoice(ob.discover_gender)}
       <div class="field"><span>Hledám</span>${chips('looking', LOOKING, ob.looking)}</div>
       <label class="field"><span>Pozice <small class="muted">(nepovinné)</small></span>${pick('position', 'position', ob.position)}</label>
       <div class="field"><span>Kmeny <small class="muted">(nepovinné)</small></span>${chips('tribes', OPT.tribes, ob.tribes)}</div>
       <p class="d-ob-loc">${I('pin')}<span>Po dokončení se tě prohlížeč zeptá na polohu. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.</span></p>`;
     return `<div class="d-auth d-ob"><form id="dOnboard" class="d-auth-card glass d-form" data-step="${ob.step}">
       ${head}${body}
+      ${legalLink('operator', 'Kontaktovat podporu')}
       <div class="d-ob-actions">
         ${ob.step > 1 ? `<button type="button" class="btn btn-ghost" data-d="ob-back">Zpět</button>` : `<button type="button" class="link" data-d="logout">Odhlásit</button>`}
         <button class="btn btn-grad" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Ukládám…' : ob.step === 3 ? 'Hotovo, ukaž mi okolí' : ob.step === 2 && !ob.previews.length ? 'Přeskočit' : 'Pokračovat'}</button>
@@ -908,7 +926,7 @@
     const ob = st.ob, fd = new FormData(f);
     if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.birthdate = fd.get('birthdate') || ''; ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
     if (ob.step === 2) ob.bio = String(fd.get('bio') || '').trim();
-    if (ob.step === 3) { ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
+    if (ob.step === 3) { ob.gender = fd.get('gender') || null; ob.discover_gender = fd.get('discover_gender') || 'any'; ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
   }
 
   function shell() {
@@ -1153,7 +1171,7 @@
       ${sec('Vztah', chips('relationship', OPT.relationship, f.relationship), false)}
       ${sec('Kde se setkat', chips('meet_at', OPT.meet_at, f.meet_at), false)}
       ${sec('NSFW fotky', chips('nsfw', OPT.nsfw, f.nsfw), false)}
-      ${sec('Identita', chips('gender', OPT.gender, f.gender), false)}
+      ${sec('Identita', (preferredGenders[st.me?.discover_gender] ? '<p class="muted small">Výběr vychází z volby „Koho chceš poznat?“ v profilu.</p>' : '') + chips('gender', Object.fromEntries(Object.entries(OPT.gender).filter(([g]) => !preferredGenders[st.me?.discover_gender] || preferredGenders[st.me.discover_gender].includes(g))), f.gender), false)}
       <p class="muted small">V rámci jedné kategorie stačí shoda v jedné volbě. Profily, které údaj nevyplnily, se při aktivním filtru nezobrazí.</p>
       <div class="d-actions"><button type="button" class="btn btn-ghost" data-d="f-reset">Zrušit vše</button><button class="btn btn-grad">Zobrazit</button></div>
     </form>`, 'modal-filters');
@@ -1373,7 +1391,8 @@
         <div class="d-two"><label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(m.display_name)}" /></label>
         <div class="field"><span>Věk</span><b class="d-pro-age">${ageOf(m.birthdate)}</b></div></div>
         <label class="field"><span>O mně</span><textarea name="bio" maxlength="500" rows="4" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(m.bio)}</textarea></label>
-        <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>`)}
+        <div class="field"><span>Hledám</span>${lookingChecks(m.looking_for)}</div>
+        ${discoveryChoice(m.discover_gender)}`)}
       ${part('body', 'Tělo a pozice', '', `
         <div class="d-four"><label class="field"><span>Výška (cm)</span><input name="height" type="number" min="120" max="230" value="${m.height_cm ?? ''}" /></label>
         <label class="field"><span>Váha (kg)</span><input name="weight" type="number" min="35" max="250" value="${m.weight_kg ?? ''}" /></label>
@@ -1517,6 +1536,7 @@
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
         <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'Queero+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí Queero+</a>`}</dd></div></dl>
         <div class="btn-row" style="justify-content:flex-start">
+          ${legalLink('operator', 'Kontaktovat podporu')}
           <button class="btn btn-ghost btn-sm" data-d="rules">${I('shield')} Pravidla a bezpečí</button>
           <button class="btn btn-ghost btn-sm" data-d="logout">${I('logout')} Odhlásit</button>
         </div>
@@ -2454,7 +2474,7 @@
       }
       case 'invite': {
         const url = location.origin + location.pathname;
-        const text = 'Pojď na Queero, seznamku pro kluky z celé ČR.';
+        const text = 'Pojď na Queero, seznamku pro LGBTQ+ komunitu z celé ČR.';
         try {
           if (navigator.share) await navigator.share({ title: 'Queero', text, url });
           else { await navigator.clipboard.writeText(`${text} ${url}`); toast(`${I('check')} Odkaz zkopírován`); }
@@ -2824,6 +2844,7 @@
       st.busy = true; draw();
       const row = {
         id: uid(), display_name: ob.name, birthdate: ob.birthdate, bio: ob.bio,
+        gender: ob.gender, discover_gender: ob.discover_gender,
         looking_for: ob.looking.length ? ob.looking : ['date'], position: ob.position || null, tribes: ob.tribes,
         rules_accepted_at: new Date().toISOString(), sensitive_consent_at: new Date().toISOString(),
       };
@@ -2846,15 +2867,17 @@
     if (f.id === 'dProfile') {
       const v = (k) => (fd.get(k) ? String(fd.get(k)) : null);
       const n = (k) => (fd.get(k) ? Number(fd.get(k)) : null);
+      const preference = v('discover_gender') || 'any';
+      const changedPreference = preference !== st.me.discover_gender;
       const ok = await saveMe({
-        display_name: String(fd.get('name')).trim(), bio: String(fd.get('bio') || '').trim(),
+        discover_gender: preference, display_name: String(fd.get('name')).trim(), bio: String(fd.get('bio') || '').trim(),
         looking_for: fd.getAll('looking').length ? fd.getAll('looking') : ['date'],
         tags: fd.getAll('tags').slice(0, 20), tribes: fd.getAll('tribes'), meet_at: fd.getAll('meet_at'), languages: fd.getAll('languages').slice(0, 8),
         height_cm: n('height'), weight_kg: n('weight'), body_type: v('body_type'), position: v('position'),
         relationship: v('relationship'), nsfw: v('nsfw'), gender: v('gender'), pronouns: v('pronouns')?.trim() || null,
         smoking: v('smoking'), hiv_status: v('hiv_status'), last_tested: v('last_tested'),
       });
-      if (ok) { toast(`${I('check')} Profil uložen`); resetGrid(); st.deck = null; draw(); }
+      if (ok) { if (changedPreference) { st.filters.gender = []; saveFilters(); } toast(`${I('check')} Profil uložen`); resetGrid(); st.deck = null; draw(); }
       return;
     }
     if (f.id === 'dFilters') {

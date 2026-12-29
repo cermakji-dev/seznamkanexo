@@ -476,7 +476,7 @@
   };
 
   /* ---------- Právní stránky (fungují i bez přihlášení) ---------- */
-  const LEGAL_ROUTES = { pravidla: 'Pravidla komunity', soukromi: 'Zásady ochrany osobních údajů', provozovatel: 'Provozovatel a kontakt' };
+  const LEGAL_ROUTES = { pravidla: 'Pravidla komunity', soukromi: 'Zásady ochrany osobních údajů', provozovatel: 'Podpora a kontakt' };
   const COMMUNITY_RULES = [
     ['Jen 18+', 'Queero je pro dospělé. Profil, který vypadá na nezletilého, hned nahlas.'],
     ['Souhlas je základ', 'Ne znamená ne, i v chatu. Nevyžádané intimní fotky posílej jen tomu, kdo o ně stojí.'],
@@ -493,7 +493,7 @@
     const draft = `<p class="legal-draft">${I('shield')} <span>Návrh textu pro zkušební provoz. Před veřejným spuštěním ho zkontroluje advokát.</span></p>`;
     let body = '';
     if (kind === 'pravidla') body = `
-      <p class="lead">Queero je bezpečné místo pro gay komunitu v Praze. Tahle pravidla platí v seznamce, v chatu, v Momentkách i na akcích, kam se přes Queero registruješ.</p>
+      <p class="lead">Queero je bezpečné místo pro LGBTQ+ komunitu v celém Česku. Tahle pravidla platí v seznamce, v chatu, v Momentkách i na akcích, kam se přes Queero registruješ.</p>
       <ol class="legal-rules">${COMMUNITY_RULES.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol>
       <h2>Co je zakázané</h2>
       <ul><li>Účty osob mladších 18 let a jakýkoli obsah, který sexualizuje nezletilé.</li>
@@ -507,14 +507,14 @@
       <p>Moderátor nahlášení posoudí, obvykle do 48 hodin, u podezření na nezletilého přednostně. Podle závažnosti může obsah odstranit, profil skrýt ze seznamky, nebo účet smazat. Když zasáhneme do tvého obsahu nebo účtu, napíšeme ti proč. S rozhodnutím můžeš nesouhlasit odpovědí na ${contact}, znovu ho posoudí jiný člen týmu.</p>
       <p>Pokud jde o trestný čin nebo ohrožení života, obrať se rovnou na Policii ČR (158).</p>`;
     if (kind === 'soukromi') body = `
-      <p class="lead">Seznamka pro gay komunitu pracuje s citlivými údaji. Proto jich sbíráme co nejméně, nikomu je neprodáváme a nepoužíváme reklamní ani analytické sledování.</p>
+      <p class="lead">Seznamka pro LGBTQ+ komunitu pracuje s citlivými údaji. Proto jich sbíráme co nejméně, nikomu je neprodáváme a nepoužíváme reklamní ani analytické sledování.</p>
       <h2>Kdo údaje zpracovává</h2>
       <p>Správcem je ${v('operator')}, IČO ${v('ico')}, ${v('address')}. Kontakt pro ochranu osobních údajů: ${contact}.</p>
       <h2>Jaké údaje a proč</h2>
       <table class="legal-table"><thead><tr><th>Údaje</th><th>K čemu</th><th>Právní základ</th></tr></thead><tbody>
         <tr><td data-label="Údaje">E-mail a heslo (uložené jen jako otisk)</td><td data-label="K čemu">Účet a přihlášení na webu i v seznamce</td><td data-label="Právní základ">Smlouva (čl. 6 odst. 1 písm. b GDPR)</td></tr>
         <tr><td data-label="Údaje">Přezdívka, datum narození, fotky, popis</td><td data-label="K čemu">Profil v seznamce. Ostatní vidí jen věk, nikdy datum narození.</td><td data-label="Právní základ">Smlouva</td></tr>
-        <tr><td data-label="Údaje">Skutečnost, že používáš seznamku, a údaje, které sám vyplníš (např. pozice, HIV status)</td><td data-label="K čemu">Seznamování. Tyto údaje vypovídají o sexuální orientaci nebo zdraví.</td><td data-label="Právní základ">Výslovný souhlas (čl. 9 odst. 2 písm. a GDPR)</td></tr>
+        <tr><td data-label="Údaje">Skutečnost, že používáš seznamku, a údaje, které vyplníš (např. identita, preference seznamování, HIV status)</td><td data-label="K čemu">Seznamování. Tyto údaje vypovídají o sexuální orientaci nebo zdraví.</td><td data-label="Právní základ">Výslovný souhlas (čl. 9 odst. 2 písm. a GDPR)</td></tr>
         <tr><td data-label="Údaje">Poloha</td><td data-label="K čemu">Výpočet vzdálenosti. Ukládáme jen poslední polohu, ostatní vidí hrubou vzdálenost (zaokrouhlenou na stovky metrů), nikdy místo.</td><td data-label="Právní základ">Výslovný souhlas</td></tr>
         <tr><td data-label="Údaje">Zprávy, fotky v chatu, lajky, matche</td><td data-label="K čemu">Fungování chatu a seznamky</td><td data-label="Právní základ">Smlouva</td></tr>
         <tr><td data-label="Údaje">Členství, vstupenky, členské číslo</td><td data-label="K čemu">Rezervace na akce a výhody Queero+</td><td data-label="Právní základ">Smlouva</td></tr>
@@ -535,6 +535,14 @@
       <p>Spojení je šifrované, hesla ukládáme jen jako otisk, z fotek před nahráním odstraňujeme polohu a k cizím profilům, poloze a zprávám se přes rozhraní nikdo nedostane přímo. Pokud by přesto došlo k úniku dat, oznámíme ho úřadu do 72 hodin a dotčeným uživatelům bez zbytečného odkladu.</p>
       <p class="muted small">Queero je pouze pro osoby starší 18 let. Poslední změna: ${v('updated')}.</p>`;
     if (kind === 'provozovatel') body = `
+      <h2>Podpora Queero</h2>
+      ${L.email ? `<p>Napiš nám na ${contact}.</p>` : ''}
+      ${live.session ? `<form class="d-form" id="qSupport">
+        <label class="field"><span>S čím potřebuješ pomoct?</span><textarea rows="5" name="body" minlength="5" maxlength="2000" required placeholder="Co se stalo a kde?"></textarea></label>
+        <p class="muted small">Zprávu uvidí správci Queero spolu s e-mailem tvého účtu pro odpověď. Neposílej hesla ani citlivé údaje.</p>
+        <button class="btn btn-grad">Odeslat podpoře</button><p role="status" aria-live="polite"></p>
+      </form>` : '<p>Po přihlášení tu můžeš poslat zprávu přímo správcům Queero.</p>'}
+      <h2>Provozovatel</h2>
       <dl class="legal-dl">
         <div><dt>Provozovatel</dt><dd>${v('operator')}</dd></div>
         <div><dt>IČO</dt><dd>${v('ico')}</dd></div>
@@ -894,6 +902,24 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
+    if (f.id === 'qSupport') {
+      ev.preventDefault();
+      const btn = f.querySelector('button'), status = f.querySelector('[role=status]');
+      const body = f.elements.body.value.trim();
+      if (body.length < 5) { status.textContent = 'Napiš prosím alespoň 5 znaků.'; return; }
+      if (btn.disabled) return;
+      btn.disabled = true;
+      status.textContent = 'Odesílám…';
+      try {
+        const {error} = await sb.rpc('queero_support_send', {p_body:body});
+        if (error) throw error;
+        f.reset();
+        status.textContent = 'Zprávu jsme přijali. Odpověď ti přijde e-mailem.';
+      } catch (e) {
+        status.textContent = e.message?.includes('support_limit') ? 'Za hodinu můžeš poslat nejvýše 5 zpráv.' : 'Zprávu se nepodařilo odeslat. Zkus to znovu.';
+      } finally { btn.disabled = false; }
+      return;
+    }
     if (f.id === 'wAuth') {
       ev.preventDefault();
       const fd = new FormData(f);
@@ -1021,7 +1047,7 @@
       return;
     }
     if (locked) {
-      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Provozovatel</a></nav></div></section>`;
+      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}<nav class="queero-gate-legal" aria-label="Právní informace"><a href="#pravidla">Pravidla</a><a href="#soukromi">Ochrana údajů</a><a href="#provozovatel">Podpora a kontakt</a></nav></div></section>`;
       document.title='Přihlášení — Queero';
       return;
     }

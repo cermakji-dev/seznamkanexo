@@ -13,7 +13,7 @@
 
   const st = {
     ready: false, navOpen: false, session: null, account: null, tab: (location.hash || '').slice(1),
-    stats: null, operations: null, events: null, past: false, members: null, q: '',
+    support: null, stats: null, operations: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
   };
@@ -31,6 +31,7 @@
     ['clenove', 'Členové', 'users', ['admin']],
     ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
     ['nahlaseni', 'Nahlášení', 'shield', ['admin', 'moderator']],
+    ['podpora', 'Podpora', 'chat', ['admin']],
     ['obsah', 'Obsah webu', 'sparkle', ['admin']],
     ['nastaveni', 'Přístup', 'lock', ['admin']],
     ['testovani', 'Testování', 'flame', ['admin', 'tester']],
@@ -126,7 +127,7 @@
     ['Provoz', ['akce','obsah','nastaveni']],
     ['Nástroje', ['testovani','zaznam']],
   ];
-  const sectionData = {prehled:'stats',akce:'events',clenove:'members',seznamka:'profiles',nahlaseni:'reports',obsah:'content',testovani:'testers',zaznam:'audit',nastaveni:'access'};
+  const sectionData = {podpora:'support',prehled:'stats',akce:'events',clenove:'members',seznamka:'profiles',nahlaseni:'reports',obsah:'content',testovani:'testers',zaznam:'audit',nastaveni:'access'};
   const errors = {};
   function renderTableLabels(root) {
     for(const table of root.querySelectorAll('.a-table')) {
@@ -191,13 +192,23 @@
     menu.innerHTML=`${I('list')} <span>${allowed.find(t=>t[0]===st.tab)[1]}</span><span class="a-menu-arrow">⌄</span>`;
     bottomBar(allowed, true);
     navOpen(st.navOpen);
-    const view = {prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
+    const view = {podpora: supportView, prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
       nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
     const key=sectionData[st.tab];
     if(errors[key]){
       app.innerHTML=`<section class="a-empty"><h1 class="a-h">${allowed.find(t=>t[0]===st.tab)[1]}</h1><p class="muted">Data se nepodařilo načíst. Zkus to znovu.</p><button class="btn btn-grad" data-a="retry-section" data-key="${key}">${I('refresh')} Zkusit znovu</button></section>`;
     } else app.innerHTML=view();
     renderTableLabels(app);
+  }
+
+  function supportView() {
+    const title = pageHead('Podpora', '', '<button class="btn btn-ghost" data-a="retry-section" data-key="support">Obnovit</button>');
+    if (st.support === null) { load('support', () => rpc('queero_support_inbox')); return title + loadingView('Načítám zprávy…'); }
+    return title + (st.support.length ? st.support.map(t => `<article class="a-card" style="overflow-wrap:anywhere">
+      <strong>#${t.ticket} · ${esc(t.email || '')}</strong> · ${esc(new Date(t.created_at).toLocaleString('cs-CZ'))}
+      <p style="white-space:pre-wrap">${esc(t.message)}</p>
+      ${t.email ? `<a class="link" href="mailto:${encodeURIComponent(t.email)}?subject=Queero%20%23${t.ticket}">Odpovědět e-mailem</a>` : ''}
+    </article>`).join('') : '<p>Zatím žádné zprávy.</p>');
   }
 
   function accessView() {
@@ -873,7 +884,7 @@
       if(!changed)return;
       Object.keys(loading).forEach(k=>delete loading[k]);
       Object.keys(errors).forEach(k=>delete errors[k]);
-      Object.assign(st,{stats:null,operations:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
+      Object.assign(st,{support:null,stats:null,operations:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
       closeModal();draw();
       setTimeout(async()=>{await loadAccount();draw();},0);
     });
