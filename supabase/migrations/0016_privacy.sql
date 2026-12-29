@@ -78,8 +78,7 @@ language sql stable security definer set search_path = '' as $$
     where auth.uid() is not null
       and p.id <> auth.uid()
       and p.show_in_grid and not p.incognito
-      -- bez souhlasu se v okolí neukazuje (ukázkové profily a testovací účty z administrace ano)
-      and (p.sensitive_consent_at is not null or p.is_demo or exists (select 1 from public.members m where m.user_id = p.id and m.is_test))
+      and (p.sensitive_consent_at is not null or p.is_demo)   -- bez souhlasu se v okolí neukazuje
       and not private.is_blocked(auth.uid(), p.id)
       and (not p_exclude_swiped or not exists (select 1 from public.swipes s where s.swiper = auth.uid() and s.target = p.id))
       and (not f.online or p.last_active > now() - interval '5 minutes')
