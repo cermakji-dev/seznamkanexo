@@ -1,6 +1,6 @@
 /* Pracovní nástroje (Administrace, Odbavení) v horní liště webu a seznamky.
    Jen pro lidi s rolí; cíle si oprávnění hlídají samy. Sedí v pravé skupině před běžným ovládáním,
-   oddělené tenkou čarou, tlumené (obrysová tlačítka), na užší obrazovce jen ikony. */
+   oddělené tenkou čarou, tlumené (obrysová tlačítka), vždy jen ikony. */
 .nexo-staff-nav[hidden], .nexo-staff-nav a[hidden] { display: none !important; }
 .nexo-staff-nav { display: flex; align-items: center; gap: 6px; padding-right: 12px; margin-right: 2px; border-right: 1px solid var(--line2); flex: none; }
 .nexo-staff-nav a { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
@@ -15,15 +15,18 @@
 .app-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .app-actions .theme-btn { margin-left: 0; }
 
-/* jen ikony, když není místo (popisek zůstává pro čtečky obrazovky) */
-.nexo-staff-nav .staff-label { white-space: nowrap; }
-@media (max-width: 1240px) {
-  .site .nexo-staff-nav a { width: 40px; padding: 0; }
-  .site .nexo-staff-nav .staff-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-}
-@media (max-width: 980px) {
-  .dating-app .nexo-staff-nav a { width: 40px; padding: 0; }
-  .dating-app .nexo-staff-nav .staff-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* vždy jen ikony; popisek zůstává pro čtečky obrazovky, na najetí ho ukáže title */
+.nexo-staff-nav a { position: relative; width: 40px; padding: 0; }
+.nexo-staff-nav .staff-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* položky hlavního menu se nelámou na dva řádky (E-shop, The Pitch) */
+.site .nav a { white-space: nowrap; }
+@media (min-width: 981px) and (max-width: 1080px) {
+  .site .topbar { gap: 8px; }
+  .site .nav { gap: 0; margin-left: 0; }
+  .site .nav a { padding-inline: 3px; }
+  .site .topbar-actions { gap: 6px; }
+  .site .nexo-staff-nav { gap: 4px; padding-right: 8px; margin-right: 0; }
+  .site .topbar .plan-chip { padding-inline: 8px; }
 }
 @media (max-width: 600px) {
   .nexo-staff-nav { gap: 4px; padding-right: 8px; }
