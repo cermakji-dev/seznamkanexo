@@ -504,10 +504,11 @@
     });
   }
   async function uploadPhoto(file, sub = '', owner = uid()) {
-    const blob = await processImage(file);
+    const gif = sub === 'chat/' && file.type === 'image/gif';
+    const blob = gif ? file : await processImage(file);
     if (!owner || uid() !== owner) throw new Error('Účet se změnil.');
-    const path = `${owner}/${sub}${crypto.randomUUID()}.jpg`;
-    const { error } = await sb.storage.from(sub === 'chat/' ? 'chat-media' : 'photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false, ...(sub === 'chat/' ? {cacheControl: '0'} : {}) });
+    const path = `${owner}/${sub}${crypto.randomUUID()}.${gif?'gif':'jpg'}`;
+    const { error } = await sb.storage.from(sub === 'chat/' ? 'chat-media' : 'photos').upload(path, blob, { contentType: gif ? 'image/gif' : 'image/jpeg', upsert: false, ...(sub === 'chat/' ? {cacheControl: '0'} : {}) });
     if (error) throw error;
     return path;
   }
@@ -1292,35 +1293,17 @@
     { id: 'coffee', label: 'Kafíčko?' },
   ]);
   const getSticker = (id) => STICKERS.find((item) => item.id === id);
-  const stickerToken = (item) => `[[nexo-sticker:v1:${item.id}]]`;
+
   const parseSticker = (body) => {
     const match = typeof body === 'string' && /^\[\[nexo-sticker:v1:([a-z]+)\]\]$/.exec(body);
     return match ? getSticker(match[1]) : undefined;
   };
   const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
   const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" decoding="async" loading="lazy" draggable="false" />`;
-  function stickerChoices() {
-    return STICKERS.map((item) => `<button type="button" class="d-sticker-choice" data-d="sticker-send" data-sticker="${item.id}" aria-label="Odeslat samolepku: ${esc(item.label)}" title="${esc(item.label)}" ${st.chat?.sending ? 'disabled' : ''}>${stickerArt(item)}<small aria-hidden="true">${esc(item.label)}</small></button>`).join('');
-  }
-  function stickerPicker() {
-    return `<section class="d-sticker-picker" id="chatStickers" aria-label="Samolepky" hidden><div class="d-sticker-head"><h3>Samolepky</h3><button type="button" class="icon-btn" data-d="stickers-toggle" aria-label="Zavřít samolepky">${I('x')}</button></div><div class="d-sticker-grid"></div></section>`;
-  }
-  function toggleStickers(show) {
-    const panel = $('#chatStickers'), button = $('#dStickerToggle');
-    if (!panel || !button) return;
-    const grid = panel.querySelector('.d-sticker-grid');
-    if (show && grid && !grid.childElementCount) grid.innerHTML = stickerChoices();
-    panel.hidden = !show;
-    button.classList.toggle('on', show);
-    button.setAttribute('aria-expanded', String(show));
-    if (show) { if(document.activeElement?.id==='dChatInput')document.activeElement.blur(); $('#attachMenu')?.setAttribute('hidden', ''); $('#chatMenu')?.setAttribute('hidden', ''); }
-    if (st.chat?.followBottom) scrollChatBottom();
-  }
-
   const preview = (c) => {
     if (c.last_kind === 'location') return `${I('pin', 'ic-xs')} Poloha`;
     if (c.last_kind === 'album') return `${I('lock', 'ic-xs')} Soukromé album`;
-    if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Fotka`;
+    if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Obrázek`;
     const sticker = !c.last_has_image && (!c.last_kind || c.last_kind === 'text') && parseSticker(c.last_body);
     if (sticker) return `${I('sticker', 'ic-xs')} Samolepka: ${esc(sticker.label)}`;
     return esc(c.last_body);
@@ -1875,14 +1858,29 @@
     clearTimeout(chat.typingT);
     closeTyping(); st.chat = null;
   }
-  function stagePhoto(file) {
+  async function stagePhoto(file, gifOnly=false) {
     const chat = st.chat;
     if (!chat || !file) return;
+    const request = chat.stageRequest = Symbol();
+    const gif = gifOnly || file.type==='image/gif' || /\.gif$/i.test(file.name||'');
+    if (gif) {
+      if(file.size>5*1024*1024) return toast('GIF může mít nejvýše 5 MB.');
+      try {
+        const bytes=new Uint8Array(await file.slice(0,10).arrayBuffer());
+        const w=bytes[6]+bytes[7]*256, h=bytes[8]+bytes[9]*256;
+        if(!/^GIF8[79]a$/.test(String.fromCharCode(...bytes.slice(0,6))) || !w || !h || w*h>4194304) throw Error();
+        file=file.slice(0,file.size,'image/gif');
+        const url=URL.createObjectURL(file);
+        try { const image=new Image(); image.src=url; await image.decode(); }
+        finally { URL.revokeObjectURL(url); }
+      } catch { if(st.chat===chat && request===chat.stageRequest)toast('Vyber platný GIF do 4 megapixelů.'); return; }
+      if(st.chat!==chat || request!==chat.stageRequest || chat.sending) return;
+    }
     if (!/^image\//.test(file.type)) return toast('Vyber obrázek.');
     if (file.size > 25 * 1024 * 1024) return toast('Fotka může mít nejvýše 25 MB.');
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
     chat.photo = { file, url: URL.createObjectURL(file), mode: "normal", hours: 24 };
-    toggleStickers(false); $('#attachMenu')?.setAttribute('hidden','');
+    $('#attachMenu')?.setAttribute('hidden','');
     drawComposePreview(); syncComposer();
   }
   const msgSummary = (m) => !m ? 'Starší zpráva' : messageSticker(m) ? 'Samolepka: ' + messageSticker(m).label
@@ -1894,8 +1892,13 @@
     const reply = chat.reply;
     box.hidden = !reply && !chat.photo;
     box.innerHTML = (reply ? `<div class="d-compose-reply"><div><b>Odpověď na ${reply.sender === uid() ? 'sebe' : esc(chat.p.display_name)}</b><small>${esc(msgSummary(reply))}</small></div><button type="button" class="icon-btn" data-d="reply-cancel" aria-label="Zrušit odpověď">${I('x')}</button></div>` : '')
-      + (chat.photo ? `<div class="d-compose-photo"><img src="${esc(chat.photo.url)}" alt="Náhled fotografie" /><div><b>Fotografie</b><small>Jak dlouho bude dostupná?</small><div class="d-photo-modes" role="group" aria-label="Režim fotografie">${[['normal','Běžná'],['once','Jednou'],['timed','Mizející']].map(([mode,label])=>`<button type="button" class="${chat.photo.mode===mode?'on':''}" aria-pressed="${chat.photo.mode===mode}" data-d="photo-mode" data-mode="${mode}" ${mode!=='normal'&&!st.photoModes?'disabled':''}>${label}</button>`).join('')}</div>${chat.photo.mode==='timed'?`<select data-d="photo-hours" aria-label="Doba dostupnosti">${[[1,'1 hodina'],[24,'24 hodin'],[168,'7 dní']].map(([n,l])=>`<option value="${n}" ${chat.photo.hours===n?'selected':''}>${l}</option>`).join('')}</select>`:''}</div><button type="button" class="icon-btn" data-d="photo-cancel" aria-label="Odebrat fotografii">${I('x')}</button></div>` : '');
+      + (chat.photo ? `<div class="d-compose-photo"><img src="${esc(chat.photo.url)}" alt="Náhled fotografie" /><div>${chat.photo.file.type==='image/gif'?'<b>GIF</b><small>Animace · běžná příloha</small>':`<b>Fotografie</b><small>Jak dlouho bude dostupná?</small><div class="d-photo-modes" role="group" aria-label="Režim fotografie">${[['normal','Běžná'],['once','Jednou'],['timed','Mizející']].map(([mode,label])=>`<button type="button" class="${chat.photo.mode===mode?'on':''}" aria-pressed="${chat.photo.mode===mode}" data-d="photo-mode" data-mode="${mode}" ${mode!=='normal'&&!st.photoModes?'disabled':''}>${label}</button>`).join('')}</div>${chat.photo.mode==='timed'?`<select data-d="photo-hours" aria-label="Doba dostupnosti">${[[1,'1 hodina'],[24,'24 hodin'],[168,'7 dní']].map(([n,l])=>`<option value="${n}" ${chat.photo.hours===n?'selected':''}>${l}</option>`).join('')}</select>`:''}`}</div><button type="button" class="icon-btn" data-d="photo-cancel" aria-label="Odebrat fotografii">${I('x')}</button></div>` : '');
   }
+  document.addEventListener('paste', ev=>{
+    if(ev.target.id!=='dChatInput' || !st.chat)return;
+    const gif=Array.from(ev.clipboardData?.files||[]).find(f=>f.type==='image/gif');
+    if(gif){ev.preventDefault();stagePhoto(gif,true);}
+  });
   function bindChatDrop(chat) {
     const el = $('.modal-chat .chat');
     if (!el) return;
@@ -1941,7 +1944,7 @@
         <div class="chat-body" id="chatBody" role="log" aria-label="Konverzace" aria-live="polite"><div class="d-loading" role="status"><span class="spin"></span></div></div>
         <button type="button" class="d-chat-jump" data-d="chat-jump" hidden><span aria-hidden="true">↓</span> Nejnovější zprávy</button>
       </div>
-      ${stickerPicker()}
+
       <div id="dComposePreview" class="d-compose-preview" hidden></div>
       <form class="chat-form" id="dChatForm">
         <div class="d-menu d-attach-wrap"><button type="button" class="round" data-d="attach" aria-label="Přiložit" aria-haspopup="true">${I('plus')}</button>
@@ -1951,7 +1954,8 @@
             <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
           </div></div>
-        <button type="button" class="round round-ghost" id="dStickerToggle" data-d="stickers-toggle" aria-label="Samolepky" aria-controls="chatStickers" aria-expanded="false" title="Samolepky">${I('sticker')}</button>
+        <button type="button" class="round round-ghost" data-d="gif-select" aria-label="Přidat GIF ze zařízení" title="Přidat GIF ze zařízení"><b style="font-size:12px;letter-spacing:-.03em">GIF</b></button>
+        <input hidden type="file" id="dGifFile" data-d="chat-gif" accept="image/gif,.gif" />
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" enterkeyhint="enter" autocapitalize="sentences" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
     </div></div>`);
@@ -2244,7 +2248,7 @@
     input.style.height = Math.min(input.scrollHeight, document.documentElement.classList.contains('nexo-keyboard') ? 88 : 132) + 'px';
     if (st.chat?.followBottom) scrollChatBottom();
     submit.disabled = !st.chat || !!st.chat.sending || (!input.value.trim() && !st.chat.photo);
-    document.querySelectorAll('.d-sticker-choice').forEach((button) => { button.disabled = !!st.chat?.sending; });
+
   }
   const distM = (a1, o1, a2, o2) => {
     const r = (x) => (x * Math.PI) / 180;
@@ -2623,18 +2627,9 @@
       case 'chat-back': chatBack(); break;
       case 'chat-tone-open': chatToneModal();break;
       case 'chat-tone': setChatTone(el.dataset.k);break;
-      case 'chat-menu': { toggleStickers(false); if(st.chat && $('#chatMenu')?.hidden) $('#chatHead').innerHTML=chatHead(st.chat.p); const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
-      case 'attach': { toggleStickers(false); const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
-      case 'stickers-toggle': { const panel = $('#chatStickers'); if (panel) toggleStickers(panel.hidden); break; }
-      case 'sticker-send': {
-        const sticker = getSticker(el.dataset.sticker), chat = st.chat;
-        if (!sticker || !chat || chat.sending) break;
-        chat.sending = true; syncComposer();
-        try { if (await sendMessage(stickerToken(sticker)) && st.chat === chat) toggleStickers(false); }
-        catch (error) { toast(esc(errText(error))); }
-        finally { chat.sending = false; if (st.chat === chat) syncComposer(); }
-        break;
-      }
+      case 'chat-menu': { if(st.chat && $('#chatMenu')?.hidden) $('#chatHead').innerHTML=chatHead(st.chat.p); const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
+      case 'attach': { const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
+      case 'gif-select': $('#dGifFile')?.click(); break;
       case 'send-location': {
         $('#attachMenu')?.setAttribute('hidden', '');
         toast(`${I('pin')} Zjišťuji polohu…`);
@@ -2815,8 +2810,8 @@
     if (d === 'incognito-toggle') await setPrivacy({ incognito: el.checked });
     if(d==='photo-hours' && st.chat?.photo){st.chat.photo.hours=Number(el.value);return;}
     if (d === 'hide-distance-toggle') await setPrivacy({ hide_distance: el.checked });
-    if (d === 'chat-photo' && el.files[0]) {
-      stagePhoto(el.files[0]); el.value = '';
+    if ((d === 'chat-photo' || d === 'chat-gif') && el.files[0]) {
+      stagePhoto(el.files[0],d==='chat-gif'); el.value = '';
     }
   });
 
@@ -2960,7 +2955,7 @@
     if (ev.target.id === 'dChatInput' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && window.matchMedia('(pointer: fine)').matches) { ev.preventDefault(); $('#dChatForm')?.requestSubmit(); return; }
     if (ev.key === 'Escape' && $('#modal.open')) { closeModal(); return; }
     if (ev.key === 'Escape' && st.chat?.reactionOpen) { st.chat.reactionOpen = null; drawChatBody(); return; }
-    if (ev.key === 'Escape' && $('#chatStickers:not([hidden])')) { toggleStickers(false); $('#dStickerToggle')?.focus({ preventScroll: true }); return; }
+
     if (st.profileId && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.target.matches('input,textarea,select,[contenteditable]') && ['ArrowLeft','ArrowRight'].includes(ev.key)) {
       ev.preventDefault();
       if (ev.shiftKey) {
