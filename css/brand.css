@@ -123,3 +123,13 @@ html[data-theme] body.dating-app .d-filter-more .d-fbtn { width:100%; justify-co
   html[data-theme] body.dating-app .modal-chat .msg-line.is-active .msg { filter:brightness(1.04); }
   html[data-theme] body.dating-app .modal-chat .msg { cursor:pointer; -webkit-tap-highlight-color:transparent; }
 }
+
+/* iPhone: hlavička musí začínat níž, jinak ji systém pod stavovým řádkem rozmaže. */
+html[data-theme] body.dating-app .app-bar { padding-top:calc(env(safe-area-inset-top) + 14px); -webkit-backdrop-filter:none; backdrop-filter:none; }
+/* Pole s datem má na iPhonu vlastní šířku a vyčnívalo ze stránky. */
+html[data-theme] body.dating-app .d-two > * { min-width:0; }
+html[data-theme] body.dating-app .d-form input[type=date] { -webkit-appearance:none; appearance:none; display:block; width:100%; min-width:0; max-width:100%; min-height:44px; }
+html[data-theme] body.dating-app .d-form input[type=date]::-webkit-date-and-time-value { text-align:left; min-height:1.4em; }
+/* Swipe: kategorie v jednom posuvném řádku místo dvou nestejných. */
+html[data-theme] body.dating-app .d-swipe > .d-seg { display:flex; flex-wrap:nowrap; overflow-x:auto; gap:2px; scrollbar-width:none; }
+html[data-theme] body.dating-app .d-swipe > .d-seg button { flex:1 0 auto; padding-inline:14px; white-space:nowrap; }
