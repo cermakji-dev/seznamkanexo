@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Queero — automatické testy v prohlížeči (Chrome přes Playwright) se simulovanou Supabase.
+
+Spuštění:  python3 tests/browser/run_all.py          (potřebuje: pip install playwright; Chrome nebo Chromium)
+Proběhne web, seznamku, administraci a Vstup ve všech třech režimech, kontroluje chyby JavaScriptu,
+přetékání na mobilu, překrývání horní lišty, souhlas při registraci, právní stránky bez přihlášení,
+tlačítko Zpět, hlavní akce administrace a porušení bezpečnostní politiky CSP."""
+import functools, http.server, os, re, shutil, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+HERE = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get('QUEERO_TEST_PORT', '8811'))
+B = f'http://localhost:{PORT}'
+FULL = open(os.path.join(HERE, 'mock_full.js')).read()
+ADM = open(os.path.join(HERE, 'mock_admin.js')).read()
+CSP = re.search(r'add_header Content-Security-Policy "(.*)" always;', open(os.path.join(ROOT, 'deploy', 'csp.conf')).read()).group(1)
+CSP = CSP.replace('$host', f'localhost:{PORT}').replace('SUPABASE_ORIGIN', '').replace('SUPABASE_WS', '')
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header('Content-Security-Policy', CSP)
+        super().end_headers()
+    def log_message(self, *a):
+        pass
+
+results, failures = [], []
+def check(name, ok, detail=''):
+    (results if ok else failures).append(f'{"OK  " if ok else "FAIL"} {name}{(" — " + detail) if detail and not ok else ""}')
+
+def chrome():
+    for c in [os.environ.get('CHROME'), '/usr/bin/google-chrome', shutil.which('google-chrome'), shutil.which('chromium')]:
+        if c and os.path.exists(c):
+            return c
+    return None
+
+def page(b, width=1280, theme='dark', init='', mock=FULL, mobile=False):
+    ctx = b.new_context(viewport={'width': width, 'height': 844 if mobile else 900}, is_mobile=mobile, has_touch=mobile)
+    ctx.add_init_script(f"localStorage.setItem('nexo-theme','{theme}');" + init)
+    pg = ctx.new_page()
+    pg.errors = []
+    pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+    pg.on('console', lambda m: ('Content Security Policy' in m.text) and pg.errors.append('CSP: ' + m.text[:160]))
+    pg.route(lambda u: not u.startswith(B) and 'supabase-js' not in u, lambda r: r.abort())
+    pg.route('**/supabase-js@2/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=mock))
+    return ctx, pg
+
+def go(pg, path, wait=1100):
+    pg.goto(B + path, wait_until='domcontentloaded')
+    pg.wait_for_timeout(wait)
+
+def main():
+    srv = http.server.ThreadingHTTPServer(('', PORT), functools.partial(Handler, directory=ROOT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    exe = chrome()
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else p.chromium.launch()
+
+        # 1) Všechny stránky ve třech režimech, počítač i mobil
+        for theme in ['dark', 'light', 'color']:
+            for width, mobile in [(1280, False), (390, True)]:
+                for path in ['/', '/#soukromi', '/#shop', '/app/#okoli', '/app/#zpravy', '/app/#profil', '/admin/#prehled', '/admin/#akce', '/admin/#nahlaseni', '/vstup/']:
+                    ctx, pg = page(b, width, theme, mock=ADM if path.startswith('/admin') else FULL, mobile=mobile)
+                    go(pg, path)
+                    over = pg.evaluate('document.documentElement.scrollWidth - innerWidth')
+                    check(f'{theme} {width}px {path}', not pg.errors and over <= 0, '; '.join(pg.errors[:2]) or f'přetéká o {over}px')
+                    ctx.close()
+
+        # 2) Horní lišta na mobilu se nepřekrývá (web i seznamka)
+        for width in [360, 390]:
+            for path, sel in [('/', '.topbar'), ('/app/#okoli', '.app-bar')]:
+                ctx, pg = page(b, width, mobile=True)
+                go(pg, path)
+                overlap = pg.evaluate(f"""(() => {{
+                  const els = [...document.querySelectorAll('{sel} a, {sel} button')].filter(e => e.offsetParent && e.getBoundingClientRect().width > 0);
+                  const r = els.map(e => e.getBoundingClientRect());
+                  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) {{
+                    const a = r[i], c = r[j];
+                    if (els[i].contains(els[j]) || els[j].contains(els[i])) continue;
+                    if (a.left < c.right - 1 && c.left < a.right - 1 && a.top < c.bottom - 1 && c.top < a.bottom - 1) return els[i].className + ' × ' + els[j].className;
+                    if (a.right > innerWidth + 1) return 'mimo obrazovku: ' + els[i].className;
+                  }}
+                  return '';
+                }})()""")
+                check(f'lišta bez překrývání {path} {width}px', not overlap, overlap)
+                ctx.close()
+
+        # 3) Seznamka: záložky, souhlas při registraci a u staršího účtu
+        ctx, pg = page(b)
+        go(pg, '/app/#okoli')
+        for tab in ['swipe', 'zajem', 'zpravy', 'profil', 'okoli']:
+            pg.evaluate(f"location.hash = '#{tab}'"); pg.wait_for_timeout(300)
+        check('seznamka: záložky bez chyb', not pg.errors, '; '.join(pg.errors[:2]))
+        ctx.close()
+        ctx, pg = page(b, init="localStorage.setItem('mock-me','none')")
+        go(pg, '/app/')
+        check('registrace: povinný souhlas s pravidly i citlivými údaji', pg.locator('#dOnboard input[type=checkbox][required]').count() == 2)
+        ctx.close()
+        ctx, pg = page(b, init="localStorage.setItem('mock-consent','missing')")
+        go(pg, '/app/', 1500)
+        check('starší účet: dotaz na souhlas', pg.is_visible('#dConsent'))
+        ctx.close()
+
+        # 4) Právní stránky bez přihlášení (uzavřený provoz)
+        closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
+        ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)
+        go(pg, '/')
+        check('uzavřený web: přihlášení s odkazy na pravidla', pg.is_visible('.queero-gate-legal a[href="#pravidla"]'))
+        for r in ['pravidla', 'soukromi', 'provozovatel']:
+            go(pg, '/#' + r, 600)
+            check(f'právní stránka bez přihlášení: {r}', pg.is_visible('.legal h1'))
+        ctx.close()
+
+        # 5) Zpět z administrace a Vstupu jedním klikem
+        ctx, pg = page(b, mock=ADM)
+        go(pg, '/#heaven', 500)
+        pg.evaluate("location.href='/admin/#prehled'"); pg.wait_for_timeout(900)
+        for t in ['akce', 'clenove', 'nahlaseni']:
+            pg.click(f'#tabs a[href="#{t}"]'); pg.wait_for_timeout(200)
+        pg.click('[data-staff-back]'); pg.wait_for_timeout(800)
+        check('Zpět z administrace po proklikání sekcí', pg.evaluate('location.pathname + location.hash') == '/#heaven')
+        ctx.close()
+
+        # 6) Administrace: hlavní akce
+        ctx, pg = page(b, mock=ADM)
+        try:
+            go(pg, '/admin/#akce', 700)
+            pg.click('[data-a=events-range][data-k=past]'); pg.wait_for_timeout(300)
+            pg.click('[data-a=tickets] >> nth=0'); pg.wait_for_timeout(300); assert pg.is_visible('#aTList table'); pg.keyboard.press('Escape')
+            go(pg, '/admin/#nahlaseni', 600)
+            assert 'Možná nezletilý' in pg.inner_text('.a-report >> nth=0')
+            go(pg, '/admin/#obsah', 600)
+            for k in ['faq', 'legal', 'heaven']:
+                pg.click(f'[data-a=ctab][data-k={k}]'); pg.wait_for_timeout(150)
+            go(pg, '/admin/#seznamka', 600)
+            pg.click('[data-a=pfilter][data-k=verified]'); pg.wait_for_timeout(300)
+            go(pg, '/admin/#testovani', 600)
+            pg.fill('#aDemo input[name=name]', 'Test'); pg.click('#aDemo .btn-grad'); pg.wait_for_timeout(300)
+            check('administrace: akce, nahlášení, obsah, seznamka, testování', not pg.errors, '; '.join(pg.errors[:2]))
+        except Exception as e:
+            check('administrace: akce, nahlášení, obsah, seznamka, testování', False, repr(e)[:200])
+        ctx.close()
+        ctx, pg = page(b, 390, mock=ADM, mobile=True)
+        go(pg, '/admin/#prehled', 900)
+        pg.tap('#aBottom [data-a=nav-toggle]'); pg.wait_for_timeout(300)
+        pg.tap('#aSidebar a[href="#zaznam"]'); pg.wait_for_timeout(400)
+        check('administrace na mobilu: Více → Záznam změn', pg.evaluate('location.hash') == '#zaznam' and pg.is_visible('#aBottom'))
+        ctx.close()
+        b.close()
+    srv.shutdown()
+    for r in results + failures:
+        print(r)
+    print(f'\n{len(results)} prošlo, {len(failures)} selhalo')
+    sys.exit(1 if failures else 0)
+
+if __name__ == '__main__':
+    main()

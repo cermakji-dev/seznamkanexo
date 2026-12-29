@@ -88,6 +88,24 @@ sudo git -C /var/www/nexo pull && sudo bash /var/www/nexo/deploy/install-auto-up
 sudo bash /var/www/nexo/deploy/make-admin.sh tvuj@email.cz
 ```
 
+### Soukromí, souhlas a právní stránky
+
+- `0000_dating_base.sql` obsahuje základní schéma seznamky, takže celá instalace jde postavit z repozitáře (na existující databázi se přeskočí).
+- `0016_privacy.sql`: cizí profily nejdou číst přímo z tabulky, jen přes funkce okolí a karet (věk místo data narození, respektují inkognito).
+  Vzdálenost se počítá z polohy zaokrouhlené na mřížku zhruba 300 m a ukazuje se po 100 m, takže z ní nejde dopočítat, kde kdo bydlí.
+  Nový profil nevznikne bez výslovného souhlasu s citlivými údaji; starší účty se jednou zeptá seznamka.
+- Web má stránky **Pravidla komunity** (`#pravidla`), **Zásady ochrany osobních údajů** (`#soukromi`) a **Provozovatel a kontakt** (`#provozovatel`),
+  dostupné i bez přihlášení. Údaje o provozovateli vyplň v administraci: Obsah webu → Provozovatel. Texty jsou návrh pro advokáta.
+- Bezpečnostní hlavička CSP je v `deploy/csp.conf`; `deploy/update.sh` ji nasadí do nginx (s kontrolou `nginx -t`).
+
+### Testy
+
+```bash
+python3 tests/browser/run_all.py                    # web, seznamka, administrace a Vstup v prohlížeči (Playwright)
+su postgres -c "bash tests/db/run_migrations.sh"    # všechny migrace na čistém PostgreSQL 16
+su postgres -c "EXTRA_SQL=$PWD/tests/db/privacy_test.sql bash tests/db/run_migrations.sh"   # + test soukromí
+```
+
 ## Spuštění
 
 Žádný build. Stačí statický server:
@@ -126,8 +144,7 @@ docs/navrh.png    původní návrh
 
 ## Další kroky pro produkci
 
-- Backend + přihlášení (např. Supabase: auth, profily, chat v reálném čase, objednávky)
-- Platební brána (GoPay / Comgate / Stripe) pro předplatné, e-shop a vstupenky
-- Skutečné fotky profilů s moderací a ověřováním
-- Validovatelné QR kódy pro vstup do klubů
-- Ověření věku 18+, GDPR, obchodní podmínky
+- Platební brána (GoPay / Comgate / Stripe) pro předplatné, e-shop a vstupenky (potřebuje účet provozovatele)
+- Upozornění na telefon (Web Push) na nové zprávy a matche
+- Ověření profilu selfie s gestem
+- Kontrola právních textů advokátem a doplnění údajů o provozovateli
