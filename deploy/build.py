@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Queero — spojí a zmenší styly a skripty z css/ a js/ do složky dist/ a přepíše odkazy v HTML.
+
+Použití:  python3 deploy/build.py           po každé změně v css/ nebo js/ (potřebuje Node: spouští npx esbuild)
+          python3 deploy/build.py --check   jen ověří, že dist/ a HTML odpovídají zdrojům (bez Node)
+
+Upravuj vždy css/ a js/, nikdy dist/. Název souboru obsahuje otisk zdrojů, proto ho prohlížeč smí držet
+v mezipaměti rok. js/config.js se nespojuje: na serveru ho nahrazuje /etc/nexo/config.js."""
+import glob, hashlib, os, re, subprocess, sys
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ESBUILD = '0.28.2'
+V = 'js/vendor/'
+css = lambda s: [f'css/{n}.css' for n in s.split()]
+js = lambda s: [f'js/{n}.js' for n in s.split()]
+# Pořadí souborů je důležité (styly se přebíjejí, skripty na sebe navazují).
+BUNDLES = {
+    'site.css': css('styles site staff-nav brand community circle'),
+    'app.css': css('styles dating dating-refined staff-nav themes motion chat-cozy warmth brand experience age-wheel giphy circle'),
+    'admin.css': css('styles site dating admin staff-back brand admin-workspace circle'),
+    'door.css': css('styles site door staff-back brand'),
+    'theme.js': js('theme'),
+    'supabase.js': [V + 'supabase.js'],
+    'qrcode.js': [V + 'qrcode.js'],
+    'jsqr.js': [V + 'jsQR.js'],
+    'site.js': js('content portrait icons data staff-nav circle app'),
+    'app.js': js('portrait icons staff-nav mobile choices private-photos giphy-client circle dating experience-install app-mount'),
+    'admin.js': js('content portrait icons private-photos giphy-client circle admin staff-back'),
+    'door.js': js('icons door staff-back'),
+}
+PAGES = ['index.html', 'app/index.html', 'admin/index.html', 'vstup/index.html']
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+        return f.read()
+
+def source(name):
+    # středník odděluje skripty, kdyby některý končil bez něj
+    return ('\n;\n' if name.endswith('.js') else '\n').join(read(f) for f in BUNDLES[name])
+
+def out_name(name):
+    stem, ext = name.rsplit('.', 1)
+    return f'{stem}.{hashlib.sha256((ESBUILD + source(name)).encode()).hexdigest()[:10]}.{ext}'
+
+def link(html, names):
+    for name, out in names.items():
+        stem, ext = name.rsplit('.', 1)
+        html = re.sub(rf'dist/{stem}\.[0-9a-f]{{10}}\.{ext}', f'dist/{out}', html)
+    return html
+
+def check():
+    names = {n: out_name(n) for n in BUNDLES}
+    bad = [f'chybí dist/{o}' for o in names.values() if not os.path.exists(os.path.join(ROOT, 'dist', o))]
+    bad += [f'{p} odkazuje na starou verzi' for p in PAGES if link(read(p), names) != read(p)]
+    return bad
+
+def build():
+    names = {n: out_name(n) for n in BUNDLES}
+    dist = os.path.join(ROOT, 'dist')
+    os.makedirs(dist, exist_ok=True)
+    for name, out in names.items():
+        path = os.path.join(dist, out)
+        if os.path.exists(path):
+            continue
+        r = subprocess.run(['npx', '--yes', f'esbuild@{ESBUILD}', '--minify', '--loader=' + name.rsplit('.', 1)[1]],
+                           input=source(name).encode(), capture_output=True)
+        if r.returncode or not r.stdout:
+            sys.exit(f'{name}: {r.stderr.decode()}')
+        with open(path, 'wb') as f:
+            f.write(r.stdout)
+        print(f'dist/{out}  {len(r.stdout) // 1024} KB')
+    for p in PAGES:
+        html, new = read(p), link(read(p), names)
+        if html != new:
+            with open(os.path.join(ROOT, p), 'w', encoding='utf-8') as f:
+                f.write(new)
+    for f in glob.glob(os.path.join(dist, '*')):
+        if os.path.basename(f) not in names.values():
+            os.remove(f)
+
+if __name__ == '__main__':
+    if '--check' not in sys.argv:
+        build()
+    bad = check()
+    if bad:
+        sys.exit('Spusť python3 deploy/build.py: ' + '; '.join(bad))
+    print('dist/ odpovídá zdrojům')

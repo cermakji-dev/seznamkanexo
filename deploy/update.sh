@@ -21,6 +21,11 @@ if [ -f "$SITE" ]; then
   if ! grep -q 'location = /vstup' "$SITE" && grep -q 'location = /app { return 301 /app/; }' "$SITE"; then
     sed -i 's#^\(\s*\)location = /app { return 301 /app/; }#&\n\1location = /vstup { return 301 /vstup/; }#' "$SITE"; changed=1
   fi
+  # Soubory v /dist/ mají v názvu otisk obsahu (deploy/build.py), takže je prohlížeč smí držet rok
+  if ! grep -q 'location ^~ /dist/' "$SITE"; then
+    sed -i 's#^\(\s*\)location ~\* \\\.(css|js)\$ {#\1location ^~ /dist/ { add_header Cache-Control "public, max-age=31536000, immutable"; add_header X-Content-Type-Options "nosniff" always; gzip_vary on; gzip_proxied any; gzip_types text/css application/javascript text/javascript; }\n&#' "$SITE"
+    grep -q 'location ^~ /dist/' "$SITE" && changed=1
+  fi
   # CSP: hlavička ze souboru deploy/csp.conf, vložená do webu přes snippet (aktualizuje se s každou verzí)
   CFG=/etc/nexo/config.js; [ -f "$CFG" ] || CFG="$WEB_DIR/js/config.js"
   SUPA=$(grep -oE "supabaseUrl:[[:space:]]*['\"][^'\"]+" "$CFG" 2>/dev/null | grep -oE "https?://[^/'\"]+" | head -n1 || true)
@@ -38,7 +43,7 @@ if [ -f "$SITE" ]; then
     fi
   fi
   if [ "$changed" = 1 ]; then
-    if nginx -t -q 2>/dev/null; then systemctl reload nginx && echo "nginx: konfigurace upravena (kamera, /vstup, CSP)"
+    if nginx -t -q 2>/dev/null; then systemctl reload nginx && echo "nginx: konfigurace upravena (kamera, /vstup, CSP, mezipaměť)"
     else
       cp "$STATE/nginx-site.bak" "$SITE"
       if [ -f "$STATE/queero-csp.bak" ]; then cp "$STATE/queero-csp.bak" /etc/nginx/snippets/queero-csp.conf; else rm -f /etc/nginx/snippets/queero-csp.conf; fi

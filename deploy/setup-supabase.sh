@@ -265,6 +265,7 @@ server {
     location / { try_files \$uri \$uri/ /index.html; }
 
     location ~* \.html\$ { add_header Cache-Control "no-cache"; add_header X-Content-Type-Options "nosniff" always; }
+    location ^~ /dist/ { add_header Cache-Control "public, max-age=31536000, immutable"; add_header X-Content-Type-Options "nosniff" always; gzip_vary on; gzip_proxied any; gzip_types text/css application/javascript text/javascript; }
     location ~* \.(css|js)\$ { add_header Cache-Control "public, max-age=300"; add_header X-Content-Type-Options "nosniff" always; }
 
     location ~ /\. { deny all; }

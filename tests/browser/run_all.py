@@ -41,8 +41,8 @@ def page(b, width=1280, theme='dark', init='', mock=FULL, mobile=False):
     pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
     pg.on('console', lambda m: ('Content Security Policy' in m.text) and pg.errors.append('CSP: ' + m.text[:160]))
-    pg.route(lambda u: not u.startswith(B) and 'supabase-js' not in u, lambda r: r.abort())
-    pg.route('**/supabase-js@2/**', lambda r: r.fulfill(status=200, content_type='application/javascript', body=mock))
+    pg.route(lambda u: not u.startswith(B) and '/dist/supabase.' not in u, lambda r: r.abort())
+    pg.route('**/dist/supabase.*.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=mock))
     return ctx, pg
 
 def go(pg, path, wait=1100):
@@ -53,6 +53,11 @@ def main():
     srv = http.server.ThreadingHTTPServer(('', PORT), functools.partial(Handler, directory=ROOT))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     exe = chrome()
+    # 0) dist/ odpovídá zdrojům v css/ a js/ (jinak by se úprava na webu neprojevila)
+    sys.path.insert(0, os.path.join(ROOT, 'deploy'))
+    import build
+    stale = build.check()
+    check('dist/ odpovídá zdrojům (python3 deploy/build.py)', not stale, '; '.join(stale))
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else p.chromium.launch()
 
