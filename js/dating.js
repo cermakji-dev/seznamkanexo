@@ -110,12 +110,12 @@
       <div class="q-age-controls">
         <input id="qAge" name="age_years" type="text" inputmode="numeric" autocomplete="off" required
           pattern="1[89]|[2-9][0-9]" maxlength="2" placeholder="18–99" value="${age}" aria-describedby="qAgeHint">
-        <select id="qAgeList" aria-label="Vybrat věk ze seznamu">
+        <span class="q-age-arrow"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><select id="qAgeList" aria-label="Vybrat věk ze seznamu">
           <option value="" disabled ${age===''?'selected':''}>Vybrat věk</option>
           ${Array.from({length:82},(_,i)=>`<option value="${i+18}" ${age===i+18?'selected':''}>${i+18} let</option>`).join('')}
-        </select>
+        </select></span>
       </div>
-      <small id="qAgeHint" class="muted" aria-live="polite">Zadej věk nebo ho vyber ze seznamu.</small>
+      <small id="qAgeHint" class="muted" aria-live="polite"></small>
     </div>`;
   }
   function bindAgePicker(root) {
@@ -129,10 +129,10 @@
       field.setCustomValidity(ok?'':error);
       const warn=!ok && (show || field.value.length>=2);
       field.setAttribute('aria-invalid',String(warn));
-      hint.textContent=warn?error:'Zadej věk nebo ho vyber ze seznamu.';
+      hint.textContent=warn?error:'';
     };
     field.addEventListener('input',()=>sync());
-    field.addEventListener('blur',()=>sync(true));
+    field.addEventListener('blur',e=>sync(e.relatedTarget!==list && field.value!==''));
     field.addEventListener('invalid',()=>sync(true));
     field.addEventListener('paste',e=>{
       const text=e.clipboardData?.getData('text/plain');

@@ -1,7 +1,9 @@
 .q-age{min-width:0}
-.q-age-controls{display:grid;grid-template-columns:minmax(74px,1fr) minmax(112px,1.5fr);gap:8px;align-items:center}
-.q-age-controls :is(input,select){min-width:0;width:100%;height:46px;font-size:16px;box-sizing:border-box}
-.q-age-controls #qAge{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-.q-age-controls #qAgeList{cursor:pointer;padding-inline:10px}
+.q-age-controls{position:relative;width:100%}
+.q-age-controls #qAge{width:100%;height:46px;box-sizing:border-box;padding-inline:14px 48px;font-size:16px;font-variant-numeric:tabular-nums}
+.q-age-controls .q-age-arrow{position:absolute;inset:0 0 0 auto;width:46px;display:grid;place-items:center;color:var(--fg)}
+.q-age-controls #qAgeList{position:absolute;inset:0;width:100%;min-width:0;height:100%;padding:0;opacity:0;cursor:pointer;font-size:16px}
+.q-age-controls:has(#qAgeList:focus-visible) #qAge{outline:2px solid var(--violet);outline-offset:2px}
 .q-age-controls #qAge[aria-invalid=true]{border-color:#d94b71}
-.q-age:has([aria-invalid=true]) #qAgeHint{color:var(--fg);font-weight:600}
+.q-age #qAgeHint:empty{display:none}
+.q-age #qAgeHint:not(:empty){color:var(--fg);font-weight:600}
