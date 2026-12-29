@@ -129,7 +129,7 @@
     looking: [], positions: [], body_types: [], tribes: [], relationship: [], meet_at: [], nsfw: [], gender: [] });
   const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY + ':' + uid()) || '{}') }; } catch { return emptyFilters(); } };
   const saveFilters = () => { try { localStorage.setItem(FILTER_KEY + ':' + uid(), JSON.stringify(st.filters)); } catch { /* bez úložiště */ } };
-  const activeFilters = (f) => ['online', 'has_photo', 'verified', 'favorites'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
+  const activeFilters = (f) => ['online', 'has_photo', 'verified', 'favorites','qShared'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
     + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null && (k!=='max_km'||!st.explore?.nationwide)).length
     + ['looking', 'positions', 'body_types', 'tribes', 'relationship', 'meet_at', 'nsfw', 'gender'].reduce((a, k) => a + f[k].length, 0);
   const label = (cat, v) => OPT[cat]?.[v] || v;
@@ -269,6 +269,119 @@
   const MOODS = Object.freeze({chat: ['💬','Chuť si popovídat'], coffee: ['☕','Zajít na kávu'], date: ['♡','Chuť na rande'], walk: ['🌿','Jít na procházku'], night: ['🌙','Něco podniknout večer'], friends: ['👋','Poznat nové přátele']});
   const moodLabel = (record) => record && Object.hasOwn(MOODS, record.mood) && Date.parse(record.expires_at) > Date.now() ? MOODS[record.mood].join(' ') : '';
   const normalizeInterest = (v) => String(v).trim().toLocaleLowerCase('cs-CZ');
+  const social=(function datingPlus(){
+ const api=(op,args)=>QCircle.call(sb,op,args);
+ const setting=k=>{try{const v=localStorage.getItem('queero:'+uid()+':'+k);return v==='yes'||(k==='blur'&&v===null);}catch{return k==='blur';}};
+ const privacy=()=>{document.body.classList.toggle('q-discreet',!!st.me&&setting('discreet'));document.body.classList.toggle('q-blur',!!st.me&&setting('blur'));};
+ let boosted=new Set(),friendFilter=null;
+ function score(p){
+  const tags=x=>new Set((x.tags||[]).map(normalizeInterest).filter(Boolean));
+  if(!tags(st.me).size||!tags(p).size)return null;
+  return Math.round(100*sharedInterests(p).length/new Set([...tags(st.me),...tags(p)]).size);
+ }
+ function daily(){
+  const rows=(st.grid||[]).slice(0,36).filter(p=>!p.is_demo&&score(p)>0);
+  const day=new Date().toISOString().slice(0,10);
+  const hash=p=>Array.from(day+p.id).reduce((a,c)=>Math.imul(a^c.charCodeAt(0),16777619)>>>0,2166136261);
+  rows.sort((a,b)=>Math.floor(score(b)/20)-Math.floor(score(a)/20)||hash(a)-hash(b));
+  return rows.length?`<div class="q-row q-daily"><b>Dnes pro tebe</b>${rows.slice(0,3).map(p=>`<button class="chip" data-d="open-profile" data-id="${esc(p.id)}">${esc(p.display_name)} · ${score(p)} %</button>`).join('')}</div>`:'';
+ }
+ async function highlights(rows){
+  const owner=uid(),grid=st.grid;
+  try{
+   const ids=await api('boosts',{ids:rows.map(p=>p.id)});
+   if(owner!==uid()||st.grid!==grid)return;
+   for(const id of ids)boosted.add(id);
+   if(ids.length){paintGridResults();setTimeout(()=>{if(grid===st.grid){boosted.clear();paintGridResults();}},1800000);}
+  }catch{}
+ }
+ const prompt=['Kam mě vezmeš na první rande?','Která písnička tě vystihuje?','Jak vypadá tvoje ideální neděle?','O čem dokážeš mluvit celé hodiny?'];
+ const settings=()=>`<section class="d-pro-sec"><h3>Hudba a otázky</h3><button class="chip" data-q="edit">Moje skladba a odpověď</button></section>
+ <section class="d-pro-sec"><h3>Centrum bezpečnosti</h3>
+ ${[['blur','Rozmazat příchozí fotky v chatu do klepnutí'],['discreet','Diskrétní režim – skrýt náhledy zpráv a rozmazat fotky']].map(([key,title])=>`<label class="check"><input type="checkbox" data-privacy="${key}" ${setting(key)?'checked':''}> ${title}</label>`).join('')}
+ <p class="muted small">Volby platí na tomto zařízení. Ověření značí kontrolu fotografie, nikoliv totožnosti. Při podezření na podvod neposílej peníze ani kódy. Profil můžeš nahlásit a zablokovat.</p>
+ <div class="q-row"><button class="chip" data-q="verify">Ověření selfie</button><a class="chip" href="../#provozovatel">Podpora</a><a class="chip" href="../#komunita?sekce=zdravi">Zdraví</a></div></section>
+ <section class="d-pro-sec"><h3>Queero+</h3><div class="q-row">${isPlus()?'<button class="chip" data-q="boost">Zvýraznit profil na 30 minut</button><button class="chip" data-d="explore">Cestovní režim</button>':'<a class="chip" href="../#clenstvi">Členství</a>'}<a class="chip" href="../#komunita?sekce=vyhody">Partnerské výhody</a></div></section>`;
+ async function extras(p){
+  const target=document.getElementById('qExtra-'+p.id);if(!target)return;
+  try{const x=(await api('extra',{id:p.id}))[p.id];if(!x||!target.isConnected)return;
+   target.innerHTML=`${x.answer?`<h3>${esc(x.question)}</h3><p>${esc(x.answer)}</p>`:''}${x.song?`<p>♫ ${esc(x.song)}</p>`:''}${x.spotify?`<button class="chip" data-q="spotify" data-song="${esc(x.spotify)}">Přehrát přes Spotify</button>`:''}`;
+  }catch{}
+ }
+ function sheet(title,content){
+  const d=document.createElement('dialog');d.className='q-sheet';
+  d.innerHTML=`<div class="q-row"><h2>${esc(title)}</h2><button class="chip" type="button" aria-label="Zavřít">×</button></div>${content}<p role="status"></p>`;
+  d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();document.body.append(d);d.showModal();return d;
+ }
+ async function editor(verify){
+  const owner=uid(),data=await api('mine');if(owner!==uid())return;
+  const x=data.extra||{},gesture=['Ukaž dva prsty vedle tváře','Přilož dlaň k tváři','Ukaž palec nahoru vedle tváře'][Math.floor(Math.random()*3)];
+  if(verify&&data.verify){
+   const d=sheet('Ověření čeká na kontrolu','<button class="chip" id="qWithdraw">Odvolat žádost a smazat selfie</button>');
+   d.querySelector('#qWithdraw').onclick=async()=>{try{await api('leave',{kind:'verify',topic:'self'});d.close()}catch{toast('Žádost se nepodařilo odebrat.')}};return;
+  }
+  if(verify&&(!st.me.photos?.length||st.me.incognito||!st.me.show_in_grid))return toast('Pro ověření potřebuješ viditelný profil s fotkou.');
+  const d=sheet(verify?'Ověření selfie':'Moje vizitka',`<form class="d-form">${verify?`<p>${gesture}. Obličej musí být dobře vidět.</p><input type="file" accept="image/*" capture="user" required name="selfie"><label class="check"><input type="checkbox" required> Souhlasím s uložením selfie pro ruční porovnání správcem. Po rozhodnutí nebo odvolání žádosti ji Queero smaže.</label>`:`<label class="field">Otázka<select name="question">${prompt.map(q=>`<option ${q===x.question?'selected':''}>${q}</option>`).join('')}</select></label><label class="field">Odpověď<textarea name="answer" maxlength="240">${esc(x.answer)}</textarea></label><label class="field">Oblíbená skladba<input maxlength="100" name="song" value="${esc(x.song)}"></label><label class="field">Odkaz na skladbu ze Spotify<input type="url" name="spotify" placeholder="https://open.spotify.com/track/…" value="${x.spotify?'https://open.spotify.com/track/'+esc(x.spotify):''}"></label>`}<button class="btn btn-grad">${verify?'Odeslat ke kontrole':'Uložit na profil'}</button></form>`);
+  d.querySelector('form').onsubmit=async e=>{
+   e.preventDefault();const f=e.target,b=f.querySelector('button'),v=Object.fromEntries(new FormData(f));b.disabled=true;
+   try{
+    if(verify){const blob=await processImage(v.selfie,720);if(blob.size>550000)throw Error('size');
+     const bytes=new Uint8Array(await blob.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.slice(i,i+8192));
+     if(!d.open||uid()!==owner)return;await api('save',{kind:'verify',info:{gesture,image:btoa(str)}});
+    }else{
+     if(v.spotify){const m=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]{22})(?:[?#].*)?$/.exec(v.spotify.trim());if(!m)throw Error('spotify');v.spotify=m[1];}
+     await api('save',{kind:'extra',info:v});
+    }
+    d.close();toast(verify?'Selfie čeká na schválení.':'Vizitka uložena.');
+   }catch(err){b.disabled=false;d.querySelector('[role=status]').textContent=err.message==='spotify'?'Vlož odkaz přímo na skladbu.':'Uložení se nezdařilo. Zkontroluj údaje a zkus to znovu.';}
+  };
+ }
+ async function share(url,title){
+  const owner=uid();if(!st.convos)await loadConvos(false);if(owner!==uid())return;
+  const d=sheet('Sdílet',`<p>${esc(title)}</p><button class="chip" data-copy>Kopírovat odkaz</button><h3>Poslat do chatu</h3>${(st.convos||[]).map(c=>`<button class="chip" data-peer="${esc(c.other)}">${esc(c.display_name)}</button>`).join('')||'<p>Zatím nemáš konverzace.</p>'}`);
+  d.addEventListener('click',async e=>{
+   const b=e.target.closest('button');if(!b||owner!==uid())return;
+   try{
+    if(b.hasAttribute('data-copy')){await navigator.clipboard.writeText(url);b.textContent='Zkopírováno';}
+    if(b.dataset.peer){d.close();await openChat(b.dataset.peer);if(st.chat?.other!==b.dataset.peer)return;
+     const input=$('#dChatInput');input.value=[input.value,title,url].filter(Boolean).join('\n');input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();}
+   }catch{toast('Odkaz se nepodařilo připravit.')}
+  });
+ }
+ let swipe=null;
+ document.addEventListener('touchstart',e=>{
+  const line=e.target.closest('#chatBody [data-msg-id]');
+  swipe=line&&e.touches.length===1&&!e.target.closest('button,a,input,audio')?{line,x:e.touches[0].clientX,y:e.touches[0].clientY}:null;
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!swipe)return;
+  const t=e.touches[0],x=t.clientX-swipe.x;
+  if(e.touches.length>1||Math.abs(t.clientY-swipe.y)>28){swipe.line.style.transform='';swipe=null;return;}
+  swipe.line.style.transform='translateX('+Math.min(52,Math.max(0,x*.6))+'px)';
+ },{passive:true});
+ const finish=e=>{if(!swipe)return;const {line,x,y}=swipe;swipe=null;line.style.transform='';
+  const t=e.changedTouches[0];if(e.type==='touchend'&&t.clientX-x>65&&Math.abs(t.clientY-y)<28)line.querySelector('[data-d="msg-reply"]')?.click();};
+ document.addEventListener('touchend',finish);document.addEventListener('touchcancel',finish);
+ document.addEventListener('change',e=>{const key=e.target.dataset.privacy;if(key){localStorage.setItem('queero:'+uid()+':'+key,e.target.checked?'yes':'no');privacy();}});
+ document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-q]');if(!b)return;
+  try{switch(b.dataset.q){
+   case 'friends':friendFilter=friendFilter===null?true:null;resetGrid();st.deck=null;draw();break;
+   case 'edit':case 'verify':await editor(b.dataset.q==='verify');break;
+   case 'boost':await api('save',{kind:'boost'});toast('Profil bude 30 minut zvýrazněný v Okolí.');break;
+   case 'spotify':if(/^[a-zA-Z0-9]{22}$/.test(b.dataset.song))b.outerHTML=`<iframe title="Spotify" src="https://open.spotify.com/embed/track/${b.dataset.song}" width="100%" height="152" loading="lazy" allow="encrypted-media" referrerpolicy="no-referrer"></iframe>`;break;
+   case 'share':await share(location.origin+'/app/?person='+b.dataset.id,'Profil na Queero');break;
+   case 'community':await share(location.origin+'/#komunita','Program Queero');break;
+  }}catch{toast(b.dataset.q==='boost'?'Zvýraznění je pro viditelné profily Queero+ jednou za 24 hodin.':'Akci se nepodařilo dokončit.');}
+ });
+ let opened=false;
+ function deep(){
+  if(opened||!st.me)return;opened=true;const params=new URLSearchParams(location.search),id=params.get('person'),ref=params.get('share');
+  if(ref?.startsWith('#komunita?sekce=')&&ref.length<1100)queueMicrotask(()=>share(location.origin+'/'+ref,'Tip z Queero').catch(()=>toast('Chat není dostupný.')));
+  if(id&&/^[a-f0-9-]{36}$/i.test(id))queueMicrotask(()=>openProfile(id));
+ }
+ return {settings,extras,score,daily,privacy,deep,highlights,boosted,friends:()=>friendFilter!==null,reset(){friendFilter=null;boosted.clear();opened=false;document.querySelectorAll('dialog.q-sheet').forEach(d=>d.close());}};
+})();
   function sharedInterests(p) {
     if (!p || p.id === uid()) return [];
     const own = new Set((st.me?.tags || []).map(normalizeInterest).filter(Boolean));
@@ -723,7 +836,7 @@
       const p = await person(m.sender);
       const sticker = messageSticker(m);
       const what = gifs.idOf(m.body) ? 'GIF · GIPHY' : sticker ? `Samolepka: ${sticker.label}` : m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
-      if(!mutedChat(m.sender))toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
+      if(!mutedChat(m.sender))toast(document.body.classList.contains('q-discreet')?'Nová zpráva':`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
     loadConvos();
@@ -752,6 +865,7 @@
   function withExplore(filters) {
     const allowed = preferredGenders[st.me?.discover_gender];
     const f = {...filters};
+    if(social.friends())f.looking=['friends'];
     if (allowed) {
       f.gender = filters.gender?.length ? filters.gender.filter(g => allowed.includes(g)) : allowed;
       if (!f.gender.length) f.gender = ['no_match'];
@@ -761,6 +875,7 @@
   const GRID_BATCH = 36;
   const gridKey = () => JSON.stringify([uid(), withExplore(st.filters)]);
   function resetGrid() {
+    social.boosted.clear();
     st.gridSeq++; st.grid = null; st.gridPage = 0; st.gridMore = true; st.gridError = false; st.gridRequest = null;
     st.gridObserver?.disconnect();
   }
@@ -784,8 +899,9 @@
     } else {
       const rows = result.data || [];
       const seen = new Set((st.grid || []).map((p) => p.id));
-      appended = rows.filter((p) => { if (seen.has(p.id)) return false; seen.add(p.id); return true; });
+      appended = rows.filter((p) => { if(isPlus()&&st.filters.qShared&&!sharedInterests(p).length)return false; if (seen.has(p.id)) return false; seen.add(p.id); return true; });
       st.grid = [...(st.grid || []), ...appended];
+      if(appended.length)social.highlights(appended);
       st.gridPage = offset + rows.length;
       st.gridMore = rows.length === GRID_BATCH;
       rows.forEach((p) => { st.people[p.id] = p; });
@@ -811,12 +927,17 @@
     if (st.deckRequest?.owner === owner && st.deckRequest.key === key && st.deckRequest.previous === previous) return;
     st.deckRequest = request;
     let result;
-    try { result = await sb.rpc('nearby', { p_filters: f, p_limit: 40, p_exclude_swiped: true }); } catch (error) { result = {error}; }
+    try {
+      for(let offset=0; ;offset+=40){
+        result=await sb.rpc('nearby',{p_filters:f,p_limit:40,p_offset:offset,p_exclude_swiped:true});
+        if(st.deckRequest!==request||result.error||!(isPlus()&&f.qShared)||result.data?.length!==40||result.data.some(p=>sharedInterests(p).length)||offset>=360)break;
+      }
+    } catch (error) { result = {error}; }
     if (st.deckRequest !== request) return;
     st.deckRequest = null;
     if (owner !== uid() || mode !== st.deckMode || previous !== st.deck || st.swipePending || key !== JSON.stringify(withExplore({ ...st.filters, looking: mode ? [mode] : st.filters.looking }))) return;
     const { data, error } = result;
-    if (error) { toast(esc(errText(error))); st.deck = []; } else st.deck = data || [];
+    if (error) { toast(esc(errText(error))); st.deck = []; } else st.deck = isPlus()&&st.filters.qShared?(data||[]).filter(p=>sharedInterests(p).length):data||[];
     st.deck.forEach((p) => (st.people[p.id] = p));
     if (st.view === 'swipe') draw();
   }
@@ -934,6 +1055,7 @@
   /* ---------- Vykreslení ---------- */
   function draw() {
     if (!st.mounted || !st.root) return;
+    social.privacy();
     if (!window.supabase) { st.root.innerHTML = `<div class="empty glass">${I('x')}<h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a obnov stránku.</p></div>`; return; }
     if (st.loadError) { st.root.innerHTML = `<div class="empty glass"><h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a zkus to znovu.</p><button class="btn btn-grad" data-d="retry-load">Zkusit znovu</button></div>`; return; }
     if (!st.booted || st.loadingAccount) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
@@ -948,7 +1070,7 @@
       return [selector, node?.scrollTop || 0, node?.scrollLeft || 0];
     });
     const animateView = st.drawnOwner === uid() && st.drawnView && !sameView;
-    st.root.innerHTML = shell(); bindAgePicker(st.root);
+    st.root.innerHTML = shell(); bindAgePicker(st.root);social.deep();
     if (animateView && !reducedMotion()) {
       const main = $('.d-main');
       if (main) {
@@ -1141,9 +1263,9 @@
       </div></section>`;
   }
   function tile(p, note = '', discover = false) {
-    return `<button class="d-tile" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
+    return `<button class="d-tile ${social.boosted.has(p.id)?'q-featured':''}" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
       ${avatar(p)}
-      <span class="d-tile-top">${p.is_demo ? '<span class="d-tile-new">Ukázka</span>' : p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
+      <span class="d-tile-top">${social.boosted.has(p.id)?'<span class="d-tile-new">Zvýrazněno</span>':''}${p.is_demo ? '<span class="d-tile-new">Ukázka</span>' : p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
       <span class="d-tile-info"><span class="d-tile-name">${p.online ? '<i class="dot" title="Online"></i>' : ''}<b>${esc(p.display_name)}${Number.isFinite(p.age) ? ', ' + p.age : ''}</b>${verBadge(p)}</span><small>${note || (p.distance_m != null ? I('pin', 'ic-xs') + ' ' + fmtDist(p.distance_m) : '')}</small>${discover && sharedInterests(p).length ? `<span class="d-shared-hint">${I('heart','ic-xs')} ${sharedInterests(p).length} ${sharedInterests(p).length===1?'společný zájem':sharedInterests(p).length<5?'společné zájmy':'společných zájmů'}</span>` : ''}</span>${discover ? moodMarkup(p.id) : ''}
     </button>`;
   }
@@ -1180,7 +1302,7 @@
     // Málo lidí poblíž (začátky komunity): nabídnout celou republiku a akce v klubech.
     const few = st.grid.length > 0 && st.grid.length < 6 && !st.explore?.nationwide && !activeFilters(st.filters)
       ? `<div class="d-few">${I('compass')}<div class="grow"><b>Poblíž je zatím málo lidí</b><small>Queero teprve roste. Podívej se po celé republice, nebo zajdi na akci do klubu.</small></div><div class="btn-row"><button class="btn btn-ghost btn-sm" data-d="explore-set" data-i="-2">Celá ČR</button><a class="btn btn-ghost btn-sm" href="../#heaven">Akce v klubech</a></div></div>` : '';
-    return head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>${few}` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
+    return social.daily() + head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>${few}` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
   }
   function paintGridResults() {
     if(st.view!=='grid')return;
@@ -1191,7 +1313,7 @@
   }
   function gridView() {
     if(!st.grid)loadGrid();
-    return filterBar()+`<div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return filterBar()+`<div class="q-row"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function emptyGrid() {
     const n = activeFilters(st.filters);
@@ -1302,6 +1424,7 @@
     const f = st.filters;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
       ${presetMarkup()}
+      ${isPlus()?'<label class="check"><input type="checkbox" name="qShared" '+(st.filters.qShared?'checked':'')+'> Queero+ · pouze společné zájmy</label>':''}
       <div class="d-sliders">
         ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
         ${distanceSlider()}
@@ -1412,6 +1535,7 @@
   const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
   const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" decoding="async" loading="lazy" draggable="false" />`;
   const preview = (c) => {
+    if(document.body.classList.contains('q-discreet'))return 'Soukromá zpráva';
     if(gifs.idOf(c.last_body))return 'GIF · GIPHY';
     if (c.last_kind === 'location') return `${I('pin', 'ic-xs')} Poloha`;
     if (c.last_kind === 'album') return `${I('lock', 'ic-xs')} Soukromé album`;
@@ -1648,7 +1772,7 @@
 
   function meSettings() {
     const m = st.me;
-    return `<div class="d-pro-settings">
+    return `<div class="d-pro-settings">${social.settings()}
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání Queero na tomto zařízení.</small></span></label><div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
@@ -1748,6 +1872,7 @@
         </section>
         <section class="d-profile-body">
           ${moodMarkup(p.id)}
+          <div class="q-row">${!self&&social.score(p)!==null?`<span title="Společné zájmy dělené všemi různými zájmy obou profilů">${social.score(p)} % shoda zájmů</span>`:''}<button class="chip" data-q="share" data-id="${esc(p.id)}">Sdílet profil</button></div><div id="qExtra-${esc(p.id)}"></div>
           ${common.length ? `<div class="d-common-interests"><h3>${I('heart')} Máte společné zájmy</h3><div class="tags">${common.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div>` : ''}
           ${(p.looking_for || []).length ? `<div class="d-profile-section"><h3>Hledám</h3><div class="tags">${p.looking_for.map((k) => `<span class="lf">${esc(LOOKING[k] || k)}</span>`).join('')}</div></div>` : ''}
           ${p.bio ? `<div class="d-profile-section"><h3>O mně</h3><p class="d-profile-bio">${esc(p.bio)}</p></div>` : ''}
@@ -1857,6 +1982,7 @@
     if (!self) sb.rpc('view_profile', { p_target: id });
     st.profileId = id;
     swapProfileContent(profileDetail(p, self), direction);
+    social.extras(p);
     refreshVisibleMoods();
     updateProfileNav();
     const gallery = $('#dProfileGallery');
@@ -2174,7 +2300,8 @@
     else if (special) photo = `<button type="button" class="d-photo-card" data-d="chat-photo-open" data-id="${esc(m.id)}" ${m._state?'disabled':''}>${I('lock')}<span><b>${label}</b><small>${m.image_expires_at?'Do '+new Date(m.image_expires_at).toLocaleString('cs-CZ'):mine?'Zobrazit náhled':'Lze otevřít pouze jednou'}</small></span></button>`;
     else if (url) photo = chatImg(url,m.id);
     else if (m.image_path) photo = `<button type="button" class="btn btn-ghost msg-img" data-d="chat-image-retry" data-id="${esc(m.id)}" data-path="${esc(m.image_path)}">${st.chat?.mediaFailed.has(m.image_path) ? 'Načíst fotografii' : 'Načítám fotografii…'}</button>`;
-    return photo + (m.body ? esc(m.body) : '') + (mine && m.image_path && !m._state && !unavailable ? `<button type="button" class="d-photo-remove" data-d="chat-photo-revoke" data-id="${esc(m.id)}">Odvolat fotku</button>` : '');
+    const rendered=esc(m.body||'').split('\n').map(line=>line.startsWith(location.origin+'/app/?person=')||line.startsWith(location.origin+'/#komunita?')?`<a class="link" href="${line}">Otevřít v Queero ↗</a>`:line).join('\n');
+    return photo + rendered + (mine && m.image_path && !m._state && !unavailable ? `<button type="button" class="d-photo-remove" data-d="chat-photo-revoke" data-id="${esc(m.id)}">Odvolat fotku</button>` : '');
   }
   function photoUnavailable(m) {
     return m.image_revoked_at ? 'Fotografie odvolána' : m.image_mode==='once' && m.image_opened_at ? 'Fotografie zobrazena' : m.image_expires_at && Date.parse(m.image_expires_at)<=Date.now() ? 'Fotografie vypršela' : '';
@@ -2589,9 +2716,20 @@
       case 'moment-activity': await momentActivity(id);break;
       case 'moment-reply': await replyMoment(id);break;
       case 'account-sessions': await accountSessions();break;
-      case 'signout-others': if(confirm('Odhlásit všechny ostatní relace?')){const {error}=await sb.auth.signOut({scope:'others'});toast(error?esc(errText(error)):'Ostatní obnovovací relace odhlášeny.');}break;
+      case 'signout-others': if(confirm('Odhlásit všechny ostatní relace?')){await QCircle.push(sb,'others').catch(()=>{});const {error}=await sb.auth.signOut({scope:'others'});toast(error?esc(errText(error)):'Ostatní obnovovací relace odhlášeny.');}break;
       case 'install-queero': window.QueeroInstall?.();break;
-      case 'notify-device': {try{const key='queero-notify:'+uid();if(localStorage.getItem(key)==='on'){localStorage.removeItem(key);toast('Oznámení vypnuta.');}else if(await window.QueeroNotify?.enable()){localStorage.setItem(key,'on');toast('Oznámení povolena.');}else toast('Oznámení nejsou povolena.');}catch{toast('Oznámení nejsou dostupná.');}break;}
+      case 'notify-device': {
+        const key='queero-notify:'+uid();
+        try{
+          if(localStorage.getItem(key)){
+            await QCircle.push(sb,'off');localStorage.removeItem(key);toast('Oznámení vypnuta.');
+          }else if(await window.QueeroNotify?.enable()){
+            const remote=await QCircle.push(sb,'on',experience.muted).catch(()=>false);
+            localStorage.setItem(key,remote?'push':'on');
+            toast(remote?'Push oznámení zapnuta.':'Dostupná jsou jen oznámení s otevřenou aplikací.');
+          }else toast('Oznámení nejsou povolena.');
+        }catch{toast('Nastavení se nepodařilo změnit.');}break;
+      }
       case 'hub-heart': await hubReact(id); break;
       case 'hub-refresh': st.hub.error=false;hubFetch();break;
       case 'hub-new': hubNew(); break;
@@ -2700,7 +2838,7 @@
       }
       case 'photo-viewer-close': closePhotoViewer(); break;
       case 'photo-viewer-zoom': {const zoom=photoViewer?.el.classList.toggle('is-zoom'); el.setAttribute('aria-pressed',String(!!zoom));el.textContent=zoom?'−':'+';break;}
-      case 'chat-photo-open': await openPhotoViewer(id);break;
+      case 'chat-photo-open': if(el.matches('.d-chat-photo-thumb')&&el.closest('.msg-line:not(.is-mine)')&&document.body.classList.contains('q-blur')&&!el.classList.contains('q-revealed')){el.classList.add('q-revealed');break;}await openPhotoViewer(id);break;
       case 'chat-photo-revoke': await revokeChatPhoto(id);break;
       case 'photo-mode': if(st.chat?.photo){st.chat.photo.mode=el.dataset.mode;drawComposePreview();}break;
       case 'chat-image-retry': if (st.chat) loadChatImage(st.chat, el.dataset.path); break;
@@ -2855,7 +2993,7 @@
         if (await saveMe({ photos })) draw();
         break;
       }
-      case 'logout': stopLive(); await sb.auth.signOut(); break;
+      case 'logout': await QCircle.push(sb,'off').catch(()=>{});localStorage.removeItem('queero-notify:'+uid());stopLive(); await sb.auth.signOut(); break;
       case 'delete-account': {
         if (!el.dataset.confirm) { el.dataset.confirm = '1'; el.innerHTML = 'Opravdu smazat vše? Klikni znovu'; break; }
         el.disabled = true;
@@ -3040,6 +3178,7 @@
       const n = (k) => (fd.get(k) !== null && fd.get(k) !== '' ? Number(fd.get(k)) : null);
       const edge = (v, bound) => (v === bound ? null : v);  // krajní hodnota = bez omezení
       st.filters = {
+        qShared:isPlus()&&fd.has('qShared'),
         online: !!fd.get('online'), has_photo: !!fd.get('has_photo'), verified: !!fd.get('verified'), favorites: !!fd.get('favorites'),
         min_age: n('min_age') || 18, max_age: n('max_age') || 99, max_km: st.explore?.nationwide ? st.filters.max_km : KM_STEPS[n('km_idx') ?? KM_STEPS.length - 1] ?? null,
         min_height: edge(n('min_height'), 150), max_height: edge(n('max_height'), 210),
@@ -3120,6 +3259,7 @@
   async function toggleMute(id){
     const mute=!mutedChat(id);
     try{await experienceRpc('queero_chat_option',{p_peer:id,p_muted:mute});if(mute)experience.muted.add(id);else experience.muted.delete(id);
+      await QCircle.push(sb,'mute',experience.muted).catch(()=>{});
       if(st.chat?.other===id)$('#chatHead').innerHTML=chatHead(st.chat.p);
       toast(mute?'Oznámení konverzace vypnutá.':'Oznámení konverzace zapnutá.');drawChatSide();
     }catch(e){toast(esc(errText(e)));}
@@ -3137,7 +3277,7 @@
       '<button class="btn btn-grad btn-sm">Uložit nastavení</button></form></section>'+
       '<section class="d-pro-sec"><h3>Skryté profily</h3><p class="muted small">Nepotkáš je v Okolí ani při swipování. Nejde o blokaci.</p>'+
       (experience.hidden.length?experience.hidden.map(r=>'<div class="qx-row"><span>'+esc(r.name)+'</span><button class="btn btn-ghost btn-sm" data-d="unhide-profile" data-id="'+esc(r.id)+'">Znovu zobrazit</button></div>').join(''):'<p class="muted small">Žádné skryté profily.</p>')+'</section>'+
-      '<section class="d-pro-sec"><h3>Zařízení</h3><div class="btn-row"><button class="btn btn-ghost btn-sm" data-d="account-sessions">Přihlášené relace</button><button class="btn btn-ghost btn-sm" data-d="signout-others">Odhlásit ostatní zařízení</button><button class="btn btn-ghost btn-sm" data-d="install-queero">Přidat Queero na plochu</button><button class="btn btn-ghost btn-sm" data-d="notify-device">Oznámení na tomto zařízení</button></div><p class="muted small">Oznámení při otevřené aplikaci na pozadí.</p></section>';
+      '<section class="d-pro-sec"><h3>Zařízení</h3><div class="btn-row"><button class="btn btn-ghost btn-sm" data-d="account-sessions">Přihlášené relace</button><button class="btn btn-ghost btn-sm" data-d="signout-others">Odhlásit ostatní zařízení</button><button class="btn btn-ghost btn-sm" data-d="install-queero">Přidat Queero na plochu</button><button class="btn btn-ghost btn-sm" data-d="notify-device">Oznámení na tomto zařízení</button></div><p class="muted small">Po zapnutí se může zobrazit obecné upozornění na novou zprávu i při zavřené aplikaci. Bez obsahu zprávy.</p></section>';
   }
   async function saveExperienceSettings(f,fd){
     const btn=f.querySelector('button');btn.disabled=true;
@@ -3312,7 +3452,7 @@
       st.session = session;
       window.QueeroPhotos.session(sb,session?.user?.id||null);
       if(!session && changed){st.closed=true;st.authMode='login';setTimeout(()=>refreshAccessMode(true),0);}
-      if (changed) { stopLive();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { social.reset();stopLive();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) {draw();setTimeout(() => loadMe().catch(() => { st.loadingAccount=false;st.loadError = true; draw(); }), 0);}
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);

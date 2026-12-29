@@ -12,3 +12,7 @@ self.addEventListener('notificationclick',event=>{
     return existing?existing.focus():self.clients.openWindow(new URL('./#zpravy',self.registration.scope).href);
   }));
 });
+
+self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Queero',{
+ body:'Máš novou zprávu.',tag:'queero-new-message',icon:'../assets/icons/icon-192.png'
+})));

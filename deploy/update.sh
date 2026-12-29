@@ -65,6 +65,14 @@ if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ] || [ ! -f "$STATE/
   fi
 fi
 
+# Web Push uses the host's Python cryptography library and its own private VAPID key.
+if [ -f /opt/nexo-supabase/.env ] && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ] && python3 -c 'import cryptography' 2>/dev/null; then
+  (flock -n "$STATE/push.lock" timeout 85 python3 "$WEB_DIR/deploy/queero_push.py" || echo 'Queero push unavailable' >&2) &
+fi
+
+if [ -f /etc/nexo/wallet/config.json ] && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ]; then
+  timeout 60 python3 "$WEB_DIR/deploy/queero_wallet.py" || echo 'Wallet signing unavailable' >&2
+fi
 # Program z webů podniků (Heaven, The Pitch, Friends): zhruba každé 3 hodiny, na pozadí.
 # Výpis: /var/log/nexo-import.log. Povolení pro web, který zakazuje roboty (jen se souhlasem podniku):
 #   echo 'NEXO_IMPORT_ALLOW=friends' | sudo tee /etc/nexo/import.env

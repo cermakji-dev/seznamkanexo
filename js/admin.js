@@ -31,6 +31,7 @@
     ['clenove', 'Členové', 'users', ['admin']],
     ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
     ['nahlaseni', 'Nahlášení', 'shield', ['admin', 'moderator']],
+    ['komunita','Komunita','users',['admin']],
     ['podpora', 'Podpora', 'chat', ['admin']],
     ['obsah', 'Obsah webu', 'sparkle', ['admin']],
     ['nastaveni', 'Přístup', 'lock', ['admin']],
@@ -192,12 +193,13 @@
     menu.innerHTML=`${I('list')} <span>${allowed.find(t=>t[0]===st.tab)[1]}</span><span class="a-menu-arrow">⌄</span>`;
     bottomBar(allowed, true);
     navOpen(st.navOpen);
-    const view = {podpora: supportView, prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
+    const view = {komunita:()=>pageHead('Komunita a ověřování')+'<section id="qReview"></section>',podpora: supportView, prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
       nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
     const key=sectionData[st.tab];
     if(errors[key]){
       app.innerHTML=`<section class="a-empty"><h1 class="a-h">${allowed.find(t=>t[0]===st.tab)[1]}</h1><p class="muted">Data se nepodařilo načíst. Zkus to znovu.</p><button class="btn btn-grad" data-a="retry-section" data-key="${key}">${I('refresh')} Zkusit znovu</button></section>`;
     } else app.innerHTML=view();
+    if(st.tab==='komunita')QCircle.mount($('#qReview'),sb,st.session?.user?.id,true);
     renderTableLabels(app);
   }
 
@@ -650,7 +652,7 @@
     const a = el.dataset.a, id = el.dataset.id;
     switch (a) {
       case 'close': closeModal(); break;
-      case 'logout': await sb.auth.signOut(); break;
+      case 'logout': await QCircle.push(sb,'off').catch(()=>{});await sb.auth.signOut(); break;
       case 'reload-stats': reload('stats','access','operations'); break;
       case 'reload-operations': reload('operations');break;
       case 'runtime-feature': {if(!can('admin')||el.disabled||!['voice','moments'].includes(id))break;el.disabled=true;try{await rpc('queero_admin_set_feature',{p_name:id,p_enabled:el.dataset.enabled==='true'});reload('operations');toast('Funkce aktualizována.');}catch{el.disabled=false;}break;}

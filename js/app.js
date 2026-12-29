@@ -317,7 +317,7 @@
    'SUMMARY:'+title,'LOCATION:'+where,'URL:'+url.replace(/(.{65})/g,'$1\r\n '),'END:VEVENT','END:VCALENDAR',''];
   return '<a class="qc-more" download="Queero-'+start.slice(0,10)+'.ics" href="data:text/calendar;charset=utf-8,'+encodeURIComponent(lines.join('\r\n'))+'">Do kalendáře</a>';
  };
- const event=([start,end,title,where,desc,url,festival])=>`<article class="qc-row"><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div><div><small>${esc(where)}</small><h3>${esc(title)}</h3><p>${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}</div></article>`;
+ const event=([start,end,title,where,desc,url,festival])=>`<article class="qc-row"><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div><div><small>${esc(where)}</small><h3>${esc(title)}</h3><p>${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
  const places=[
  ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
  ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
@@ -331,7 +331,7 @@
  ['Prevence','Co patří k latexovému kondomu','S latexem používej lubrikant na vodní nebo silikonové bázi. Oleje a mastné krémy mohou materiál poškodit.','Kondom při správném a pravidelném používání snižuje riziko mnoha infekcí. U těch, které se přenášejí i kontaktem s nezakrytou kůží, není ochrana úplná. PrEP chrání před HIV, nikoli před ostatními STI.','WHO · Kondomy','https://www.who.int/news-room/questions-and-answers/item/condoms'],
  ['Kam zajít','Anonymní HIV test v Česku','Česká společnost AIDS pomoc nabízí v CheckPointech anonymní bezplatné testování na HIV. Vyber místo a zkontroluj aktuální provozní dobu.','Před cestou se podívej, jaké další testy pobočka nabízí a za jakou cenu. Negativní HIV test neříká nic o kapavce nebo chlamydiích.','Najít CheckPoint','https://www.hiv-testovani.cz/']
  ];
- const tabs={akce:'Akce a Pride',mista:'Queer friendly',zdravi:'Sexuální zdraví',novinky:'Newsletter'};
+ const tabs={akce:'Akce a Pride',lide:'Setkání',skupiny:'Skupiny',vyhody:'Výhody +',mista:'Queer friendly',zdravi:'Sexuální zdraví',novinky:'Newsletter'};
  const tab=Object.hasOwn(tabs,params?.get('sekce'))?params.get('sekce'):'akce';
  const route=k=>'#komunita?sekce='+k;
  const next=events[0];
@@ -341,11 +341,14 @@
  const monday=new Date(localDate(now)+'T12:00Z');
  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const index=Math.floor(monday.getTime()/604800000);
- const place=([city,title,address,copy,url])=>`<article class="qc-box"><small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}</article>`;
+ const place=([city,title,address,copy,url])=>`<article class="qc-box"><small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
  const article=([tag,title,intro,body,label,url])=>`<details class="qc-box"><summary><small>${tag}</small><h3>${title}</h3></summary><p>${intro}</p><p>${body}</p>${link(url,label)}</details>`;
  let html='';
  if(tab==='akce')html=`<div class="qc-cover"><small>Kalendář · český čas</small><h2>Kam vyrazit?</h2><p>Od prvního setkání u kávy po festival v ulicích. Aktuální vstupné a případné změny ověř u pořadatele.</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
- if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav><div class="qc-grid">${places.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
+ if(tab==='lide')html='<h2>Setkání od členů</h2><div id="qLocal"></div>';
+ if(tab==='skupiny')html='<h2>Najdi lidi podle zájmů</h2><div class="qc-grid">'+QCircle.groups()+'</div>';
+ if(tab==='vyhody')html=`<h2>Partnerské výhody Queero+</h2><div id="qOffers"></div><article class="q-box"><small>DEMO · fiktivní podnik · nelze uplatnit</small><h3>${['Kavárna Iris · 10 % na brunch','Studio Měsíc · druhý vstup zdarma','Klub Jiskra · 15 % na vstupné'][Math.floor(Math.random()*3)]}</h3></article>`;
+ if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav>${QCircle.map(city)}<div class="qc-grid">${places.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${['Vše','Praha'].includes(city)?['Heaven Club','Friends','The Pitch'].map((name,i)=>`<article class="q-box">${link('#'+['heaven','friends','pitch'][i],name)}${QCircle.marker('rating',name,name)}</article>`).join(''):''}${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
  if(tab==='zdravi')html=`<h2>Sexuální zdraví bez studu</h2><p>Krátké čtení o STI, prevenci a testování. Individuální doporučení ti dá zdravotník.</p>${link('https://www.hiv-testovani.cz/','Najít testování v ČR')}<div>${tips.map(article).join('')}</div>`;
  if(tab==='novinky')html=`<div class="qc-cover"><small>Webový newsletter · týden od ${day(monday)}</small><h2>Týden s Queero</h2><p>Co je na programu, kam na kafe a co si přečíst. Nový výběr každé pondělí.</p></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(places[index%places.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
  return `<section class="container qc qc-page"><h1>Komunita</h1><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
@@ -508,7 +511,7 @@
             </div>
             <div class="mc-foot">Lidé, místa a společné noci</div>
           </div>
-          <div class="acc-side">
+          <div class="acc-side">${isPlus()?'<div id="qWallet"></div>':''}
             <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>
             <div class="row-between"><span class="muted">Tarif</span><b>${planName()}${a.plan_until ? ` do ${dt(a.plan_until).toLocaleDateString('cs-CZ')}` : ''}</b></div>
             <div class="btn-row" style="justify-content:flex-start">
@@ -584,6 +587,7 @@
       <h2>Komu údaje předáváme</h2>
       <p>Nikomu k reklamě ani marketingu. Data jsou uložená na našem vlastním serveru v Praze. Webová písma načítáme ze služby Google Fonts a programovou knihovnu ze služby jsDelivr; tyto služby při načtení stránky vidí tvou IP adresu. Orgánům veřejné moci údaje předáme jen, když to ukládá zákon.</p>
       <p>Při hledání GIFů dostává GIPHY hledaný výraz a informace o zobrazení, výběru a odeslání GIFu. Obrázky se načítají přímo z GIPHY, které tak vidí i IP adresu zařízení. Do zprávy ukládáme identifikátor GIFu. Text konverzace GIPHY nepředáváme.</p>
+      <p>Účast na akci a členství ve skupině vidí další účastníci. Z účasti můžeš kdykoli odejít. Hodnocení míst zobrazujeme souhrnně. Ověřovací selfie porovnává správce s profilovou fotografií. Po rozhodnutí či odvolání žádosti ji odstraníme. Při zapnutí oznámení ukládáme adresu push služby zařízení, kterou odstraníme po vypnutí nebo po 90 dnech bez obnovení. Zpráva odeslaná push službě neobsahuje text chatu. Po kliknutí na mapu nebo přehrávač načítáš obsah OpenStreetMap nebo Spotify, které obdrží IP adresu zařízení.</p>
       <h2>Jak dlouho je uchováváme</h2>
       <p>Po dobu, kdy máš účet. Když účet smažeš (Profil → Nastavení → Smazat účet), smažeme hned profil, fotky, polohu, zprávy, lajky a matche. Záznamy o nahlášeních a zásazích moderátorů uchováváme nejdéle 3 roky kvůli ochraně ostatních uživatelů a případnému sporu.</p>
       <h2>Cookies a úložiště v prohlížeči</h2>
@@ -909,7 +913,7 @@
         break;
       }
       case 'logout': {
-        await sb.auth.signOut();
+        await QCircle.push(sb,'off').catch(()=>{});await sb.auth.signOut();
         toast('Odhlášeno');
         break;
       }
@@ -1118,6 +1122,23 @@
     const sameRoute = lastRoute === r.name;
     const pageScroll = sameRoute ? window.scrollY : null;
     app.innerHTML = view(r.params);
+    if(r.name==='ucet'&&live.session&&isPlus()){
+      const slot=app.querySelector('#qWallet');
+      async function card(request_card=false){
+       if(!slot?.isConnected)return;
+       const {data,error}=await sb.rpc('q_wallet_card',{request_card});
+       if(!slot.isConnected||error||!data||data==='disabled')return;
+       if(data==='available'||data==='pending'){
+        const b=document.createElement('button');b.className='chip';
+        b.textContent=data==='available'?'Připravit kartu pro Apple Wallet':'Připravujeme kartu · zkontrolovat stav';
+        b.onclick=()=>card(true);slot.replaceChildren(b);return;
+       }
+       const link=document.createElement('a');link.textContent='Stáhnout členskou kartu pro Apple Wallet';link.className='link';
+       link.href='data:application/vnd.apple.pkpass;base64,'+data.replace(/\s/g,'');link.download='Queero.pkpass';slot.replaceChildren(link);
+      }
+      card().catch(()=>{});
+    }
+    if(r.name==='komunita') QCircle.mount(app.querySelector('.qc-page'),sb,live.session?.user?.id);
     renderChrome(r.name);
     if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });
     else if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });

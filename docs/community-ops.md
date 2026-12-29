@@ -1,0 +1,21 @@
+# Queero – nasazení komunitních funkcí
+
+## Kontrola po aktualizaci
+
+Na VPS běží deploy/update.sh. Migrace 2026122905 až 07 musí být zapsané v private.nexo_migrations. Stav GitHub Actions potvrzuje pouze práci nasazovacího procesu. Databázový test s dočasnou instancí PGlite ověřuje tyto migrace nad minimálním schématem. V adresáři tests/db spusť po instalaci @electric-sql/pglite příkaz `node circle.cjs`.
+
+## Komunita a soukromí
+
+V administraci otevři Komunita. Setkání čekají na schválení. Při kontrole selfie porovnej obličej s profilovou fotografií a požadovaným gestem. Jde o lidskou kontrolu, neposuzuje totožnost ani věk. Zamítnutí i přijetí žádost smaže. Zkontroluj v testovacích účtech, že blokované a skryté profily nevidí navzájem své členství. Přehled hlášení se ukazuje po dvou nezávislých hlášeních spamu nebo falešného profilu. Správce rozhoduje individuálně.
+
+## Web Push
+
+Na serveru je potřeba Python 3 s balíčkem cryptography, flock, kontejner nexo-db a plánovač deploy/update.sh. Klíč VAPID vzniká na VPS v /var/lib/nexo/queero-vapid.pem s omezeným přístupem. Nedávej ho do webového adresáře ani repozitáře. Při výměně klíče obnov předplatné zařízení. Proces odesílá upozornění bez textu zprávy při běhu aktualizace, obvykle jednou za dvě minuty. Odesílají se jen nepřečtené zprávy za posledních 15 minut. Registrace se po 90 dnech bez obnovení smaže. Po 15 minutách bez signálu z procesu přestane aplikace nové push registrace nabízet. Na iOS testuj v aplikaci přidané na plochu. Zapni oznámení, aplikaci zavři a pošli zprávu z druhého testovacího účtu.
+
+## Apple Wallet
+
+Dokud chybí podepisovací materiál, tlačítko pro stažení zůstává skryté. V adresáři /etc/nexo/wallet s oprávněním 0700 připrav soukromý klíč pass.key v PEM s oprávněním 0600, odpovídající certifikát pass.pem, mezilehlý certifikát wwdr.pem a obrázky icon.png, icon@2x.png a icon@3x.png. Soubor config.json přidej až nakonec. Obsahuje hodnoty passTypeIdentifier a teamIdentifier z účtu Apple Developer. Všechny soubory musí zůstat mimo web. Proces vyrobí až 40 karet za běh. Stáhni první testovací kartu z účtu Queero+ a ověř v iPhonu. Karta obsahuje členské číslo. Nárok na slevu ověřuj vždy v aktuálním účtu. Skutečné nabídky publikuj po dohodě s partnerem. Ukázky nelze uplatnit.
+
+## Hudba
+
+Profil přijímá odkazy open.spotify.com/track. Přehrávač se načte až po kliknutí. Aplikace se nepřihlašuje ke Spotify a nečte knihovnu uživatele.

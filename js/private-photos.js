@@ -64,6 +64,15 @@
     if(node.matches('img[data-queero-photo]'))visit(node);
     node.querySelectorAll('img[data-queero-photo]').forEach(visit);
   }
-  new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)scan(n);}).observe(document.body,{childList:true,subtree:true});
+  new MutationObserver(records=>{
+    for(const r of records){
+      for(const n of r.removedNodes){
+        if(!visible||n.nodeType!==1||n.isConnected)continue;
+        if(n.matches('img[data-queero-photo]'))visible.unobserve(n);
+        n.querySelectorAll('img[data-queero-photo]').forEach(img=>visible.unobserve(img));
+      }
+      for(const n of r.addedNodes)if(n.isConnected)scan(n);
+    }
+  }).observe(document.body,{childList:true,subtree:true});
   window.QueeroPhotos={session:reset,url,set};
 })();

@@ -1,0 +1,18 @@
+const {PGlite}=require('@electric-sql/pglite'),fs=require('fs'),assert=require('node:assert/strict');
+(async()=>{let pg=new PGlite(),me='10000000-0000-4000-8000-000000000001',other=me.slice(0,-1)+'2';
+await pg.exec(`create schema private;create schema auth;create role anon;create role authenticated;
+create table profiles(id uuid primary key,show_in_grid boolean default true,incognito boolean default false,is_demo boolean default false,display_name text default 'Test',photos text[],verified boolean);
+create table reports(reported uuid,reporter uuid,reason text);insert into profiles(id)values('${me}'),('${other}');
+create table auth.users(id uuid primary key);insert into auth.users select id from profiles;create function auth.uid()returns uuid language sql as $$select current_setting('test.uid')::uuid$$;
+create function public.my_account()returns table(user_id uuid,roles text[],plan text,member_no bigint) language sql as $$select auth.uid(),case when auth.uid()='${other}' then array['admin'] else array['user'] end,'plus'::text,42::bigint$$;
+create function private.is_blocked(uuid,uuid) returns boolean language sql as $$select false$$;
+create function public.admin_set_verified(p_user uuid,p_verified boolean)returns void language sql as $$update public.profiles set verified=p_verified where id=p_user$$;
+set test.uid='${me}'`);
+const sql=['2026122905_circle','2026122906_push','2026122907_wallet'].map(n=>fs.readFileSync(require('node:path').join(__dirname,'../../supabase/migrations',n+'.sql'),'utf8')).join('\n');await pg.exec(sql);await pg.exec(sql);
+const rpc=async(op,args={})=>(await pg.query('select public.q_circle($1,$2) as r',[op,JSON.stringify(args)])).rows[0].r;
+let save=(kind,topic,info={})=>rpc('save',{kind,topic,info});await assert.rejects(rpc('queue'));await save('rating','Q Café',{score:5});await assert.rejects(save('rating','Q Café',{score:7}));await save('event','',{start:'2035-02-01',title:'Kafe',place:'Praha'}).catch(()=>save('event','',{start:new Date(Date.now()+86400000).toISOString(),title:'Kafe',place:'Praha'}));await save('join','group:games');assert.equal((await rpc('people',{topic:'group:games'})).length,1);await save('extra','self',{song:'ABC'});assert.equal((await rpc('extra',{id:me}))[me].song,'ABC');await save('boost');await assert.rejects(save('boost'));assert.equal((await rpc('boosts',{ids:[me]}))[0],me);await pg.exec("set test.uid='"+other+"'");assert.equal((await rpc('board')).items.length,0);let r=(await rpc('queue'))[0];await rpc('review',{...r,id:me,decision:'yes'});assert.equal((await rpc('board')).items.length,1);await assert.rejects(rpc('people',{topic:'group:games'}));await save('offer','',{until:'2035-01-01',title:'Coffee'});assert.equal((await rpc('board')).items.length,2);await rpc('signals');await save('verify','self',{gesture:'test',image:Buffer.from([255,216,255,...Array(200).fill(0)]).toString('base64')});const item=(await rpc('queue')).find(x=>x.kind==='verify');await rpc('review',{...item,id:other,decision:'yes'});assert.equal((await pg.query("select verified from profiles where id=auth.uid()")).rows[0].verified,true);
+await pg.exec("insert into private.q_vapid(public_key) values('abc');insert into private.q_wallet_status(ready) values(now());");
+await assert.rejects(pg.query("select q_notifications('on','https://example.com/abc')"));
+await pg.query("select q_notifications('on','https://fcm.googleapis.com/fcm/send/abc')");await pg.query("select q_notifications('off','https://fcm.googleapis.com/fcm/send/abc')");
+assert.equal((await pg.query("select q_wallet_card(true) as result")).rows[0].result,'pending');
+console.log('OK');await pg.close()})().catch(e=>{console.error(e.message,e.position,e.where);process.exit(1)})
