@@ -63,6 +63,17 @@ window.NEXO_CONTENT_DEFAULTS = {
 };
 
 /* Sloučí obsah z databáze přes výchozí hodnoty (jen známé klíče, prázdné hodnoty se ignorují). */
+/* Provozovatel a kontakty pro právní stránky (Zásady, Pravidla, Provozovatel). Prázdné pole web
+   ukáže jako „doplní provozovatel“, dokud ho správce nevyplní v administraci (Obsah webu → Provozovatel). */
+window.NEXO_CONTENT_DEFAULTS.legal = {
+  operator: '',
+  ico: '',
+  address: '',
+  email: '',
+  phone: '',
+  updated: '29. 12. 2026',
+};
+
 window.nexoMergeContent = function (rows) {
   const D = window.NEXO_CONTENT_DEFAULTS;
   const out = JSON.parse(JSON.stringify(D));

@@ -487,3 +487,11 @@ body.dating-app { max-width: 100%; }
 
 /* Keep the reading position stable when the feed is refreshed in place. */
 .dating-app #dating-root { overflow-anchor: none; }
+
+/* Souhlas s citlivými údaji při registraci a u starších účtů */
+.dating-app .d-consent { align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.dating-app .d-consent input { margin-top: 3px; flex: none; }
+.dating-app .check .link, .dating-app .d-auth-card .muted.small .link { text-decoration: underline; text-underline-offset: 2px; }
+.dating-app .d-consent-modal { display: grid; gap: 14px; }
+.dating-app .d-consent-modal h2 { margin: 0; }
+.dating-app .d-consent-modal p { margin: 0; }

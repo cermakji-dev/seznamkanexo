@@ -62,7 +62,12 @@
     ['Respekt', 'Bez rasismu, body shamingu a urážek kvůli HIV statusu, věku nebo vzhledu. „Žádní…“ do profilu nepatří.'],
     ['Pravdivý profil', 'Vlastní fotky a skutečný věk. Cizí fotky, prodej a reklama vedou ke smazání účtu.'],
     ['Bezpečné setkání', 'Poprvé se potkej na veřejném místě a řekni kamarádovi, kde budeš. Polohu sdílej, až když chceš.'],
+    ['Bez placeného sexu a drog', 'Nabídky sexu za peníze, escort a prodej drog jsou zakázané a vedou ke smazání účtu.'],
   ];
+  // Právní stránky jsou na webu Queero (fungují i bez přihlášení).
+  const LEGAL = { rules: '../#pravidla', privacy: '../#soukromi', operator: '../#provozovatel' };
+  const legalLink = (k, t) => `<a class="link" href="${LEGAL[k]}" target="_blank" rel="noopener">${t}</a>`;
+  const CONSENT_TEXT = () => `Souhlasím se zpracováním citlivých údajů: z používání seznamky plyne moje sexuální orientace a zdravotní údaje (třeba HIV status) uvádím jen, pokud je sám vyplním. Podrobnosti v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}. Souhlas můžu kdykoli odvolat smazáním účtu.`;
   const EXPLORE_KEY = 'nexo-dating-explore', SEEN_KEY = 'nexo-dating-seen';
   const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez úložiště */ } };
@@ -829,7 +834,7 @@
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="tvuj@email.cz" /></label>
           ${!reset ? `<label class="field"><span>Heslo</span><div class="d-input-wrap"><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Minimálně 8 znaků" /><button type="button" class="d-pass" data-d="auth-password" aria-label="Zobrazit heslo" aria-pressed="false">${I('eye')}</button></div></label>` : ''}
           ${signup ? `<label class="check"><input type="checkbox" name="adult" required /> Je mi 18 nebo více let</label>
-          <p class="muted small">Testovací provoz bez ověřování e-mailu.</p>` : ''}
+          <p class="muted small">Registrací souhlasíš s ${legalLink('rules', 'Pravidly komunity')}. Jak chráníme tvoje údaje, najdeš v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}.</p>` : ''}
           <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
         <div class="d-auth-links">
@@ -868,7 +873,8 @@
       <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(ob.name)}" autocomplete="nickname" /></label>
       <label class="field"><span>Datum narození <small class="muted">(ostatní uvidí jen věk, později nejde změnit)</small></span><input name="birthdate" type="date" required max="${maxDate.toISOString().slice(0, 10)}" value="${esc(ob.birthdate)}" /></label>
       <div class="d-rules-mini"><b>${I('shield')} Pravidla komunity</b><ul>${RULES.map(([h]) => `<li>${h}</li>`).join('')}</ul><button type="button" class="link small" data-d="rules-ob">Přečíst celá pravidla</button></div>
-      <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> Je mi 18 nebo víc a souhlasím s pravidly</label>`;
+      <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> <span>Je mi 18 nebo víc a souhlasím s ${legalLink('rules', 'Pravidly komunity')}</span></label>
+      <label class="check d-consent"><input type="checkbox" name="consent" required ${ob.consent ? 'checked' : ''} /> <span>${CONSENT_TEXT()}</span></label>`;
     if (ob.step === 2) body = `
       <h2>Ukaž se</h2>
       <p class="muted small">Přidej fotku, na které se cítíš dobře. Hlavní fotka by měla ukazovat tvůj obličej. Z fotek před nahráním odstraníme polohu.</p>
@@ -892,7 +898,7 @@
   }
   function obCollect(f) {
     const ob = st.ob, fd = new FormData(f);
-    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.birthdate = fd.get('birthdate') || ''; ob.rules = !!fd.get('rules'); }
+    if (ob.step === 1) { ob.name = String(fd.get('name') || '').trim(); ob.birthdate = fd.get('birthdate') || ''; ob.rules = !!fd.get('rules'); ob.consent = !!fd.get('consent'); }
     if (ob.step === 2) ob.bio = String(fd.get('bio') || '').trim();
     if (ob.step === 3) { ob.looking = fd.getAll('looking'); ob.position = fd.get('position') || ''; ob.tribes = fd.getAll('tribes'); }
   }
@@ -2750,7 +2756,7 @@
       const row = {
         id: uid(), display_name: ob.name, birthdate: ob.birthdate, bio: ob.bio,
         looking_for: ob.looking.length ? ob.looking : ['date'], position: ob.position || null, tribes: ob.tribes,
-        rules_accepted_at: new Date().toISOString(),
+        rules_accepted_at: new Date().toISOString(), sensitive_consent_at: new Date().toISOString(),
       };
       const { data, error } = await sb.from('profiles').insert(row).select().single();
       if (error) { st.busy = false; toast(esc(/18/.test(error.message) ? 'Queero je pouze pro osoby starší 18 let.' : errText(error))); draw(); return; }
@@ -2890,11 +2896,29 @@
     if (uid() !== owner) return;
     if (error) { st.loadError = true; draw(); return; }
     st.loadError = false; st.me = data || null;
+    if (st.me && 'sensitive_consent_at' in st.me && !st.me.sensitive_consent_at) setTimeout(consentModal, 0);
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
     if (redraw) {draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);}
   }
-  window.addEventListener('focus', () => { if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();} });
+  window.addEventListener('focus', () => { if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();if(st.me&&'sensitive_consent_at' in st.me&&!st.me.sensitive_consent_at&&!$('#modal.open'))consentModal();} });
+  // Účty založené před zavedením souhlasu: jednou požádat o výslovný souhlas s citlivými údaji.
+  function consentModal() {
+    if (!st.me || st.me.sensitive_consent_at || $('#dConsent')) return;
+    modal(`<form id="dConsent" class="d-form d-consent-modal"><h2>Souhlas s citlivými údaji</h2>
+      <p class="muted">Abychom mohli seznamku dál provozovat podle GDPR, potřebujeme tvůj výslovný souhlas. Bez něj tě nemůžeme ukazovat ostatním v okolí.</p>
+      <label class="check d-consent"><input type="checkbox" name="consent" required /> <span>${CONSENT_TEXT()}</span></label>
+      <button class="btn btn-grad btn-block">Souhlasím</button>
+      <button type="button" class="btn btn-ghost btn-block" data-d="logout">Nesouhlasím, odhlásit se</button>
+      <p class="muted small">Účet můžeš kdykoli smazat v Profilu → Nastavení.</p></form>`, 'd-modal-consent');
+    $('#dConsent').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('.btn-grad'); btn.disabled = true;
+      const { data, error } = await sb.from('profiles').update({ sensitive_consent_at: new Date().toISOString() }).eq('id', uid()).select().single();
+      if (error) { btn.disabled = false; toast(esc(errText(error))); return; }
+      st.me = data; closeModal(); toast(`${I('check')} Děkujeme`); draw();
+    });
+  }
   function passwordModal() {
     modal(`<form id="dNewPass" class="d-form"><h2>Nové heslo</h2><label class="field"><span>Heslo</span><input name="p" type="password" minlength="8" required autocomplete="new-password" /></label><button class="btn btn-grad btn-block">Uložit</button></form>`);
     $('#dNewPass').addEventListener('submit', async (e) => {
