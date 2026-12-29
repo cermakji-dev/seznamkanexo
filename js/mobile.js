@@ -57,7 +57,7 @@
   schedule();
 
   // Keep the keyboard code independent of sound support and browser autoplay restrictions.
-  const alertUrl = new URL('../assets/message-alert.wav?v=2',document.currentScript?.src || location.href).href;
+  const alertUrl = new URL('../assets/message-alert.wav?v=3',document.currentScript?.src || location.href).href;
   let context = null, media = null, primed = false, silentContext = null, resumeTask = null, playing = false, lastPlay = -Infinity;
   let pending = null, activeOwner = null, previewing = false;
   let decoded = null, bufferTask = null, bufferContext = null;
@@ -141,17 +141,17 @@
   }
   // Capture before the app replaces clicked DOM nodes; cover touch and keyboard as well.
   for(const event of ['pointerup','touchend','click','keydown'])document.addEventListener(event,unlock,{capture:true,passive:true});
-  // Soft emergency fallback only when the notification asset cannot be decoded.
+  // Playful emergency bubble-pop fallback when the notification asset cannot be decoded.
   function playSynth(ctx){
     if(ctx?.state!=='running')return false;
     try{
       const now=ctx.currentTime;
-      for(const [offset,freq,volume] of [[0,660,.19],[.086,880,.16]]){
+      for(const [offset,freq,volume] of [[0,420,.23],[.15,590,.20]]){
         const t=now+offset, gain=ctx.createGain(), tone=ctx.createOscillator();
-        gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.018);
-        gain.gain.exponentialRampToValueAtTime(.0001,t+.25);gain.connect(ctx.destination);
-        tone.type='sine';tone.frequency.setValueAtTime(freq,t);tone.frequency.exponentialRampToValueAtTime(freq-12,t+.18);
-        tone.connect(gain);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(t);tone.stop(t+.26);
+        gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.006);
+        gain.gain.exponentialRampToValueAtTime(.0001,t+.09);gain.connect(ctx.destination);
+        tone.type='sine';tone.frequency.setValueAtTime(freq,t);tone.frequency.exponentialRampToValueAtTime(freq*.59,t+.075);
+        tone.connect(gain);tone.onended=()=>{tone.disconnect();gain.disconnect();};tone.start(t);tone.stop(t+.10);
       }
       return true;
     }catch{return false;}
