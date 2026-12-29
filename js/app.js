@@ -331,6 +331,7 @@
             <span>${I('percent')} ${isPlus() ? '<b>Tvá Queero+ sleva je aktivní</b>' : '5–10 % s Queero+'}</span>
           </div>
         </div>
+        <p class="notice shop-soon">${I('bag')} <span><b>E-shop připravujeme.</b> Nabídku si můžeš prohlédnout a dát do košíku, objednávky ale zatím nepřijímáme.</span></p>
         <div class="chips">${D.productCats.map((c) => `<button class="chip ${cat === c.id ? 'on' : ''}" data-act="cat" data-cat="${c.id}">${c.name}</button>`).join('')}</div>
         <div class="products">${items.map(productCard).join('')}</div>
         ${adBanner()}
@@ -363,7 +364,8 @@
             <div class="total"><span>Celkem</span><span>${kc(sub + ship)}</span></div>
             ${isPlus() ? `<div class="muted small">Za objednávku získáš <b>${Math.floor(sub / 10)} Queero bodů</b>.</div>` : `<div class="muted small">S Queero+ bys ušetřil ${kc(lines.reduce((a, l) => a + Math.round(l.p.price * (l.p.exclusive ? 0.1 : 0.05)) * l.q, 0))} a sbíral body. <a class="link" href="#clenstvi">Více</a></div>`}
           </div>
-          <button class="btn btn-grad btn-block" data-act="checkout" data-total="${sub + ship}">Pokračovat k platbě</button>
+          <button class="btn btn-grad btn-block" disabled aria-describedby="shopSoon">Objednávky spustíme brzy</button>
+          <p class="muted small" id="shopSoon">E-shop připravujeme, platby a doručení zatím nefungují. Košík ti zůstane uložený.</p>
         </div>` : `<div class="empty glass">${I('bag')}<h3>Košík je prázdný</h3><a class="btn btn-ghost" href="#shop">Do e-shopu</a></div>`}
       </section>`;
     },
@@ -814,20 +816,6 @@
         S.cart[id] = (S.cart[id] || 0) + Number(el.dataset.d);
         if (S.cart[id] <= 0) delete S.cart[id];
         save(); render(); break;
-      }
-      case 'checkout': {
-        const total = Number(el.dataset.total);
-        modal(`<div class="center"><h2>Platba</h2><p class="muted">Demo verze — platební brána (např. GoPay / Stripe) se napojí v produkci.</p>
-          <div class="sum-big">${kc(total)}</div>
-          <button class="btn btn-grad btn-block" data-act="pay" data-total="${total}">Zaplatit (demo)</button></div>`);
-        break;
-      }
-      case 'pay': {
-        const total = Number(el.dataset.total);
-        const pts = isPlus() ? Math.floor(total / 10) : 0;
-        S.points += pts; S.cart = {}; save(); closeModal(); location.hash = '#ucet';
-        toast(`${I('check')} Objednávka přijata${pts ? ` • +${pts} bodů` : ''}. Odešleme v diskrétním balení.`);
-        break;
       }
       case 'login': authModal('login'); break;
       case 'auth-mode': {

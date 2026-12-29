@@ -6,9 +6,42 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07060b",
-  "theme_color": "#07060b",
+  "background_color": "#0b0a10",
+  "theme_color": "#0b0a10",
   "icons": [
-    { "src": "../assets/queero-icon.svg?v=3", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "../assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "../assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../assets/queero-icon.svg?v=3",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Zprávy",
+      "url": "./#zpravy"
+    },
+    {
+      "name": "Okolí",
+      "url": "./#okoli"
+    }
   ]
 }

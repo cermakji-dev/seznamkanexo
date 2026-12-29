@@ -994,7 +994,10 @@
   function gridResultsMarkup() {
     if (!st.grid) return `<div class="d-loading" role="status" aria-label="Načítám okolí"><span class="spin"></span></div>`;
     const head = st.grid.length ? `<div class="d-gridhead">${gridHeader()}</div>` : '';
-    return head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
+    // Málo lidí poblíž (začátky komunity): nabídnout celou republiku a akce v klubech.
+    const few = st.grid.length > 0 && st.grid.length < 6 && !st.explore?.nationwide && !activeFilters(st.filters)
+      ? `<div class="d-few">${I('compass')}<div class="grow"><b>Poblíž je zatím málo lidí</b><small>Queero teprve roste. Podívej se po celé republice, nebo zajdi na akci do klubu.</small></div><div class="btn-row"><button class="btn btn-ghost btn-sm" data-d="explore-set" data-i="-2">Celá ČR</button><a class="btn btn-ghost btn-sm" href="../#heaven">Akce v klubech</a></div></div>` : '';
+    return head + (st.grid.length ? `<div class="d-grid d-grid-browse">${st.grid.map(gridCard).join('')}</div>${few}` : st.gridError ? '<div class="d-empty">Okolí se nepodařilo načíst.</div>' : emptyGrid()) + gridMoreMarkup();
   }
   function paintGridResults() {
     if(st.view!=='grid')return;
