@@ -2348,9 +2348,11 @@
     drawBadge();
   }
   async function saveMe(patch) {
-    const { data, error } = await sb.from('profiles').update(patch).eq('id', uid()).select().single();
+    const owner = uid();
+    const { data, error } = await sb.from('profiles').update(patch).eq('id', owner).select().single();
+    if (uid() !== owner) return false;
     if (error) { toast(esc(errText(error))); return false; }
-    st.me = data;
+    st.me = mergeOwnProfile(data, owner);
     return true;
   }
 
@@ -2781,7 +2783,9 @@
       obCollect(f);
       const ob = st.ob;
       if (ob.step === 1 && ageOf(ob.birthdate) < 18) { toast('Queero je pouze pro osoby starší 18 let.'); return; }
+      if (ob.step === 1 && (!ob.rules || !ob.consent)) { toast('Potvrď pravidla a souhlas s citlivými údaji.'); return; }
       if (ob.step < 3) { ob.step++; draw(); return; }
+      if (!ob.rules || !ob.consent) { ob.step = 1; draw(); return; }
       st.busy = true; draw();
       const row = {
         id: uid(), display_name: ob.name, birthdate: ob.birthdate, bio: ob.bio,
@@ -2925,28 +2929,78 @@
     await account;
     if (uid() !== owner) return;
     if (error) { st.loadError = true; draw(); return; }
-    st.loadError = false; st.me = data || null;
-    if (st.me && 'sensitive_consent_at' in st.me && !st.me.sensitive_consent_at) setTimeout(consentModal, 0);
+    st.loadError = false; st.me = mergeOwnProfile(data, owner);
+    if (st.me && !st.me.sensitive_consent_at) setTimeout(refreshSensitiveConsent, 0);
     st.seen = lsGet(SEEN_KEY + ':' + uid(), 0);
     if (st.me) startLive();
     if (redraw) {draw();if(st.me&&chatRoute()&&!st.chat)openChat(chatRoute(),false);}
   }
-  window.addEventListener('focus', () => { if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();if(st.me&&'sensitive_consent_at' in st.me&&!st.me.sensitive_consent_at&&!$('#modal.open'))consentModal();} });
-  // Účty založené před zavedením souhlasu: jednou požádat o výslovný souhlas s citlivými údaji.
-  function consentModal() {
-    if (!st.me || st.me.sensitive_consent_at || $('#dConsent')) return;
+  // One consent for the signed-in profile, never a browser-local flag. A delayed
+  // profile response must not erase a consent that has already been saved.
+  function mergeOwnProfile(data, owner) {
+    if (!data || data.id !== owner) return null;
+    if (st.me?.id === owner && st.me.sensitive_consent_at && !data.sensitive_consent_at)
+      return {...data, sensitive_consent_at: st.me.sensitive_consent_at};
+    return data;
+  }
+  async function requestSensitiveConsent(owner, accept = false) {
+    if (!owner || uid() !== owner) return {error: new Error('Účet se změnil.')};
+    const result = await sb.rpc('queero_sensitive_consent', {p_accept: accept});
+    // During deployment, clients can safely use the original account column
+    // until PostgREST has loaded the new RPC. No local acceptance is inferred.
+    if (result.error?.code !== 'PGRST202') return result;
+    if (uid() !== owner) return {error: new Error('Účet se změnil.')};
+    const q = sb.from('profiles');
+    const old = accept
+      ? await q.update({sensitive_consent_at: new Date().toISOString()}).eq('id', owner).select('sensitive_consent_at').single()
+      : await q.select('sensitive_consent_at').eq('id', owner).single();
+    return {data: old.data?.sensitive_consent_at ?? null, error: old.error};
+  }
+  async function refreshSensitiveConsent() {
+    const owner = uid();
+    if (!sb || !st.mounted || document.hidden || !owner || st.me?.id !== owner || st.me.sensitive_consent_at) return;
+    try {
+      const {data, error} = await sharedRead('account-sensitive-consent', () => requestSensitiveConsent(owner));
+      if (uid() !== owner || st.me?.id !== owner || error) return;
+      if (data) {
+        st.me.sensitive_consent_at = data;
+        if ($('#dConsent')) closeModal();
+      } else if (!st.me.sensitive_consent_at && !$('#modal.open')) {
+        consentModal(owner);
+      }
+    } catch { /* On a transient error, retry on focus instead of showing a duplicate prompt. */ }
+  }
+  window.addEventListener('focus', () => {
+    if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();void refreshSensitiveConsent();}
+  });
+  document.addEventListener('visibilitychange', () => {if (!document.hidden) void refreshSensitiveConsent();});
+  // A second device might already have the dialog open when consent is granted.
+  // Refresh only while that dialog is visible, not during normal browsing.
+  setInterval(() => {if ($('#dConsent') && !document.hidden) void refreshSensitiveConsent();}, 12000);
+  // Only an account without a stored consent needs an explicit confirmation.
+  function consentModal(owner) {
+    if (uid() !== owner || st.me?.id !== owner || st.me.sensitive_consent_at || $('#dConsent')) return;
     modal(`<form id="dConsent" class="d-form d-consent-modal"><h2>Souhlas s citlivými údaji</h2>
-      <p class="muted">Abychom mohli seznamku dál provozovat podle GDPR, potřebujeme tvůj výslovný souhlas. Bez něj tě nemůžeme ukazovat ostatním v okolí.</p>
+      <p class="muted">Potvrzení stačí jednou pro tvůj účet. Platí také na ostatních zařízeních, na kterých se přihlásíš. Bez souhlasu tě nemůžeme ukazovat ostatním v okolí.</p>
       <label class="check d-consent"><input type="checkbox" name="consent" required /> <span>${CONSENT_TEXT()}</span></label>
       <button class="btn btn-grad btn-block">Souhlasím</button>
       <button type="button" class="btn btn-ghost btn-block" data-d="logout">Nesouhlasím, odhlásit se</button>
       <p class="muted small">Účet můžeš kdykoli smazat v Profilu → Nastavení.</p></form>`, 'd-modal-consent');
     $('#dConsent').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = e.target.querySelector('.btn-grad'); btn.disabled = true;
-      const { data, error } = await sb.from('profiles').update({ sensitive_consent_at: new Date().toISOString() }).eq('id', uid()).select().single();
-      if (error) { btn.disabled = false; toast(esc(errText(error))); return; }
-      st.me = data; closeModal(); toast(`${I('check')} Děkujeme`); draw();
+      const form = e.currentTarget, btn = form.querySelector('.btn-grad');
+      if (btn.disabled || uid() !== owner || st.me?.id !== owner || !form.elements.consent.checked) return;
+      btn.disabled = true;
+      try {
+        const {data, error} = await requestSensitiveConsent(owner, true);
+        if (uid() !== owner || st.me?.id !== owner) return;
+        if (error || !data) throw error || new Error('Souhlas se nepodařilo uložit. Zkus to znovu.');
+        st.me.sensitive_consent_at = data;
+        if (form.isConnected) closeModal();
+        toast(`${I('check')} Souhlas uložen k účtu`); draw();
+      } catch (error) {
+        if (uid() === owner && form.isConnected) toast(esc(errText(error)));
+      } finally {btn.disabled = false;}
     });
   }
   function passwordModal() {
