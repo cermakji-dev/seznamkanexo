@@ -2,14 +2,14 @@
 .queero-logo {
   display:inline-block;flex:none;width:142px;max-width:100%;aspect-ratio:211/55;
   font-size:0;line-height:0;letter-spacing:0;vertical-align:middle;
-  background:url('../assets/queero-logo.svg') center / contain no-repeat;
+  background:url('../assets/queero-logo.svg?v=2') center / contain no-repeat;
 }
 .queero-brand-home {display:inline-flex;align-items:center;flex:none;}
 .queero-logo-small {width:112px;}
 .site .h-mark {margin:0 0 16px;line-height:1;letter-spacing:0;text-shadow:none;}
 .queero-logo-hero {width:min(360px,100%);display:block;}
 html:is([data-theme=light],[data-theme=color]) .queero-logo {
-  background-image:url('../assets/queero-logo-light.svg');
+  background-image:url('../assets/queero-logo-light.svg?v=2');
 }
 .dating-app .app-switch .queero-logo {width:142px;}
 @media(max-width:720px) {
@@ -30,7 +30,7 @@ html:is([data-theme=light],[data-theme=color]) .queero-logo {
    derivatives for labels, controls and message bubbles. */
 :root {
   --queero-magenta:#b33f8c;
-  --queero-violet:#9651d2;
+  --queero-violet:#d99bd1; /* druhá barva Q v logu = akcent webu v tmavém režimu */
   --queero-gradient:linear-gradient(115deg,var(--queero-magenta),var(--queero-violet));
   --queero-ink:#e0afd9;
   --violet:#d99bd1;
@@ -39,6 +39,9 @@ html:is([data-theme=light],[data-theme=color]) .queero-logo {
   --pink:#d98fc7;
   --grad:var(--queero-gradient);
   --love:var(--queero-gradient);
+}
+html:is([data-theme=light],[data-theme=color]) {
+  --queero-magenta:#88336f;--queero-violet:#b33f8c; /* jako Q ve světlém logu */
 }
 html[data-theme=light] {
   --violet:#88336f;--purple:#88336f;--accent-ink:#78316b;
@@ -49,11 +52,11 @@ html[data-theme=color] {
   --queero-ink:#843065;--pink:#a63d80;
 }
 html:is([data-theme=light],[data-theme=color]) .member-card .queero-logo {
-  background-image:url('../assets/queero-logo.svg');
+  background-image:url('../assets/queero-logo.svg?v=2');
 }
 .site .bg-glow {
   background:radial-gradient(900px 600px at 80% -20%,rgba(179,63,140,.13),transparent 60%),
-             radial-gradient(700px 500px at 0% 60%,rgba(150,81,210,.05),transparent 64%);
+             radial-gradient(700px 500px at 0% 60%,rgba(217,155,209,.05),transparent 64%);
 }
 .site .t-plans thead .is-plus {box-shadow:inset 0 2px 0 var(--queero-magenta);}
 .site .link {text-decoration-color:var(--queero-magenta);}
