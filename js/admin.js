@@ -395,7 +395,7 @@
   function membersView() {
     if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return pageHead('Členové') + loadingView('Načítám členy…'); }
     return `<section>
-      ${pageHead('Členové', `${num(st.members.length)} ${st.q ? 'výsledků hledání' : 'účtů v přehledu'}`, searchForm('aSearch', st.q, 'Jméno, e-mail nebo číslo člena', 'Hledat člena', 'clear-member-search'))}
+      ${pageHead('Členové', `${num(st.members.length)} ${st.q ? 'výsledků hledání' : 'vybraných členů a správců'}`, searchForm('aSearch', st.q, 'Jméno, e-mail nebo číslo člena', 'Hledat člena', 'clear-member-search'))}
       ${st.members.length?`<div class="a-table-wrap"><table class="a-table a-member-table">
         <thead><tr><th>Člen</th><th>Tarif</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
         <tbody>${st.members.map(m=>{
@@ -406,7 +406,7 @@
           <td><div class="a-role-chips">${memberRoles||'<span class="muted small">Člen</span>'}</div></td>
           <td><span class="a-activity ${m.last_active&&Date.now()-dt(m.last_active)<300000?'is-online':''}">${esc(ago(m.last_active))}</span><small class="a-cell-note">${num(m.tickets)} vstupenek</small></td>
           <td class="a-actions"><button class="btn btn-ghost btn-sm" data-a="edit-member" data-id="${esc(m.user_id)}">Upravit ${I('arrowRight')}</button></td></tr>`;
-        }).join('')}</tbody></table></div>`:'<div class="a-empty a-panel"><h3>Žádní členové</h3><p class="muted">Zkus jiné hledání.</p></div>'}
+        }).join('')}</tbody></table></div>`:`<div class="a-empty a-panel"><h3>Žádní členové</h3><p class="muted">${st.q ? 'Zkus jiné hledání.' : 'Přidej je v kartě Seznamka tlačítkem Přidat do členů.'}</p></div>`}
     </section>`;
   }
   function memberEditModal(id) {
@@ -450,7 +450,11 @@
   function profilesView() {
     const search = searchForm('aPSearch', st.pq, 'Jméno nebo e-mail', 'Hledat profil', 'clear-profile-search');
     const filters = `<div class="a-toolbar">${segTabs(Object.entries(FILTERS), st.pfilter, 'pfilter', 'Filtr profilů')}</div>`;
-    if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return pageHead('Seznamka', '', search) + filters + loadingView('Načítám profily…'); }
+    if (st.profiles === null) { load('profiles', async () => {
+      const rows = await rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter });
+      const listed = can('admin') ? await rpc('admin_listed_members') : [];
+      return rows.map((r) => ({ ...r, listed: (listed || []).includes(r.id) }));
+    }); return pageHead('Seznamka', '', search) + filters + loadingView('Načítám profily…'); }
     const av = (p) => p.photos?.[0] ? `<img data-queero-photo="${esc(p.photos[0])}" data-thumb alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
     return `<section>
       ${pageHead('Seznamka', `${num(st.profiles.length)} profilů${st.pfilter !== 'all' ? `, filtr ${FILTERS[st.pfilter].toLowerCase()}` : ''}`, search)}
@@ -468,6 +472,7 @@
             ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img data-queero-photo="${esc(ph)}" data-thumb alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
             <div class="a-prof-actions">
               <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : `${I('check')} Ověřit`}</button>
+              ${can('admin') && !p.is_demo ? `<button class="btn btn-sm btn-ghost" data-a="list-member" data-id="${p.id}" data-v="${p.listed ? 0 : 1}" aria-pressed="${!!p.listed}">${p.listed ? `${I('check')} Ve členech` : `${I('users')} Přidat do členů`}</button>` : ''}
               <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? `${I('eye')} Zobrazit` : `${I('eyeOff')} Skrýt`}</button>
               <button class="btn btn-sm btn-ghost a-danger a-push" data-a="delete-user" data-id="${p.id}" title="Smazat účet">${I('trash')} Smazat</button>
             </div>
@@ -694,6 +699,10 @@
       }
       case 'hide': {
         try { await rpc('admin_hide_profile', { p_user: id, p_hidden: el.dataset.hidden === '1' }); toast(el.dataset.hidden === '1' ? 'Profil skryt' : 'Profil zobrazen'); reload('reports', 'profiles'); } catch { /* toast */ }
+        break;
+      }
+      case 'list-member': {
+        try { await rpc('admin_set_listed', { p_user: id, p_listed: el.dataset.v === '1' }); toast(el.dataset.v === '1' ? `${I('check')} Přidáno do členů` : 'Odebráno z členů'); reload('profiles', 'members'); } catch { /* toast */ }
         break;
       }
       case 'verify': {

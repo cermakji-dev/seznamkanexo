@@ -66,7 +66,7 @@
     admin_member_number: (a) => ({ old: 100, new: a.p_number, occupant: null }),
     admin_profiles: (a) => profiles.filter((p) => a.p_filter === 'all' || (a.p_filter === 'verified' && p.verified) || (a.p_filter === 'unverified' && !p.verified) || (a.p_filter === 'hidden' && p.hidden) || (a.p_filter === 'reported' && p.open_reports) || (a.p_filter === 'demo' && p.is_demo)),
     admin_reports: (a) => reports.filter((r) => !a.p_open_only || !r.resolved_at),
-    admin_resolve_report: () => null, admin_hide_profile: () => null, admin_delete_user: () => null, admin_set_verified: () => null, admin_remove_photo: () => null,
+    admin_listed_members: () => [], admin_set_listed: () => null, admin_resolve_report: () => null, admin_hide_profile: () => null, admin_delete_user: () => null, admin_set_verified: () => null, admin_remove_photo: () => null,
     admin_set_content: () => null,
     admin_audit: () => audit, event_list: () => [], my_tickets: () => [], door_events: () => [], door_tickets: () => [],
     tester_list: () => [
