@@ -33,7 +33,7 @@
    <footer><button class="btn btn-ghost btn-sm" hidden>Další GIFy</button><button class="btn btn-grad btn-sm" hidden>Odeslat GIF</button></footer>`;
   document.body.append(dialog);
   const el=s=>dialog.querySelector(s),field=el('input'),grid=el('.qgif-results'),status=el('[role=status]'),[more,submit]=dialog.querySelectorAll('footer button');
-  let key='',timer,request,selected,offset=0,query='',busy=false;
+  let key=window.QUEERO_GIPHY_CLIENT||'',timer,request,selected,offset=0,query='',busy=false;
   const alive=()=>dialog.open&&isCurrent();
   const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){ping(e.target.item,'onload');observer.unobserve(e.target);}}, {root:grid,threshold:.5});
   const close=()=>{clearTimeout(timer);request?.abort();observer.disconnect();dialog.close();dialog.remove();if(chat.closeGif===close)delete chat.closeGif;};
@@ -94,7 +94,7 @@
    finally{close();}
   };
   dialog.showModal();
-  try{const {data}=await client.from('site_content').select('value').eq('key','home').maybeSingle();key=String(data?.value?.giphy_key||'').trim();}catch{}
+  try{const {data}=await client.from('site_content').select('value').eq('key','home').maybeSingle();key=String(data?.value?.giphy_key ?? key).trim();}catch{}
   if(!alive())return;
   if(key){field.placeholder='Hledej GIF nebo vlož odkaz';el('form button').textContent='Hledat';}
   if(!selected)search();

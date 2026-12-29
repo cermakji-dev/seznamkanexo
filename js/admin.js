@@ -522,7 +522,7 @@
       return pageHead('Obsah webu', '', open) + loadingView('Načítám obsah…');
     }
     const cur = window.nexoMergeContent(st.content);
-    cur.home.giphy_key=st.content.find(row=>row.key==='home')?.value?.giphy_key || '';
+    cur.home.giphy_key=st.content.find(row=>row.key==='home')?.value?.giphy_key ?? window.QUEERO_GIPHY_CLIENT ?? '';
     const meta = (k) => { const r = st.content.find((x) => x.key === k); return r ? `Upraveno ${when(r.updated_at)}` : 'Výchozí text'; };
     const field = (sec, [k, label, type]) => {
       const v = cur[sec][k] ?? '';
