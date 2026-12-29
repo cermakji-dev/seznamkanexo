@@ -27,7 +27,7 @@
   const FILTER_KEY = 'nexo-dating-filters';
   const emptyFilters = () => ({ online: false, has_photo: false, verified: false, favorites: false, min_age: 18, max_age: 99, max_km: null, min_height: null, max_height: null, min_weight: null, max_weight: null,
     looking: [], positions: [], body_types: [], tribes: [], relationship: [], meet_at: [], nsfw: [], gender: [] });
-  const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY + ':' + uid()) || localStorage.getItem(FILTER_KEY) || '{}') }; } catch { return emptyFilters(); } };
+  const loadFilters = () => { try { return { ...emptyFilters(), ...JSON.parse(localStorage.getItem(FILTER_KEY + ':' + uid()) || '{}') }; } catch { return emptyFilters(); } };
   const saveFilters = () => { try { localStorage.setItem(FILTER_KEY + ':' + uid(), JSON.stringify(st.filters)); } catch { /* bez úložiště */ } };
   const activeFilters = (f) => ['online', 'has_photo', 'verified', 'favorites'].filter((k) => f[k]).length + (f.min_age > 18 || f.max_age < 99 ? 1 : 0)
     + ['max_km', 'min_height', 'max_height', 'min_weight', 'max_weight'].filter((k) => f[k] != null && (k!=='max_km'||!st.explore?.nationwide)).length
@@ -234,7 +234,7 @@
     const content=r.body?'<p class="hub-body">'+esc(r.body)+'</p>':'';
     const photo=r.has_image?'<div class="hub-photo" data-hub-photo="'+esc(r.id)+'"><span class="muted small">Načítám fotku…</span></div>':'';
     return '<article class="hub-card"><header>'+user+action+'</header>'+content+photo+
-      '<footer class="hub-card-footer">'+hubHeartMarkup(r)+(own?'':'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Napsat soukromě</button>')+'</footer></article>';
+      '<footer class="hub-card-footer">'+hubHeartMarkup(r)+(experience.ready?'<button class="btn btn-ghost btn-sm" data-d="moment-view" title="Autor uvidí zobrazení" data-id="'+esc(r.id)+'">Prohlédnout</button>':'')+(r.restricted?'<span class="muted small">Vybrané účty</span>':'')+(own?'':'<button type="button" class="btn btn-ghost hub-contact" data-d="chat" data-id="'+esc(r.author)+'">'+I('chat')+' Napsat soukromě</button>')+'</footer></article>';
   }
   function hubFeedMarkup() {
     const h=st.hub,rows=hubRows();
@@ -244,7 +244,7 @@
   }
   function hubActions() {
     return '<div class="hub-intro-actions">'+
-      (hubCanPost()?'<button type="button" class="btn btn-ghost" data-d="hub-new" aria-label="Přidat momentku">'+I('plus')+' Přidat</button>':'')+
+      (hubCanPost()&&experience.flags.moments?'<button type="button" class="btn btn-ghost" data-d="hub-new" aria-label="Přidat momentku">'+I('plus')+' Přidat</button>':'')+
       '<button type="button" class="icon-btn" data-d="hub-refresh" title="Obnovit momentky" aria-label="Obnovit momentky">'+I('refresh')+'</button></div>';
   }
   function hubView() {
@@ -306,17 +306,18 @@
   }
   function updateHubHeart(id) {
     const r=hubRows().find(x=>x.id===id);
-    const button=[...document.querySelectorAll('[data-d="hub-heart"]')].find(x=>x.dataset.id===id);
-    if(!button||!r)return;
+    if(!r)return;
+    for(const button of [...document.querySelectorAll('[data-d="hub-heart"]')].filter(x=>x.dataset.id===id)){
     button.classList.toggle('on',!!r.hearted); button.setAttribute('aria-pressed',String(!!r.hearted));
     button.disabled=st.hub.heartsPending.has(id)||(!hubCanPost()&&!r.hearted);
     button.querySelector('span').textContent=String(Math.max(0,Number(r.heart_count)||0));
+    }
   }
   async function hubReact(id) {
     const h=st.hub,owner=uid(),r=hubRows().find(x=>x.id===id);
     if(!owner||!r||r.author===owner||typeof r.heart_count!=='number'||h.heartsPending.has(id)||(!hubCanPost()&&!r.hearted))return;
     const prev={hearted:!!r.hearted,heart_count:r.heart_count},liked=!prev.hearted;
-    h.heartsPending.add(id);h.heartRevision++;r.hearted=liked;r.heart_count=Math.max(0,prev.heart_count+(liked?1:-1));updateHubHeart(id);
+    if(liked&&navigator.vibrate&&!reducedMotion())navigator.vibrate(12);h.heartsPending.add(id);h.heartRevision++;r.hearted=liked;r.heart_count=Math.max(0,prev.heart_count+(liked?1:-1));updateHubHeart(id);
     try {
       const {data,error}=await sb.rpc('nexo_moment_heart',{p_id:id,p_liked:liked});
       if(owner!==uid()||st.hub!==h)return;
@@ -326,10 +327,11 @@
     finally{if(owner===uid()&&st.hub===h){h.heartsPending.delete(id);h.heartRevision++;updateHubHeart(id);if(h.rows===null)hubFetch();}}
   }
   function hubNew() {
-    if(!hubCanPost()) return;
+    if(!hubCanPost()||!experience.flags.moments) return;
     modal('<form id="dHubNew" class="d-form"><h2>Nová momentka</h2><p class="muted">Momentka bude viditelná 24 hodin.</p>'+
       '<label class="field"><span>Jak se dnes máš?</span><textarea name="body" rows="4" maxlength="1000" placeholder="Třeba malá radost ze dne…"></textarea></label>'+
       '<label class="field"><span>Fotografie (nepovinná)</span><input type="file" name="photo" accept="image/*" data-d="hub-photo-preview"><img class="hub-preview" hidden alt="Náhled fotografie"></label>'+
+      (experience.ready&&st.convos?.length?'<details><summary>Viditelnost momentky</summary><label class="check"><input type="radio" name="audience_mode" value="public" checked> Všichni oprávnění členové</label><label class="check"><input type="radio" name="audience_mode" value="selected"> Jen vybrané konverzace</label><div class="qx-audience">'+st.convos.slice(0,50).map(c=>'<label class="check"><input type="checkbox" name="audience" value="'+esc(c.other)+'"> '+esc(c.display_name)+'</label>').join('')+'</div></details>':'')+
       '<button class="btn btn-grad btn-block">Zveřejnit</button></form>','modal-hub');
   }
   async function hubPublish(form,fd) {
@@ -347,7 +349,10 @@
         for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192)); image=btoa(raw);
       }
       if(owner!==uid()||st.hub!==h) return;
-      const {error}=await sb.rpc('nexo_community_publish',{p_kind:'moment',p_category:'',p_body:String(fd.get('body')||''),p_place:'',p_starts_at:null,p_image:image});
+      const picked=fd.getAll('audience'), selected=fd.get('audience_mode')==='selected';
+      if(selected&&!picked.length)throw new Error('Vyber alespoň jednu konverzaci.');
+      const audience=selected?picked:null;
+      const {error}=experience.ready?await sb.rpc('queero_publish_moment',{p_body:String(fd.get('body')||''),p_image:image,p_audience:audience}):await sb.rpc('nexo_community_publish',{p_kind:'moment',p_category:'',p_body:String(fd.get('body')||''),p_place:'',p_starts_at:null,p_image:image});
       if(owner!==uid()||st.hub!==h)return;
       if(error)throw error;
       if(form.isConnected){closeModal();toast('Momentka zveřejněna.');}
@@ -375,6 +380,7 @@
     toast._t = setTimeout(() => t.classList.remove('show'), 3000);
   }
   function modal(html, cls = '') {
+    if(voiceRecording)stopVoiceRecording();
     const m = $('#modal');
     if (cls !== 'modal-profile') { st.profileId = null; st.profilePending = null; st.profileSeq++; }
     if (cls !== 'modal-chat' && st.chatOpening) { st.chatSeq++; st.chatOpening=null; historyReplaceChatList(); draw(); }
@@ -385,6 +391,7 @@
   }
   function closeModal() {
     const m = $('#modal');
+    if(voiceRecording)stopVoiceRecording();
     const wasOpen=m.classList.contains('open');
     if (wasOpen) {
       m.classList.remove('open', 'is-replacing');
@@ -515,6 +522,7 @@
       .subscribe((status) => { if (status === 'SUBSCRIBED') {markDelivered();loadConvos();} });
     checkChatFeatures();
     loadSocialState();
+    void loadExperience(true);
     const modeOwner=uid(); sb.rpc('nexo_photo_modes_ready').then(({data})=>{if(uid()===modeOwner){st.photoModes=data===true; if(st.chat?.photo)drawComposePreview();}},()=>{});
     heartbeat();
     st.hb = setInterval(() => { heartbeat(); if(st.socialReady) refreshVisibleMoods(); else loadSocialState(); }, 60000);
@@ -557,7 +565,7 @@
   function markOpenChatRead(){const chat=st.chat;if(!chat||document.visibilityState!=='visible'||$('#modal.open'))return Promise.resolve();return sb.rpc('mark_read',{p_other:chat.other}).then(()=>{if(st.chat===chat)loadConvos();},()=>{});}
   async function onIncoming(m) {
     if (!uid() || m.recipient !== uid() || m.sender === uid()) return;
-    window.NexoMobile?.incoming(uid(), m.id, m.sender, m.created_at);
+    if(!mutedChat(m.sender)){window.NexoMobile?.incoming(uid(), m.id, m.sender, m.created_at);try{if(localStorage.getItem('queero-notify:'+uid())==='on')void window.QueeroNotify?.show();}catch{}}
     const pending = st.chatOpening;
     if (pending && pending.owner === uid() && pending.other === m.sender) pending.incoming.set(String(m.id), m);
     markDelivered(m.sender);
@@ -570,7 +578,7 @@
       const p = await person(m.sender);
       const sticker = messageSticker(m);
       const what = sticker ? `Samolepka: ${sticker.label}` : m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
-      toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
+      if(!mutedChat(m.sender))toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
     loadConvos();
@@ -667,7 +675,7 @@
     if(previous){
       for(const c of rows){
         const timestamp=next.get(c.other), prior=previous.rows.get(c.other);
-        if(c.last_from_me!==false||Number(c.unread)<=0||!Number.isFinite(timestamp))continue;
+        if(mutedChat(c.other)||c.last_from_me!==false||Number(c.unread)<=0||!Number.isFinite(timestamp))continue;
         if(Number.isFinite(prior)?timestamp>prior:timestamp>previous.at){
           window.NexoMobile?.incoming(owner,'inbox:'+c.other+':'+timestamp,c.other,c.last_at);
         }
@@ -774,7 +782,7 @@
     if (!st.mounted || !st.root) return;
     if (!window.supabase) { st.root.innerHTML = `<div class="empty glass">${I('x')}<h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a obnov stránku.</p></div>`; return; }
     if (st.loadError) { st.root.innerHTML = `<div class="empty glass"><h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a zkus to znovu.</p><button class="btn btn-grad" data-d="retry-load">Zkusit znovu</button></div>`; return; }
-    if (!st.booted) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
+    if (!st.booted || st.loadingAccount) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
     document.body.classList.toggle('access-locked', !st.session && st.closed);
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
@@ -1130,6 +1138,7 @@
   function filtersModal() {
     const f = st.filters;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
+      ${presetMarkup()}
       <div class="d-sliders">
         ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
         ${distanceSlider()}
@@ -1503,6 +1512,7 @@
             <span><b>Skrýt vzdálenost</b><small class="muted">Ostatní neuvidí, jak daleko od nich jsi. V Okolí budeš dál řazený podle vzdálenosti.</small></span></label>
         </div></section>
 
+      ${privacyExperienceMarkup()}
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Blokované účty</h3><p class="muted small">Účty, které už nechceš blokovat, můžeš kdykoliv odblokovat.</p></div><div id="dBlockedAccounts">${blockedMarkup()}</div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Účet</h3></div>
         <dl class="d-pro-acc"><div><dt>E-mail</dt><dd>${esc(st.session.user.email)}</dd></div><div><dt>Tarif</dt><dd>${isPlus() ? 'Queero+' : st.plan === 'adfree' ? 'Ad-Free' : 'Free'} ${isPlus() ? '' : `<a class="link small" href="../#clenstvi">Co umí Queero+</a>`}</dd></div></dl>
@@ -1598,7 +1608,8 @@
           ${!self && p.has_album ? (p.album_shared_with_me
             ? `<button class="d-albumcta" data-d="album-open" data-id="${esc(p.id)}">${I('lock')}<span><b>Soukromé album</b><small class="muted">Sdílí ho s tebou. Otevřít</small></span></button>`
             : `<div class="d-albumcta is-locked">${I('lock')}<span><b>Má soukromé album</b><small class="muted">Uvidíš ho, až ti ho v chatu nasdílí.</small></span></div>`) : ''}
-          ${self ? '<p class="muted small">Takhle tvůj profil vidí ostatní.</p>' : `<div class="d-danger"><button class="link" data-d="block" data-id="${esc(p.id)}">Blokovat</button><button class="link" data-d="report" data-id="${esc(p.id)}">Nahlásit</button></div>`}
+          ${p.prompt?'<div class="d-profile-section"><h3>Začni konverzaci</h3><p>'+esc(p.prompt)+'</p></div>':''}
+          ${self ? '<p class="muted small">Takhle tvůj profil vidí ostatní.</p>' : `<div class="d-danger">${experience.ready?'<button class="link" data-d="hide-profile" data-id="'+esc(p.id)+'">Skrýt z Okolí</button>':''}<button class="link" data-d="block" data-id="${esc(p.id)}">Blokovat</button><button class="link" data-d="report" data-id="${esc(p.id)}">Nahlásit</button></div>`}
         </section>
       </div>
       ${self ? '' : `<footer class="d-profile-footer">
@@ -1687,6 +1698,7 @@
         if (seq !== st.profileSeq) return;
         if (data?.[0]) p = st.people[id] = { ...st.people[id], ...data[0] };
       }
+      if(p&&experience.ready){try{p.prompt=self?experience.settings.prompt:await experienceRpc('queero_profile_prompt',{p_peer:id});}catch{}if(self&&experience.settings.hide_health){p.hiv_status=null;p.last_tested=null;}}
       if (!p) { if (seq === st.profileSeq) toast('Profil není dostupný'); return; }
       if (direction) await prepareProfilePhoto(p);
     } catch (error) {
@@ -1782,6 +1794,7 @@
       <span class="d-chat-name"><b>${profileName(p)} ${verBadge(p)}</b><span class="muted small" id="chatStatus" aria-live="polite">${p.online ? 'Online' : ago(p.last_active)}</span></span></button>
       <div class="d-menu"><button class="icon-btn" data-d="chat-menu" aria-label="Další možnosti" aria-haspopup="true">${I('more')}</button>
         <div class="d-menu-pop" id="chatMenu" hidden>
+          ${experience.ready?`<button data-d="chat-search-messages">${I('search')} Hledat ve zprávách</button><button data-d="chat-mute" data-id="${esc(p.id)}">${I('moon')} ${mutedChat(p.id)?'Zapnout oznámení':'Ztlumit oznámení'}</button>`:''}
           <button data-d="chat-tone-open">${I('heart')} Barvy konverzace</button>
           ${st.socialReady && (st.pins.has(p.id) || st.convos?.some(c=>c.other===p.id)) ? `<button data-d="chat-pin" data-id="${esc(p.id)}">📌 ${st.pins.has(p.id)?'Odepnout konverzaci':'Připnout konverzaci'}</button>` : ''}
           ${p.i_shared_album ? `<button data-d="album-revoke" data-id="${p.id}">${I('lock')} Zrušit sdílení alba</button>` : `<button data-d="album-share" data-id="${p.id}">${I('lock')} Sdílet soukromé album</button>`}
@@ -1793,12 +1806,14 @@
   const draftKey = (chat) => 'nexo-draft:' + chat.owner + ':' + chat.other;
   function saveDraft(chat, text) {
     if (!chat) return;
+    queueDraft(chat,text);
     try { if (text) localStorage.setItem(draftKey(chat), text); else localStorage.removeItem(draftKey(chat)); } catch {}
   }
   function loadDraft(chat) { try { return localStorage.getItem(draftKey(chat)) || ''; } catch { return ''; } }
   function disposeChat() {
     const chat = st.chat;
     if (!chat) return;
+    flushDraft(chat);
     closePhotoViewer();
     clearInterval(chat.photoClock);
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
@@ -1878,6 +1893,7 @@
       <form class="chat-form" id="dChatForm">
         <div class="d-menu d-attach-wrap"><button type="button" class="round" data-d="attach" aria-label="Přiložit" aria-haspopup="true">${I('plus')}</button>
           <div class="d-menu-pop d-menu-up" id="attachMenu" hidden>
+            ${experience.ready&&experience.flags.voice?'<button type="button" data-d="voice-record">'+I('mic')+' Hlasová zpráva</button>':''}
             <label>${I('image')} Fotka<input type="file" accept="image/*" data-d="chat-photo" hidden /></label>
             <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
@@ -1890,7 +1906,7 @@
     chat.msgs.push(...pending.incoming.values());
     drawChatSide();
     chat.photoClock=setInterval(()=>{if(st.chat===chat && chat.msgs.some(m=>m.image_mode=== "timed"))drawChatBody();},30000);
-    $('#dChatInput').value = loadDraft(chat);
+    $('#dChatInput').value = loadDraft(chat);void restoreDraft(chat);
     syncComposer(); bindChatDrop(chat);
     const body = $('#chatBody');
     body.addEventListener('scroll', () => {
@@ -1966,6 +1982,7 @@
     return d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' });
   };
   function msgBody(m, mine) {
+    if(m.voice_id)return voiceMarkup(m);
     const sticker = messageSticker(m);
     if (sticker) return stickerArt(sticker);
     if (m.kind === 'location') {
@@ -2226,7 +2243,7 @@
       row._state = 'failed';
       if (uid() === row.sender) {
         if (st.chat?.other === row.recipient) drawChatBody();
-        toast('Zprávu se nepodařilo odeslat. Zkus to znovu.');
+        toast(/příjemce|přijímá nové konverzace/i.test(errText(error))?esc(errText(error)):'Zprávu se nepodařilo odeslat. Zkus to znovu.');
       } else removeOutbox(row);
       return false;
     }
@@ -2280,6 +2297,7 @@
       toast(esc(errText(error)));
       return;
     }
+    if(liked&&navigator.vibrate&&!reducedMotion())navigator.vibrate(12);
     st.lastSwipe = target;
     if (st.interest) st.interest.likes = st.interest.likes.filter((x) => x.id !== target);
     if (liked) st.likedProfiles.add(target);
@@ -2388,6 +2406,21 @@
         el.innerHTML = I(show ? 'eyeOff' : 'eye');
         break;
       }
+      case 'chat-mute': await toggleMute(id);break;
+      case 'chat-search-messages': searchChat();break;
+      case 'voice-record': void recordVoice();break;
+      case 'voice-play': await playVoice(el,id);break;
+      case 'hide-profile': await hideProfile(id,true);break;
+      case 'unhide-profile': await hideProfile(id,false);break;
+      case 'preset-apply': case 'preset-save': case 'preset-delete': await presetAction(d);break;
+      case 'moment-view': await momentViewer(id);break;
+      case 'moment-step': await momentViewer(id,Number(el.dataset.step));break;
+      case 'moment-activity': await momentActivity(id);break;
+      case 'moment-reply': await replyMoment(id);break;
+      case 'account-sessions': await accountSessions();break;
+      case 'signout-others': if(confirm('Odhlásit všechny ostatní relace?')){const {error}=await sb.auth.signOut({scope:'others'});toast(error?esc(errText(error)):'Ostatní obnovovací relace odhlášeny.');}break;
+      case 'install-queero': window.QueeroInstall?.();break;
+      case 'notify-device': {try{const key='queero-notify:'+uid();if(localStorage.getItem(key)==='on'){localStorage.removeItem(key);toast('Oznámení vypnuta.');}else if(await window.QueeroNotify?.enable()){localStorage.setItem(key,'on');toast('Oznámení povolena.');}else toast('Oznámení nejsou povolena.');}catch{toast('Oznámení nejsou dostupná.');}break;}
       case 'hub-heart': await hubReact(id); break;
       case 'hub-refresh': st.hub.error=false;hubFetch();break;
       case 'hub-new': hubNew(); break;
@@ -2683,6 +2716,7 @@
     const el = ev.target;
     if (!sb || !el.dataset) return;
     const d = el.dataset.d;
+    if(el.name==='audience'&&el.checked&&el.form?.id==='dHubNew'){const chosen=el.form.querySelector('[name=audience_mode][value=selected]');if(chosen)chosen.checked=true;}
     if(d==='message-sound'){window.NexoMobile?.setSound(uid(),el.checked);return;}
     if(el.matches('input[type=range]')&&el.closest('[data-quick-range]')){applyQuickRange(el);return;}
     if(d==='hub-photo-preview') {
@@ -2735,6 +2769,7 @@
 
   document.addEventListener('submit', async (ev) => {
     const f = ev.target;
+    if(f.id==='dExperienceSettings'&&sb){ev.preventDefault();await saveExperienceSettings(f,new FormData(f));return;}
     if (!sb || !['dAuth', 'dOnboard', 'dProfile', 'dChatForm', 'dReport', 'dFilters', 'dHubNew', 'dHubReport'].includes(f.id)) return;
     ev.preventDefault();
     const fd = new FormData(f);
@@ -2881,6 +2916,193 @@
     if (ev.key === 'ArrowRight') doSwipe(true);
   });
 
+  /* Account-scoped experience tools. Rendering is enabled only after the backend responds. */
+  const experienceDefaults=()=>({ready:false,settings:{inbox_mode:'all',photo_mode:'all',hide_health:false,prompt:'',sort_shared:false},muted:new Set(),hidden:[],presets:[],flags:{voice:true,moments:true}});
+  let experience=experienceDefaults(), experienceSeq=0, voiceRecording=null;
+  async function loadExperience(redraw=false){
+    const owner=uid(), seq=++experienceSeq;
+    if(!owner)return;
+    try{
+      const [{data,error},{data:flags}]=await Promise.all([sb.rpc('queero_experience_state'),sb.rpc('queero_feature_flags')]);
+      if(uid()!==owner||seq!==experienceSeq||error||!data)return;
+      const first=!experience.ready;
+      experience={ready:true,settings:{...experienceDefaults().settings,...data.settings},muted:new Set(data.muted||[]),hidden:data.hidden||[],presets:data.presets||[],flags:{...experienceDefaults().flags,...flags}};
+      if(first&&st.booted&&st.view==='grid'){resetGrid();draw();}else if(first&&st.booted&&st.view==='community'){hubPaint();}
+      if(redraw&&st.view==='me'&&st.meTab==='settings'&&!$('#modal.open'))draw();
+    }catch{}
+  }
+  async function experienceRpc(name,args={}){
+    const owner=uid();const {data,error}=await sb.rpc(name,args);
+    if(owner!==uid())throw new Error('Účet se změnil.');
+    if(error)throw error;
+    return data;
+  }
+  const mutedChat=id=>experience.muted.has(id);
+  async function toggleMute(id){
+    const mute=!mutedChat(id);
+    try{await experienceRpc('queero_chat_option',{p_peer:id,p_muted:mute});if(mute)experience.muted.add(id);else experience.muted.delete(id);
+      if(st.chat?.other===id)$('#chatHead').innerHTML=chatHead(st.chat.p);
+      toast(mute?'Oznámení konverzace vypnutá.':'Oznámení konverzace zapnutá.');drawChatSide();
+    }catch(e){toast(esc(errText(e)));}
+  }
+  function privacyExperienceMarkup(){
+    if(!experience.ready)return '';
+    const p=experience.settings;
+    const select=(name,choices)=>'<select name="'+name+'">'+choices.map(([v,l])=>'<option value="'+v+'" '+(p[name]===v?'selected':'')+'>'+l+'</option>').join('')+'</select>';
+    return '<section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Komunikace a viditelnost</h3></div><form id="dExperienceSettings" class="d-form">'+
+      '<label class="field"><span>Kdo může začít novou konverzaci</span>'+select('inbox_mode',[['all','Všichni'],['matches','Pouze matche']])+'</label>'+
+      '<label class="field"><span>Příchozí fotografie</span>'+select('photo_mode',[['all','Povolit'],['matches','Pouze matche'],['none','Nepovolit']])+'</label>'+
+      '<label class="check"><input type="checkbox" name="hide_health" '+(p.hide_health?'checked':'')+'> Skrýt zdravotní údaje na profilu</label>'+
+      '<label class="check"><input type="checkbox" name="sort_shared" '+(p.sort_shared?'checked':'')+'> V Okolí upřednostnit společné zájmy</label>'+
+      '<label class="field"><span>Otázka k zahájení konverzace</span><textarea name="prompt" rows="2" maxlength="240" placeholder="Na co se mě můžeš zeptat?">'+esc(p.prompt)+'</textarea></label>'+
+      '<button class="btn btn-grad btn-sm">Uložit nastavení</button></form></section>'+
+      '<section class="d-pro-sec"><h3>Skryté profily</h3><p class="muted small">Nepotkáš je v Okolí ani při swipování. Nejde o blokaci.</p>'+
+      (experience.hidden.length?experience.hidden.map(r=>'<div class="qx-row"><span>'+esc(r.name)+'</span><button class="btn btn-ghost btn-sm" data-d="unhide-profile" data-id="'+esc(r.id)+'">Znovu zobrazit</button></div>').join(''):'<p class="muted small">Žádné skryté profily.</p>')+'</section>'+
+      '<section class="d-pro-sec"><h3>Zařízení</h3><div class="btn-row"><button class="btn btn-ghost btn-sm" data-d="account-sessions">Přihlášené relace</button><button class="btn btn-ghost btn-sm" data-d="signout-others">Odhlásit ostatní zařízení</button><button class="btn btn-ghost btn-sm" data-d="install-queero">Přidat Queero na plochu</button><button class="btn btn-ghost btn-sm" data-d="notify-device">Oznámení na tomto zařízení</button></div><p class="muted small">Oznámení při otevřené aplikaci na pozadí.</p></section>';
+  }
+  async function saveExperienceSettings(f,fd){
+    const btn=f.querySelector('button');btn.disabled=true;
+    try{
+      const p={inbox_mode:fd.get('inbox_mode'),photo_mode:fd.get('photo_mode'),hide_health:fd.has('hide_health'),prompt:String(fd.get('prompt')||''),sort_shared:fd.has('sort_shared')};
+      await experienceRpc('queero_set_preferences',Object.fromEntries(Object.entries(p).map(([k,v])=>['p_'+k,v])));
+      experience.settings=p;resetGrid();st.deck=null;toast('Nastavení uloženo.');draw();
+    }catch(e){toast(esc(errText(e)));}finally{btn.disabled=false;}
+  }
+  async function hideProfile(id,hide){
+    try{await experienceRpc('queero_hide_profile',{p_peer:id,p_hide:hide});await loadExperience();closeModal();resetGrid();st.deck=null;draw();toast(hide?'Profil skrytý v Okolí a Swipu.':'Profil se znovu zobrazuje.');}
+    catch(e){toast(esc(errText(e)));}
+  }
+  function presetMarkup(){
+    if(!experience.ready)return '';
+    return '<div class="qx-presets"><label class="field"><span>Uložené sady filtrů</span><select id="qxPreset"><option value="">Vyber sadu</option>'+experience.presets.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('')+'</select></label><div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" data-d="preset-apply">Použít</button><button type="button" class="btn btn-ghost btn-sm" data-d="preset-save">Uložit aktuální</button><button type="button" class="btn btn-ghost btn-sm" data-d="preset-delete">Smazat</button></div></div>';
+  }
+  function filterValues(fd){
+    const n=k=>fd.get(k)!==null&&fd.get(k)!==''?Number(fd.get(k)):null,edge=(v,b)=>v===b?null:v;
+    return {online:!!fd.get('online'),has_photo:!!fd.get('has_photo'),verified:!!fd.get('verified'),favorites:!!fd.get('favorites'),
+      min_age:n('min_age')||18,max_age:n('max_age')||99,max_km:st.explore?.nationwide?st.filters.max_km:KM_STEPS[n('km_idx')??KM_STEPS.length-1]??null,
+      min_height:edge(n('min_height'),150),max_height:edge(n('max_height'),210),min_weight:edge(n('min_weight'),45),max_weight:edge(n('max_weight'),140),
+      ...Object.fromEntries(['looking','positions','tribes','body_types','relationship','meet_at','nsfw','gender'].map(k=>[k,fd.getAll(k)]))};
+  }
+  async function presetAction(action){
+    const val=$('#qxPreset')?.value, row=val!==''?experience.presets[Number(val)]:null;
+    try{
+      if(action==='preset-apply'){if(!row)return;st.filters={...emptyFilters(),...row.filters};saveFilters();closeModal();resetGrid();st.deck=null;draw();return;}
+      if(action==='preset-delete'){if(!row||!confirm('Smazat sadu '+row.name+'?'))return;await experienceRpc('queero_filter_preset',{p_name:row.name,p_filters:null});}
+      else {const name=prompt('Název sady filtrů');if(!name?.trim())return;const f=$('#dFilters');await experienceRpc('queero_filter_preset',{p_name:name.trim().slice(0,40),p_filters:filterValues(new FormData(f))});}
+      await loadExperience();filtersModal();
+    }catch(e){toast(esc(errText(e)));}
+  }
+  function searchChat(){
+    const chat=st.chat;if(!chat)return;
+    modal('<form id="qxChatSearch" class="d-form"><h2>Hledat v konverzaci</h2><label class="field"><span>Text zprávy</span><input name="q" minlength="2" maxlength="100" required autofocus></label><button class="btn btn-grad">Hledat</button><div id="qxSearchResults" aria-live="polite"></div></form>');
+    const form=$('#qxChatSearch');form.addEventListener('submit',async e=>{
+      e.preventDefault();const node=$('#qxSearchResults'),btn=form.querySelector('button');btn.disabled=true;node.textContent='Hledám…';
+      try{const rows=await experienceRpc('queero_search_chat',{p_peer:chat.other,p_query:new FormData(form).get('q')});if(!node.isConnected)return;
+        node.innerHTML=rows.length?rows.map(r=>'<div class="qx-result"><small class="muted">'+(r.sender===uid()?'Ty':esc(chat.p.display_name))+' · '+esc(new Date(r.created_at).toLocaleString('cs-CZ'))+'</small><p>'+esc(r.body)+'</p></div>').join(''):'<p class="muted">Žádné výsledky.</p>';
+      }catch(e){if(node.isConnected)node.textContent=errText(e);}finally{btn.disabled=false;}
+    });
+  }
+  function queueDraft(chat,text){
+    if(!experience.ready||chat.owner!==uid())return;
+    chat.draftVersion=(chat.draftVersion||0)+1;chat.draftText=text;clearTimeout(chat.draftTimer);
+    chat.draftTimer=setTimeout(()=>flushDraft(chat),450);
+  }
+  function flushDraft(chat){
+    if(!chat||chat.owner!==uid()||chat.draftText===undefined)return;
+    clearTimeout(chat.draftTimer); const value=chat.draftText;delete chat.draftText;
+    chat.draftTask=(chat.draftTask||Promise.resolve()).catch(()=>{}).then(async()=>{if(uid()===chat.owner)await sb.rpc('queero_chat_option',{p_peer:chat.other,p_draft:value});}).catch(()=>{});
+  }
+  async function restoreDraft(chat){
+    if(!experience.ready)return;
+    try{const data=await experienceRpc('queero_chat_option',{p_peer:chat.other});const input=$('#dChatInput');
+      if(st.chat===chat&&!chat.draftVersion&&input&&typeof data?.draft==='string'){input.value=data.draft;try{if(data.draft)localStorage.setItem(draftKey(chat),data.draft);else localStorage.removeItem(draftKey(chat));}catch{}syncComposer();}
+    }catch{}
+  }
+  function stopVoiceRecording(){
+    const r=voiceRecording;if(!r)return;voiceRecording=null;clearTimeout(r.timer);clearInterval(r.clock);
+    if(r.record?.state==='recording')try{r.record.stop();}catch{}
+    r.stream?.getTracks().forEach(t=>t.stop());if(r.url)URL.revokeObjectURL(r.url);
+  }
+  async function recordVoice(){
+    const chat=st.chat;if(!chat||!experience.flags.voice)return;
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Tento prohlížeč nepodporuje hlasové zprávy.');return;}
+    modal('<div class="d-form"><h2>Hlasová zpráva</h2><p id="qxRecStatus" class="muted">Povol mikrofon a nahraj nejvýše 60 sekund.</p><div id="qxVoicePreview"></div><div class="btn-row"><button class="btn btn-ghost" id="qxVoiceStop" disabled>Ukončit nahrávání</button><button class="btn btn-grad" id="qxVoiceSend" disabled>Odeslat</button></div></div>','qx-record-modal');
+    const status=$('#qxRecStatus'), stop=$('#qxVoiceStop'), send=$('#qxVoiceSend');
+    const r=voiceRecording={chat,chunks:[],stream:null};
+    try {
+      r.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if(voiceRecording!==r||st.chat!==chat||uid()!==chat.owner){r.stream.getTracks().forEach(t=>t.stop());return;}
+      const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
+      if(!type)throw new Error('Nepodporovaný formát zvuku.');
+      r.record=new MediaRecorder(r.stream,{mimeType:type,audioBitsPerSecond:64000});r.started=Date.now();
+      r.record.ondataavailable=e=>{if(voiceRecording===r&&e.data.size)r.chunks.push(e.data);};
+      r.record.onstop=()=>{
+        r.stream.getTracks().forEach(t=>t.stop());clearInterval(r.clock);clearTimeout(r.timer);
+        if(voiceRecording!==r||!status.isConnected)return;
+        r.mime=r.record.mimeType.split(';')[0];r.duration=Math.min(61000,Date.now()-r.started);
+        r.blob=new Blob(r.chunks,{type:r.mime});if(r.blob.size>1200000||r.duration<200){status.textContent='Nahrávka je příliš dlouhá nebo krátká. Zavři a zkus znovu.';return;}
+        r.url=URL.createObjectURL(r.blob);$('#qxVoicePreview').innerHTML='<audio controls preload="metadata"></audio>';$('#qxVoicePreview audio').src=r.url;void voiceWave(r.blob).then(w=>{if(voiceRecording===r&&$('#qxVoicePreview'))$('#qxVoicePreview').insertAdjacentHTML('afterbegin',waveMarkup(w));});
+        stop.disabled=true;send.disabled=false;status.textContent='Zkontroluj nahrávku před odesláním.';
+      };
+      r.record.start();status.textContent='Nahrávám… 0 s';stop.disabled=false;
+      stop.onclick=()=>{if(r.record.state==='recording')r.record.stop();};r.timer=setTimeout(()=>stop.click(),60000);
+      r.clock=setInterval(()=>{if(status.isConnected)status.textContent='Nahrávám… '+Math.floor((Date.now()-r.started)/1000)+' s';},250);
+      send.onclick=async()=>{if(!r.blob||voiceRecording!==r||st.chat!==chat)return;send.disabled=true;
+        try{const bytes=new Uint8Array(await r.blob.arrayBuffer());let raw='';for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+          if(voiceRecording!==r||uid()!==chat.owner||st.chat!==chat)return;
+          r.nonce ||= crypto.randomUUID();const msg=await experienceRpc('queero_send_voice',{p_peer:chat.other,p_mime:r.mime,p_duration:r.duration,p_audio:btoa(raw),p_nonce:r.nonce});
+          if(st.chat===chat){if(!chat.msgs.some(m=>String(m.id)===String(msg.id)))chat.msgs.push(msg);closeModal();drawChatBody(true);loadConvos();}
+        }catch(e){if(status.isConnected)status.textContent=errText(e);}finally{send.disabled=false;}
+      };
+    }catch(e){if(voiceRecording===r){r.stream?.getTracks().forEach(t=>t.stop());status.textContent='Mikrofon není dostupný: '+errText(e);}}
+  }
+  async function playVoice(el,id){
+    const chat=st.chat;if(!chat)return;el.disabled=true;
+    try{const data=await experienceRpc('queero_voice_data',{p_id:id});if(!data||st.chat!==chat||!el.isConnected)return;
+      const blob=new Blob([Uint8Array.from(atob(data.audio),c=>c.charCodeAt(0))],{type:data.mime});const wave=await voiceWave(blob);if(st.chat!==chat||!el.isConnected)return;
+      const url=URL.createObjectURL(blob);if(!chat.voiceWaves)chat.voiceWaves=new Map();chat.voiceWaves.set(id,wave);chat.media.set('voice:'+id,url);drawChatBody();
+    }catch(e){toast(esc(errText(e)));}finally{el.disabled=false;}
+  }
+  async function voiceWave(blob){
+    let ctx;
+    try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return [];
+      ctx=new Audio();const b=await ctx.decodeAudioData(await blob.arrayBuffer());const d=b.getChannelData(0),n=32,a=[];
+      for(let i=0;i<n;i++){let max=0;for(let j=Math.floor(i*d.length/n);j<Math.floor((i+1)*d.length/n);j+=4)max=Math.max(max,Math.abs(d[j]));a.push(max);}
+      const peak=Math.max(...a,.01);return a.map(v=>Math.max(3,Math.round(v/peak*30)));
+    }catch{return [];}finally{try{await ctx?.close();}catch{}}
+  }
+  function waveMarkup(a){return a?.length?'<div class="qx-wave" aria-hidden="true">'+a.map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>':'';}
+  function voiceMarkup(m){const url=st.chat?.media.get('voice:'+m.voice_id);
+    return '<div class="qx-voice"><span>'+I('chat')+' Hlasová zpráva</span>'+(url?waveMarkup(st.chat?.voiceWaves?.get(m.voice_id))+'<audio controls preload="metadata" src="'+esc(url)+'"></audio>':'<button type="button" class="btn btn-ghost btn-sm" data-d="voice-play" data-id="'+esc(m.voice_id)+'">Načíst zvuk</button>')+'</div>';
+  }
+  let momentSeq=0;
+  async function momentViewer(id,step=0){
+    const rows=hubRows(), index=rows.findIndex(x=>x.id===id)+step,r=rows[index];
+    if(!r)return;const seq=++momentSeq,owner=uid();
+    modal('<div class="qx-moment" data-id="'+esc(r.id)+'"><div class="qx-row"><button class="icon-btn" data-d="moment-step" data-id="'+esc(r.id)+'" data-step="-1" '+(index===0?'disabled':'')+'>'+I('arrowLeft')+'</button><span>'+esc(r.display_name)+' · '+(index+1)+'/'+rows.length+'</span><button class="icon-btn" data-d="moment-step" data-id="'+esc(r.id)+'" data-step="1" '+(index===rows.length-1?'disabled':'')+'>'+I('arrowRight')+'</button></div>'+(r.body?'<p>'+esc(r.body)+'</p>':'')+(r.has_image?'<div id="qxMomentPhoto">Načítám…</div>':'')+'<div class="btn-row">'+hubHeartMarkup(r)+(r.author!==owner?'<button class="btn btn-ghost" data-d="moment-reply" data-id="'+esc(r.id)+'">Odpovědět</button>':'<button class="btn btn-ghost" data-d="moment-activity" data-id="'+esc(r.id)+'">Zobrazení a srdce</button>')+'</div></div>');
+    const viewer=$('.qx-moment');let swipeStart=null;
+    viewer?.addEventListener('touchstart',e=>{swipeStart=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null;},{passive:true});
+    viewer?.addEventListener('touchend',e=>{if(!swipeStart)return;const t=e.changedTouches[0],dx=t.clientX-swipeStart[0],dy=t.clientY-swipeStart[1];swipeStart=null;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.5)void momentViewer(r.id,dx<0?1:-1);},{passive:true});
+    if(r.author!==owner)void sb.rpc('queero_moment_seen',{p_id:r.id});
+    if(r.has_image){try{const data=await experienceRpc('nexo_community_photo',{p_id:r.id});const node=$('#qxMomentPhoto');if(seq!==momentSeq||!node||!data)return;const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/jpeg'}));const img=document.createElement('img');img.src=url;img.alt='Momentka';img.onload=()=>URL.revokeObjectURL(url);img.onerror=()=>URL.revokeObjectURL(url);node.replaceChildren(img);}catch{const node=$('#qxMomentPhoto');if(node)node.textContent='Fotka není dostupná.';}}
+  }
+  async function momentActivity(id){
+    try{const d=await experienceRpc('queero_moment_activity',{p_id:id});if(!d)return;
+      const names=rows=>rows.length?rows.map(r=>'<li>'+esc(r.name)+'</li>').join(''):'<li class="muted">Zatím nikdo</li>';
+      modal('<div class="d-form"><h2>Aktivita momentky</h2><h3>Zobrazení ('+d.viewers.length+')</h3><ul>'+names(d.viewers)+'</ul><h3>Srdce ('+d.hearts.length+')</h3><ul>'+names(d.hearts)+'</ul></div>');
+    }catch(e){toast(esc(errText(e)));}
+  }
+  async function replyMoment(id){
+    const r=hubRows().find(x=>x.id===id);if(!r)return;
+    await openChat(r.author);
+    const input=$('#dChatInput');if(st.chat?.other===r.author&&input){const prefix='Reaguji na tvoji momentku'+(r.body?' „'+r.body.slice(0,100)+'“':'')+': ';input.value=(prefix+input.value).slice(0,2000);saveDraft(st.chat,input.value);syncComposer();input.focus();}
+  }
+  function deviceName(agent=''){const os=/iPhone|iPad/.test(agent)?'iOS':/Android/.test(agent)?'Android':/Windows/.test(agent)?'Windows':/Macintosh/.test(agent)?'macOS':/Linux/.test(agent)?'Linux':'Neznámé zařízení';const browser=/Edg\//.test(agent)?'Edge':/Firefox\//.test(agent)?'Firefox':/Chrome\//.test(agent)?'Chrome':/Safari\//.test(agent)?'Safari':'';return os+(browser?' · '+browser:'');}
+  async function accountSessions(){
+    try{const rows=await experienceRpc('queero_my_sessions');modal('<div class="d-form"><h2>Přihlášené relace</h2><p class="muted small">Přehled relací účtu; neznamená, že jsou všechna zařízení právě online.</p>'+rows.map(r=>'<div class="qx-result"><b>'+esc(r.current?'Toto zařízení':deviceName(r.agent))+'</b><small>Vytvořena '+esc(new Date(r.created_at).toLocaleString('cs-CZ'))+'</small><small>Aktualizována '+esc(new Date(r.updated_at||r.created_at).toLocaleString('cs-CZ'))+'</small></div>').join('')+'</div>');}
+    catch(e){toast(esc(errText(e)));}
+  }
+
   /* ---------- Start ---------- */
   async function refreshAccessMode(redraw=true) {
     if(!sb || st.session)return;
@@ -2911,9 +3133,9 @@
       st.session = session;
       window.QueeroPhotos.session(sb,session?.user?.id||null);
       if(!session && changed){st.closed=true;st.authMode='login';setTimeout(()=>refreshAccessMode(true),0);}
-      if (changed) { applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
+      if (changed) { stopLive();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
-      else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);
+      else if (changed && session) {draw();setTimeout(() => loadMe().catch(() => { st.loadingAccount=false;st.loadError = true; draw(); }), 0);}
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });
     if (st.session) await loadMe(false);
@@ -2928,6 +3150,7 @@
     const { data, error } = await sb.from('profiles').select('*').eq('id', owner).maybeSingle();
     await account;
     if (uid() !== owner) return;
+    st.loadingAccount=false;
     if (error) { st.loadError = true; draw(); return; }
     st.loadError = false; st.me = mergeOwnProfile(data, owner);
     if (st.me && !st.me.sensitive_consent_at) setTimeout(refreshSensitiveConsent, 0);
@@ -2971,7 +3194,7 @@
     } catch { /* On a transient error, retry on focus instead of showing a duplicate prompt. */ }
   }
   window.addEventListener('focus', () => {
-    if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();void refreshSensitiveConsent();}
+    if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();void refreshSensitiveConsent();void loadExperience();}
   });
   document.addEventListener('visibilitychange', () => {if (!document.hidden) void refreshSensitiveConsent();});
   // A second device might already have the dialog open when consent is granted.

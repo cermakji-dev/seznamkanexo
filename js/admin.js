@@ -13,7 +13,7 @@
 
   const st = {
     ready: false, navOpen: false, session: null, account: null, tab: (location.hash || '').slice(1),
-    stats: null, events: null, past: false, members: null, q: '',
+    stats: null, operations: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
   };
@@ -232,6 +232,7 @@
   function overviewView() {
     if (!st.stats) { load('stats', () => rpc('admin_stats')); return pageHead('Přehled') + loadingView('Načítám přehled…'); }
     if(can('admin')&&st.access===null&&!errors.access)load('access',()=>rpc('queero_access_closed'));
+    if(st.operations===null&&!errors.operations)load('operations',async()=>{const t=performance.now();const data=await rpc('queero_admin_operations');return {...data,latency:Math.round(performance.now()-t)};});
     const s = st.stats, p = s.plans || {};
     const tile = (ic,label,value,note='',href='') => {
       const tag=href?'a':'div';
@@ -261,6 +262,11 @@
         </section>
       </div>
       ${group('Seznamka',tile('heart','Matche za 7 dní',num(s.matches_7d),`${num(s.matches_total)} celkem`)+tile('chat','Zprávy za 24 hodin',num(s.messages_24h),`${num(s.messages_7d)} za 7 dní`)+tile('bolt','Tapy za 7 dní',num(s.taps_7d))+tile('shield','Otevřená nahlášení',num(s.reports_open),'',can('admin','moderator')?'#nahlaseni':''))}
+      <section class="a-panel"><div class="a-panel-head"><div><h2>Provoz Queero</h2><p class="muted small">Aktuální kontrola připojení k databázi, nikoli historie dostupnosti.</p></div><button class="btn btn-ghost btn-sm" data-a="reload-operations">${I('refresh')} Zkontrolovat</button></div>
+        ${st.operations?`<div class="a-tiles">${tile('check','Databáze dostupná',num(st.operations.latency)+' ms',esc(new Date(st.operations.at).toLocaleTimeString('cs-CZ')))}${tile('mic','Hlasové zprávy za 24 h',num(st.operations.voice_24h))}${tile('image','Aktivní momentky',num(st.operations.moments_active))}</div>
+        ${can('admin')?`<div class="a-work-row"><span class="grow"><b>Hlasové zprávy</b><small>${st.operations.flags.voice?'Povoleno':'Vypnuto pro nové zprávy'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="voice" data-enabled="${!st.operations.flags.voice}">${st.operations.flags.voice?'Vypnout':'Zapnout'}</button></div>
+        <div class="a-work-row"><span class="grow"><b>Přidávání momentek</b><small>${st.operations.flags.moments?'Povoleno':'Vypnuto pro nové momentky'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="moments" data-enabled="${!st.operations.flags.moments}">${st.operations.flags.moments?'Vypnout':'Zapnout'}</button></div>`:''}`:`<p class="muted">${errors.operations?'Kontrola se nezdařila.':'Načítám stav…'}</p>`}
+      </section>
       ${group('Akce a členství',tile('calendar','Nadcházející akce',num(s.events_upcoming),'',can('admin')?'#akce':'')+tile('ticket','Rezervované vstupy',num(s.tickets_upcoming),`${num(s.tickets_unpaid)} platí u vstupu`)+tile('qr','Odbaveno za 30 dní',num(s.checked_in_30d),kc(s.revenue_30d||0))+tile('gem','Členové Queero+',num(p.plus||0),`${num(p.adfree)} Ad-Free, ${num(p.free)} Free`))}
     </section>`;
   }
@@ -633,7 +639,9 @@
     switch (a) {
       case 'close': closeModal(); break;
       case 'logout': await sb.auth.signOut(); break;
-      case 'reload-stats': reload('stats','access'); break;
+      case 'reload-stats': reload('stats','access','operations'); break;
+      case 'reload-operations': reload('operations');break;
+      case 'runtime-feature': {if(!can('admin')||el.disabled||!['voice','moments'].includes(id))break;el.disabled=true;try{await rpc('queero_admin_set_feature',{p_name:id,p_enabled:el.dataset.enabled==='true'});reload('operations');toast('Funkce aktualizována.');}catch{el.disabled=false;}break;}
       case 'nav-toggle': navOpen(!st.navOpen);break;
       case 'retry-section': if(el.dataset.key===sectionData[st.tab])reload(el.dataset.key);break;
       case 'clear-member-search': st.q='';reload('members');break;
@@ -865,7 +873,7 @@
       if(!changed)return;
       Object.keys(loading).forEach(k=>delete loading[k]);
       Object.keys(errors).forEach(k=>delete errors[k]);
-      Object.assign(st,{stats:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
+      Object.assign(st,{stats:null,operations:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
       closeModal();draw();
       setTimeout(async()=>{await loadAccount();draw();},0);
     });
