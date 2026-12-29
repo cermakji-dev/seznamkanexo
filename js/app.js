@@ -245,6 +245,20 @@
     ['Přednostní registrace na akce', '', '', 'ano'],
     ['Body Queero Rewards', '', '', '1 bod za 10 Kč'],
   ];
+  // Úvod: tři tarify jako přehledné karty (celé srovnání je na stránce Členství).
+  function planCards() {
+    const mine = live.session ? curPlan() : null;
+    return `<div class="h-plan-cards">${D.plans.map((p) => {
+      const price = planPrice(p.id);
+      return `<a class="h-plan ${p.popular ? 'is-plus' : ''} ${mine === p.id ? 'is-mine' : ''}" href="#clenstvi">
+        <span class="h-plan-name">${esc(p.name)}</span>
+        <span class="h-plan-price">${price ? `<b>${kc(price)}</b> měsíčně` : '<b>Zdarma</b>'}</span>
+        <span class="h-plan-lead">${esc(p.lead)}</span>
+        <ul>${p.features.slice(p.id === 'free' ? 0 : 1, p.id === 'free' ? 3 : 4).map((f) => `<li>${I('check')}<span>${esc(f)}</span></li>`).join('')}</ul>
+        <span class="h-plan-go">${mine === p.id ? 'Tvůj tarif' : p.id === 'free' ? 'Začít zdarma' : 'Zobrazit výhody'}</span>
+      </a>`;
+    }).join('')}</div>`;
+  }
   function plansTable() {
     const cell = (v) => (v === 'ano' ? `<span class="yes" aria-label="ano">${I('check')}</span>` : v ? esc(v) : '<span class="no" aria-label="ne">–</span>');
     return `<div class="t-wrap"><table class="t-plans">
@@ -313,7 +327,8 @@
       <section class="container h-plans" id="tarify">
         <h2>Členství</h2>
         <p class="h-sub">${esc(C.home.plans_text)}</p>
-        ${plansTable()}
+        ${planCards()}
+        <p class="h-plans-more"><a class="link" href="#clenstvi">Porovnat všechny výhody</a></p>
       </section>`;
     },
 

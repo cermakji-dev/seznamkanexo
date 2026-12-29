@@ -16,8 +16,8 @@
   const noMe = localStorage.getItem('mock-me') === 'none';
   const account = { user_id: ME, email: 'jakub@queero.test', display_name: 'Jakub', member_no: 1, plan, plan_until: null, roles, is_admin: roles.includes('admin'), points: 120 };
   const events = [
-    { id: 'e1', venue: 'pitch', title: 'Speed Dating 25–35', description: '8 minut, 10 rande.', category: 'Speed dating', starts_at: iso(now + 2 * D), price_czk: 190, capacity: 30, taken: 12, members_only: false, priority_until: null, published: true, bookable: true },
-    { id: 'e2', venue: 'heaven', title: 'Queero Night', description: 'Hlavní noc.', category: 'Party', starts_at: iso(now + 4 * D), price_czk: 250, capacity: 200, taken: 80, members_only: false, priority_until: null, published: true, bookable: true },
+    { id: 'e1', venue: 'pitch', title: 'Speed Dating 25–35', description: '8 minut, 10 rande.', category: 'Speed dating', starts_at: iso(now + 2 * D), price_czk: 190, my_price: 152, capacity: 30, taken: 12, members_only: false, priority_until: null, published: true, bookable: true },
+    { id: 'e2', venue: 'heaven', title: 'Queero Night', description: 'Hlavní noc.', category: 'Party', starts_at: iso(now + 4 * D), price_czk: 250, my_price: 200, capacity: 200, taken: 80, members_only: false, priority_until: null, published: true, bookable: true },
   ];
   const rpcs = {
     queero_access_closed: () => false,

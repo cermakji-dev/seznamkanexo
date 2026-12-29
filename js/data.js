@@ -11,13 +11,13 @@ window.NEXO_DATA = {
       missing: ['Reklamy v aplikaci', 'Bez členských slev'],
     },
     {
-      id: 'adfree', name: 'Dating Ad-Free', price: 99,
+      id: 'adfree', name: 'Ad-Free', price: 99,
       lead: 'Seznamka naplno, bez rušení.',
       features: ['Vše z Free', 'Bez reklam v seznamce', 'Neomezené lajky', 'Pokročilé filtry', 'Více fotek a možností profilu'],
       missing: ['Bez extra slev v e-shopu', 'Bez výhod na akce a kluby'],
     },
     {
-      id: 'plus', name: 'Queero+ Membership', price: 299, popular: true,
+      id: 'plus', name: 'Queero+', price: 299, popular: true,
       lead: 'Celý ekosystém v jednom členství.',
       features: ['Vše z Dating Ad-Free', '5–10% sleva v e-shopu', 'Sleva na vstupy do Heaven a The Pitch', 'Members-only eventy', 'Prioritní registrace na akce', 'Exkluzivní nabídky a merch', 'Queero Rewards (kredity / body)', 'Speciální funkce v seznamce'],
       missing: [],
