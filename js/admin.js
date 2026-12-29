@@ -507,7 +507,7 @@
 
   /* ================= OBSAH WEBU ================= */
   const CONTENT_FORMS = [
-    ['home', 'Úvodní stránka', [['claim', 'Hlavní věta', 'line'], ['lead', 'Podtitul', 'text'], ['dating_title', 'Nadpis sekce seznamky', 'line'], ['dating_text', 'Text sekce seznamky', 'text'], ['plans_text', 'Text u tarifů', 'text']]],
+    ['home', 'Úvodní stránka', [['claim', 'Hlavní věta', 'line'], ['lead', 'Podtitul', 'text'], ['dating_title', 'Nadpis sekce seznamky', 'line'], ['dating_text', 'Text sekce seznamky', 'text'], ['plans_text', 'Text u tarifů', 'text'], ['giphy_key','GIPHY API – veřejný klientský klíč pro chat','line']]],
     ['places', 'Rejstřík míst na úvodu', [['seznamka', 'Seznamka', 'line'], ['heaven', 'Heaven', 'line'], ['pitch', 'The Pitch', 'line'], ['friends', 'Friends', 'line'], ['shop', 'E-shop', 'line']]],
     ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
     ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
@@ -522,10 +522,11 @@
       return pageHead('Obsah webu', '', open) + loadingView('Načítám obsah…');
     }
     const cur = window.nexoMergeContent(st.content);
+    cur.home.giphy_key=st.content.find(row=>row.key==='home')?.value?.giphy_key || '';
     const meta = (k) => { const r = st.content.find((x) => x.key === k); return r ? `Upraveno ${when(r.updated_at)}` : 'Výchozí text'; };
     const field = (sec, [k, label, type]) => {
-      const v = cur[sec][k];
-      const ph = esc(DEF[sec][k]);
+      const v = cur[sec][k] ?? '';
+      const ph = esc(DEF[sec][k] ?? '');
       const wide = type === 'text' ? ' a-field-wide' : '';
       if (type === 'text') return `<label class="field${wide}"><span>${label}</span><textarea name="${k}" rows="3" placeholder="${ph}">${esc(v)}</textarea></label>`;
       if (type === 'number') return `<label class="field"><span>${label}</span><input name="${k}" type="number" min="0" max="100000" value="${esc(v)}" /></label>`;

@@ -568,7 +568,7 @@
       <p>Moderátor nahlášení posoudí, obvykle do 48 hodin, u podezření na nezletilého přednostně. Podle závažnosti může obsah odstranit, profil skrýt ze seznamky, nebo účet smazat. Když zasáhneme do tvého obsahu nebo účtu, napíšeme ti proč. S rozhodnutím můžeš nesouhlasit odpovědí na ${contact}, znovu ho posoudí jiný člen týmu.</p>
       <p>Pokud jde o trestný čin nebo ohrožení života, obrať se rovnou na Policii ČR (158).</p>`;
     if (kind === 'soukromi') body = `
-      <p class="lead">Seznamka pro LGBTQ+ komunitu pracuje s citlivými údaji. Proto jich sbíráme co nejméně, nikomu je neprodáváme a nepoužíváme reklamní ani analytické sledování.</p>
+      <p class="lead">Seznamka pro LGBTQ+ komunitu pracuje s citlivými údaji. Proto jich sbíráme co nejméně, nikomu je neprodáváme a nepoužíváme je pro cílení reklamy.</p>
       <h2>Kdo údaje zpracovává</h2>
       <p>Správcem je ${v('operator')}, IČO ${v('ico')}, ${v('address')}. Kontakt pro ochranu osobních údajů: ${contact}.</p>
       <h2>Jaké údaje a proč</h2>
@@ -583,6 +583,7 @@
       </tbody></table>
       <h2>Komu údaje předáváme</h2>
       <p>Nikomu k reklamě ani marketingu. Data jsou uložená na našem vlastním serveru v Praze. Webová písma načítáme ze služby Google Fonts a programovou knihovnu ze služby jsDelivr; tyto služby při načtení stránky vidí tvou IP adresu. Orgánům veřejné moci údaje předáme jen, když to ukládá zákon.</p>
+      <p>Při hledání GIFů dostává GIPHY hledaný výraz a informace o zobrazení, výběru a odeslání GIFu. Obrázky se načítají přímo z GIPHY, které tak vidí i IP adresu zařízení. Do zprávy ukládáme identifikátor GIFu. Text konverzace GIPHY nepředáváme.</p>
       <h2>Jak dlouho je uchováváme</h2>
       <p>Po dobu, kdy máš účet. Když účet smažeš (Profil → Nastavení → Smazat účet), smažeme hned profil, fotky, polohu, zprávy, lajky a matche. Záznamy o nahlášeních a zásazích moderátorů uchováváme nejdéle 3 roky kvůli ochraně ostatních uživatelů a případnému sporu.</p>
       <h2>Cookies a úložiště v prohlížeči</h2>

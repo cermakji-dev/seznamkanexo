@@ -1,6 +1,106 @@
 /* Queero Seznamka — skutečná seznamka nad Supabase (Tinder swipe + Grindr mřížka + realtime chat). */
 (() => {
   'use strict';
+  const gifs=(function setupGiphy(){
+ const token=id=>`[[queero-gif:${id}]]`;
+ const idOf=body=>typeof body==='string' && /^\[\[queero-gif:([A-Za-z0-9]{2,100})\]\]$/.exec(body)?.[1];
+ function fromLink(raw){
+  try{
+   const u=new URL(raw.trim());
+   if(u.protocol!=='https:'||u.username||u.password||u.port)return;
+   if(/^(www\.)?giphy\.com$/.test(u.hostname)){
+    const slug=/^\/(?:gifs|embed)\/([^/]+)\/?$/.exec(u.pathname)?.[1];
+    if(slug)return idOf(token(slug.split('-').pop()));
+   }
+   if(/^media[0-9]*\.giphy\.com$/.test(u.hostname))return /^\/media\/(?:[^/]+\/)?([A-Za-z0-9]{2,100})\/[^/]+\.(?:gif|webp|mp4)$/.exec(u.pathname)?.[1];
+  }catch{}
+ }
+ const media=id=>`https://media.giphy.com/media/${id}/giphy.gif`;
+ const bubble=id=>`<a class="qgif-bubble" href="https://giphy.com/gifs/${id}" target="_blank" rel="noopener noreferrer"><img class="msg-img" referrerpolicy="no-referrer" loading="lazy" src="${media(id)}" alt="Otevřít GIF na GIPHY"><small>Powered by GIPHY ↗</small></a>`;
+ const safeMedia=url=>{try{const u=new URL(url);return u.protocol==='https:'&&/^media\d*\.giphy\.com$/.test(u.host)?u.href:'';}catch{return '';}};
+ function ping(item,event){
+  const u=item?.analytics?.[event]?.url;
+  if(u?.startsWith('https://giphy-analytics.giphy.com/'))fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',mode:'no-cors',keepalive:true}).catch(()=>{});
+ }
+ async function open({chat,client,isCurrent,send,local}){
+  if(!chat||chat.sending||document.querySelector('#qGif'))return;
+  const dialog=document.createElement('dialog');dialog.id='qGif';dialog.setAttribute('aria-label','GIFy');
+  dialog.innerHTML=`<header><strong>GIFy</strong><a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Powered by GIPHY ↗</a><button type="button" aria-label="Zavřít">×</button></header>
+   <form><input type="search" autocomplete="off" maxlength="250" placeholder="Vlož odkaz z GIPHY" aria-label="Vyhledat GIF nebo vložit odkaz z GIPHY"><button class="btn btn-grad btn-sm">Ukázat</button></form>
+   <div class="qgif-actions"><button type="button" class="link">Ze zařízení</button><a class="link" href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Otevřít GIPHY ↗</a></div>
+   <small>Vyhledávání a obrázky načítá GIPHY. Text chatu se neposílá.</small>
+   <p role="status">Načítám…</p><div class="qgif-results"></div>
+   <footer><button class="btn btn-ghost btn-sm" hidden>Další GIFy</button><button class="btn btn-grad btn-sm" hidden>Odeslat GIF</button></footer>`;
+  document.body.append(dialog);
+  const el=s=>dialog.querySelector(s),field=el('input'),grid=el('.qgif-results'),status=el('[role=status]'),[more,submit]=dialog.querySelectorAll('footer button');
+  let key='',timer,request,selected,offset=0,query='',busy=false;
+  const alive=()=>dialog.open&&isCurrent();
+  const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){ping(e.target.item,'onload');observer.unobserve(e.target);}}, {root:grid,threshold:.5});
+  const close=()=>{clearTimeout(timer);request?.abort();observer.disconnect();dialog.close();dialog.remove();if(chat.closeGif===close)delete chat.closeGif;};
+  chat.closeGif=close;
+  dialog.oncancel=e=>{e.preventDefault();close();};
+  dialog.onkeydown=e=>e.stopPropagation();
+  el('header button').onclick=close;
+  el('.qgif-actions button').onclick=()=>{close();if(isCurrent())local();};
+  const reset=()=>{request?.abort();observer.disconnect();grid.replaceChildren();selected=null;more.hidden=submit.hidden=true;offset=0;};
+  function show(item){
+   const b=document.createElement('button'),img=document.createElement('img');
+   b.type='button';b.item=item;b.setAttribute('aria-pressed','false');
+   img.loading='lazy';img.referrerPolicy='no-referrer';img.alt=item.title||'GIF';
+   img.src=safeMedia(item.images?.fixed_width?.url)||media(item.id);
+   b.append(img);
+   if(item.username){const by=document.createElement('small');by.textContent='@'+item.username;b.append(by);}
+   b.onclick=()=>{
+    if(busy)return;
+    ping(item,'onclick');selected=item;
+    grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+    b.setAttribute('aria-pressed','true');submit.hidden=false;
+    img.src=safeMedia(item.images?.downsized?.url)||img.src;
+    status.textContent='GIF vybrán. Potvrď odeslání.';
+   };
+   grid.append(b);observer.observe(b);
+  }
+  async function search(append=false){
+   clearTimeout(timer);
+   if(!alive()||busy)return;
+   if(!append){reset();query=field.value.trim();}
+   const id=fromLink(query);
+   if(id){show({id});status.textContent='Vyber náhled pro odeslání.';return;}
+   if(/^https?:/i.test(query)){status.textContent='Vlož přímý odkaz na GIF z giphy.com.';return;}
+   if(!key){status.textContent='Zkopíruj odkaz na GIF z GIPHY a vlož ho sem.';return;}
+   const req=request=new AbortController();
+   more.hidden=true;status.textContent='Načítám…';
+   const url=new URL('https://api.giphy.com/v1/gifs/'+(query?'search':'trending'));
+   url.searchParams.set('api_key',key);
+   url.searchParams.set('limit','18');url.searchParams.set('offset',String(offset));url.searchParams.set('rating','pg-13');
+   if(query){url.searchParams.set('q',query);url.searchParams.set('lang','cs');}
+   try{
+    const r=await fetch(url,{signal:req.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!r.ok)throw Error(String(r.status));
+    const {data,pagination}=await r.json();
+    if(!alive()||req.signal.aborted)return;
+    for(const item of data)if(idOf(token(item.id)))show(item);
+    offset+=data.length;more.hidden=!data.length||offset>=Math.min(500,pagination?.total_count??offset);
+    status.textContent=!offset?'Nic jsme nenašli. Zkus jiné slovo.':query?'Výsledky hledání':'Populární na GIPHY';
+   }catch(e){if(!req.signal.aborted&&alive())status.textContent=e.message==='429'?'GIPHY má vyčerpaný limit. Zkus to později.':'GIPHY se nepodařilo načíst. Můžeš vložit odkaz nebo nahrát GIF.';}
+  }
+  el('form').onsubmit=e=>{e.preventDefault();search();};
+  field.oninput=()=>{clearTimeout(timer);reset();status.textContent='';timer=setTimeout(()=>search(),450);};
+  more.onclick=()=>search(true);
+  submit.onclick=async()=>{
+   if(!selected||!alive()||busy||chat.sending)return;
+   const item=selected;busy=true;submit.disabled=field.disabled=true;
+   try{if(await send(token(item.id)))ping(item,'onsent');}
+   finally{close();}
+  };
+  dialog.showModal();
+  try{const {data}=await client.from('site_content').select('value').eq('key','home').maybeSingle();key=String(data?.value?.giphy_key||'').trim();}catch{}
+  if(!alive())return;
+  if(key){field.placeholder='Hledej GIF nebo vlož odkaz';el('form button').textContent='Hledat';}
+  if(!selected)search();
+ }
+ return {idOf,fromLink,bubble,open};
+})();
   const I = window.ICONS;
   const cfg = window.NEXO_CONFIG;
   const $ = (s, r = document) => r.querySelector(s);
@@ -622,7 +722,7 @@
       st.unreadMsgs++;
       const p = await person(m.sender);
       const sticker = messageSticker(m);
-      const what = sticker ? `Samolepka: ${sticker.label}` : m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
+      const what = gifs.idOf(m.body) ? 'GIF · GIPHY' : sticker ? `Samolepka: ${sticker.label}` : m.kind === 'location' ? '📍 Poloha' : m.kind === 'album' ? '🔒 Sdílí s tebou soukromé album' : m.body ? m.body.slice(0, 60) : '📷 Fotka';
       if(!mutedChat(m.sender))toast(`${I('chat')} ${esc(p?.display_name || 'Nová zpráva')}: ${esc(what)}`);
       drawBadge();
     }
@@ -1312,6 +1412,7 @@
   const messageSticker = (m) => (!m.image_path && (!m.kind || m.kind === 'text') ? parseSticker(m.body) : undefined);
   const stickerArt = (item) => `<img class="d-sticker-art" src="../assets/stickers/${item.id}.webp" width="320" height="320" alt="${esc(item.label)}" decoding="async" loading="lazy" draggable="false" />`;
   const preview = (c) => {
+    if(gifs.idOf(c.last_body))return 'GIF · GIPHY';
     if (c.last_kind === 'location') return `${I('pin', 'ic-xs')} Poloha`;
     if (c.last_kind === 'album') return `${I('lock', 'ic-xs')} Soukromé album`;
     if (c.last_has_image && !c.last_body) return `${I('image', 'ic-xs')} Obrázek`;
@@ -1862,6 +1963,7 @@
     if (!chat) return;
     flushDraft(chat);
     closePhotoViewer();
+    chat.closeGif?.();
     clearInterval(chat.photoClock);
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
     chat.resizeObserver?.disconnect(); chat.mediaObserver?.disconnect();
@@ -1894,7 +1996,7 @@
     $('#attachMenu')?.setAttribute('hidden','');
     drawComposePreview(); syncComposer();
   }
-  const msgSummary = (m) => !m ? 'Starší zpráva' : messageSticker(m) ? 'Samolepka: ' + messageSticker(m).label
+  const msgSummary = (m) => !m ? 'Starší zpráva' : gifs.idOf(m.body) ? 'GIF · GIPHY' : messageSticker(m) ? 'Samolepka: ' + messageSticker(m).label
     : m.kind === 'location' ? 'Poloha' : m.kind === 'album' ? 'Soukromé album' : m.image_path || m._localUrl ? (m.body || 'Fotka') : m.body || 'Zpráva';
   const chatMessage = (chat, id) => chat.msgs.find((m) => String(m.id) === String(id));
   function drawComposePreview() {
@@ -1965,7 +2067,7 @@
             <button type="button" data-d="send-location">${I('pin')} Moje poloha</button>
             <button type="button" data-d="album-share" data-id="${p.id}">${I('lock')} Soukromé album</button>
           </div></div>
-        <button type="button" class="round round-ghost" data-d="gif-select" aria-label="Přidat GIF ze zařízení" title="Přidat GIF ze zařízení"><b style="font-size:12px;letter-spacing:-.03em">GIF</b></button>
+        <button type="button" class="round round-ghost" data-d="gif-select" aria-label="Vybrat GIF" title="GIFy z GIPHY nebo ze zařízení"><b style="font-size:12px;letter-spacing:-.03em">GIF</b></button>
         <input hidden type="file" id="dGifFile" data-d="chat-gif" accept="image/gif,.gif" />
         <div class="d-compose-input"><textarea id="dChatInput" name="message" rows="1" autocomplete="off" enterkeyhint="enter" autocapitalize="sentences" placeholder="Napiš zprávu…" maxlength="2000" aria-label="Zpráva"></textarea><button type="submit" class="round d-send" aria-label="Odeslat" disabled>${I('send')}</button></div>
       </form>
@@ -2053,6 +2155,7 @@
     if(m.voice_id)return voiceMarkup(m);
     const sticker = messageSticker(m);
     if (sticker) return stickerArt(sticker);
+    const gifId=gifs.idOf(m.body); if(gifId && !m.image_path)return gifs.bubble(gifId);
     if (m.kind === 'location') {
       const dist = st.coords ? fmtDist(Math.round(distM(st.coords.lat, st.coords.lng, m.lat, m.lng) / 10) * 10) : '';
       return `<a class="msg-loc" href="https://mapy.cz/zakladni?x=${m.lng}&y=${m.lat}&z=17&source=coor&id=${m.lng}%2C${m.lat}" target="_blank" rel="noopener">${I('map')}<span><b>${mine ? 'Poslal jsi polohu' : 'Poloha'}</b><small>${dist && !mine ? `${dist} od tebe, ` : ''}otevřít v Mapy.cz</small></span></a>`;
@@ -2640,7 +2743,19 @@
       case 'chat-tone': setChatTone(el.dataset.k);break;
       case 'chat-menu': { if(st.chat && $('#chatMenu')?.hidden) $('#chatHead').innerHTML=chatHead(st.chat.p); const m = $('#chatMenu'); m.hidden = !m.hidden; $('#attachMenu')?.setAttribute('hidden', ''); break; }
       case 'attach': { const m = $('#attachMenu'); m.hidden = !m.hidden; $('#chatMenu')?.setAttribute('hidden', ''); break; }
-      case 'gif-select': $('#dGifFile')?.click(); break;
+      case 'gif-select': {
+        const chat=st.chat;
+        if(!chat || chat.sending)break;
+        await gifs.open({chat,client:sb,isCurrent:()=>st.chat===chat && chat.owner===uid(),
+          local:()=>$('#dGifFile')?.click(),
+          send:async body=>{
+            chat.sending=true; syncComposer();
+            try{return await sendMessage(body);}
+            catch(e){toast(esc(errText(e)));return false;}
+            finally{chat.sending=false;if(st.chat===chat)syncComposer();}
+          }});
+        break;
+      }
       case 'send-location': {
         $('#attachMenu')?.setAttribute('hidden', '');
         toast(`${I('pin')} Zjišťuji polohu…`);

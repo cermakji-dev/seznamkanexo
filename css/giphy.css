@@ -1,0 +1,20 @@
+#qGif{width:min(510px,94vw);max-height:88dvh;margin:auto;padding:18px;border:1px solid var(--line2);border-radius:24px;background:var(--panel-solid);color:var(--fg);box-shadow:0 20px 70px #0005;overflow:auto;overscroll-behavior:contain}
+#qGif::backdrop{background:#09061599;backdrop-filter:blur(5px)}
+#qGif :is(header,form,footer,.qgif-actions){position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;margin:0 0 12px;background:none;border:0}
+#qGif header strong{font-size:23px}
+#qGif header a{margin-left:auto;font-size:13px;font-weight:700}
+#qGif header button{font-size:26px;width:36px;color:inherit;background:none;border:none}
+#qGif input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;color:inherit;background:var(--surface);font-size:16px}
+#qGif :is(small,[role=status]){font-size:13px;color:var(--text-2)}
+#qGif [role=status]{margin:10px 0}
+#qGif .qgif-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:40dvh;overflow:auto;overscroll-behavior:contain;padding:3px}
+#qGif .qgif-results button{position:relative;overflow:hidden;border:0;background:var(--surface);padding:0;border-radius:12px;cursor:pointer;aspect-ratio:1}
+#qGif .qgif-results img{width:100%;height:100%;object-fit:contain;display:block}
+#qGif .qgif-results small{position:absolute;bottom:0;left:0;right:0;font-size:10px;color:white;background:#0009;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#qGif .qgif-results [aria-pressed=true]{outline:3px solid var(--violet)}
+#qGif footer{margin:12px 0 0;justify-content:flex-end}
+#qGif [hidden]{display:none!important}
+.qgif-bubble{display:grid;gap:4px;max-width:min(240px,55vw)}
+.qgif-bubble img{width:100%;max-height:280px;object-fit:contain;border-radius:12px}
+.qgif-bubble small{font-size:11px;font-weight:600}
+@media(max-width:440px){#qGif .qgif-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
