@@ -77,3 +77,23 @@ html[data-theme=color] body.dating-app {
 .dating-app .d-theme-preview[data-preview=dark] i:last-child {background:#d99bd1;}
 .dating-app .d-theme-preview[data-preview=light] i:last-child {background:#88336f;}
 .dating-app .d-theme-preview[data-preview=color] i:last-child {background:#963772;}
+
+/* Private beta login: never reveal page chrome before the session check. */
+body.site:not(.admin).access-locked > :is(.topbar,.footer,.tabbar),
+body.dating-app.access-locked > .app-bar {display:none!important;}
+body.site:not(.admin).access-locked > #app {min-height:100vh;min-height:100dvh;}
+.queero-gate {min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;}
+.queero-gate-card {width:min(100%,410px);padding:clamp(24px,5vw,36px);background:var(--surface);border:1px solid var(--line2);border-radius:20px;box-shadow:0 12px 50px #0002;}
+.queero-gate-logo {display:block;width:178px;margin:0 auto 20px;}
+.queero-gate-note {text-align:center;color:var(--muted);font-size:14px;margin:0 0 24px;}
+.queero-gate-card .w-auth {gap:14px;}
+.queero-gate-card .w-auth h2 {font-size:25px;}
+.queero-gate-card .w-auth .field input {width:100%;height:48px;}
+body.dating-app.access-locked .d-page {width:100%;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;}
+body.dating-app.access-locked #dating-root {width:min(100%,410px);}
+body.dating-app.access-locked .d-auth-entry {display:block;width:100%;min-height:0;margin:0;padding:0;}
+body.dating-app.access-locked .d-auth-intro {display:none!important;}
+body.dating-app.access-locked .d-auth-card {width:100%;margin:0;padding:clamp(24px,5vw,36px);}
+body.dating-app.access-locked .d-auth-links:empty {display:none;}
+.queero-access-setting {max-width:560px;padding:24px;margin-top:18px;}
+.queero-access-setting .btn {margin-top:8px;}

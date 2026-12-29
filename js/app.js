@@ -28,13 +28,24 @@
   const sb = window.supabase && CFG ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
   }) : null;
-  const live = { session: null, account: null, accountSeq: 0, events: null, eventsErr: false, tickets: null, busy: false };
+  const live = { closed: true, session: null, account: null, accountSeq: 0, events: null, eventsErr: false, tickets: null, busy: false };
   let C = window.nexoMergeContent ? window.nexoMergeContent([]) : window.NEXO_CONTENT_DEFAULTS;
   const planPrice = (id) => (id === 'plus' ? Number(C.plans.plus_price) : id === 'adfree' ? Number(C.plans.adfree_price) : 0);
   async function loadContent() {
     if (!sb || !window.nexoMergeContent) return;
     const { data, error } = await sb.from('site_content').select('key,value');
     if (!error) C = window.nexoMergeContent(data);
+  }
+  async function loadAccess() {
+    try { const {data,error}=await sb.rpc('queero_access_closed'); live.closed=!!error || data!==false; }
+    catch { live.closed=true; }
+  }
+  async function refreshAccess() {
+    if (!sb || live.session || !live.booted) return;
+    const before=live.closed; await loadAccess();
+    if(live.session || before===live.closed)return;
+    if(live.closed){closeModal();live.events=null;live.tickets=null;render();}
+    else {await Promise.all([loadContent(),loadEvents()]);render();}
   }
   const curPlan = () => live.account?.plan || 'free';
   const isPlus = () => curPlan() === 'plus';
@@ -445,7 +456,7 @@
 
   /* ---------- Komponenty ---------- */
   function authForm(mode) {
-    const up = mode === 'signup';
+    const up = !live.closed && mode === 'signup';
     return `<form class="w-auth d-form" id="wAuth" data-mode="${mode}">
       <h2>${up ? 'Nový účet' : 'Přihlášení'}</h2>
       <p class="muted small">Stejný účet platí na webu i v seznamce.</p>
@@ -454,7 +465,7 @@
       ${up ? `<label class="check"><input type="checkbox" required /> Je mi 18 nebo více let</label>` : ''}
       <p class="w-err" role="alert" hidden></p>
       <button class="btn btn-grad btn-block">${up ? 'Založit účet' : 'Přihlásit se'}</button>
-      <button type="button" class="link" data-act="auth-mode" data-m="${up ? 'login' : 'signup'}">${up ? 'Už mám účet' : 'Založit nový účet'}</button>
+      ${!live.closed ? `<button type="button" class="link" data-act="auth-mode" data-m="${up ? 'login' : 'signup'}">${up ? 'Už mám účet' : 'Založit nový účet'}</button>` : ''}
     </form>`;
   }
   function authModal(mode) {
@@ -804,7 +815,7 @@
       const btn = f.querySelector('button.btn');
       btn.disabled = true;
       let res;
-      if (f.dataset.mode === 'signup') {
+      if (f.dataset.mode === 'signup' && !live.closed) {
         res = await sb.rpc('test_signup', { p_email: email, p_password: password });
         if (!res.error) res = await sb.auth.signInWithPassword({ email, password });
       } else {
@@ -914,6 +925,13 @@
   let shopCat = 'all';
   function render() {
     const r = route();
+    const locked = !live.session && (!live.booted || live.closed);
+    document.body.classList.toggle('access-locked',locked);
+    if (locked) {
+      app.innerHTML = `<section class="queero-gate"><div class="queero-gate-card"><span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span>${!live.booted ? '<p class="muted" role="status">Načítám…</p>' : `<p class="queero-gate-note">Přístup je pouze pro existující účty.</p>${sb ? authForm('login') : '<p class="muted">Přihlášení není dostupné. Obnov stránku.</p>'}`}</div></section>`;
+      document.title='Přihlášení — Queero';
+      return;
+    }
     if (r.name === 'seznamka') { location.replace('app/'); return; }
     const view = r.name === '' ? views.home : views[r.name] || views.notfound;
     const sameRoute = lastRoute === r.name;
@@ -930,23 +948,34 @@
   async function boot() {
     render();
     if (!sb) { live.booted = true; live.events = []; live.eventsErr = true; render(); return; }
-    const { data } = await sb.auth.getSession();
-    live.session = data.session;
-    await Promise.all([loadAccount(), loadEvents(), loadContent()]);
+    try {
+      const { data } = await sb.auth.getSession();
+      if(data.session) {
+        const {data:verified,error}=await sb.auth.getUser();
+        live.session=!error&&verified.user?.id===data.session.user.id ? data.session : null;
+      }
+    } catch {live.session=null;}
+    await loadAccess();
+    if(live.session || !live.closed) await Promise.all([loadAccount(), loadEvents(), loadContent()]);
     live.booted = true;
     render();
     sb.auth.onAuthStateChange((event, session) => {
+      if(event==='INITIAL_SESSION')return;
       const changed = (session?.user?.id || null) !== (live.session?.user?.id || null);
       live.session = session;
       if (!changed) return;
       live.accountSeq++; live.account = null; window.NexoStaffNav?.update(null);
       live.tickets = null;
+      live.events = null;
+      if(!session){live.closed=true;closeModal();render();}
       setTimeout(async () => {
-        await Promise.all([loadAccount(), loadEvents()]);
+        await loadAccess();
+        if(live.session || !live.closed) await Promise.all([loadAccount(),loadEvents(),loadContent()]);
         render();
       }, 0);
     });
   }
-  window.addEventListener('focus', () => { if (live.session && sb) loadAccount().then(() => renderChrome(route().name)); });
+  window.addEventListener('focus', () => { if (live.session && sb) loadAccount().then(() => renderChrome(route().name)); else refreshAccess(); });
+  setInterval(()=>{if(!document.hidden)refreshAccess();},30000);
   boot();
 })();

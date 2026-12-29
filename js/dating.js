@@ -80,7 +80,7 @@
   }
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
-    view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', busy: false,
+    view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', closed: true, busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
@@ -95,7 +95,7 @@
   const uid = () => st.session?.user?.id;
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hue = (id) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  const photoUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+  const photoUrl = (path) => window.QueeroPhotos.url(path);
   const fmtDist = (m) => (m == null ? '' : m < 1000 ? `${m} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`);
   const ageOf = (bd) => { const d = new Date(bd), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
   const ago = (ts) => {
@@ -432,7 +432,7 @@
 
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
-    if (ph) return `<div class="d-av ${cls}"><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" decoding="async" /></div>`;
+    if (ph) return `<div class="d-av ${cls}"><img data-queero-photo="${esc(ph)}" alt="" loading="lazy" decoding="async" /></div>`;
     const name = String(p.display_name || '').trim();
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('cs-CZ');
     const tone = hue(p.id || p.other || name || 'x') % 4;
@@ -769,6 +769,7 @@
     if (!window.supabase) { st.root.innerHTML = `<div class="empty glass">${I('x')}<h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a obnov stránku.</p></div>`; return; }
     if (st.loadError) { st.root.innerHTML = `<div class="empty glass"><h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a zkus to znovu.</p><button class="btn btn-grad" data-d="retry-load">Zkusit znovu</button></div>`; return; }
     if (!st.booted) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
+    document.body.classList.toggle('access-locked', !st.session && st.closed);
     if (!st.session) { st.root.innerHTML = authView(); return; }
     if (!st.me) { st.root.innerHTML = onboardingView(); return; }
     const sameView = st.drawnView === st.view && st.drawnOwner === uid();
@@ -811,15 +812,16 @@
   }
 
   function authView() {
-    const signup = st.authMode === 'signup';
+    const signup = !st.closed && st.authMode === 'signup';
     const reset = st.authMode === 'reset';
     return `<div class="d-auth d-auth-entry">
-      <section class="d-auth-intro">
+      <section class="d-auth-intro" ${st.closed ? 'hidden' : ''}>
         <h1>Místo, kde můžeš<br> být sám sebou.</h1>
         <p>Seznamka pro kluky. Poznej někoho, s kým si budeš rozumět — na rande, přátelství nebo příjemný chat.</p>
         <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
       </section>
       <section class="d-auth-card glass">
+        ${st.closed ? '<span class="queero-logo queero-gate-logo" role="img" aria-label="Queero">Queero</span><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>' : ''}
         <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
           <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v Queero.'}</p></div>
         <form id="dAuth" class="d-form">
@@ -830,7 +832,7 @@
           <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
         <div class="d-auth-links">
-          ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
+          ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : st.closed ? '' : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
         </div>
       </section>
     </div>`;
@@ -1147,7 +1149,7 @@
   function swipeCard(p, isTop) {
     const ph = p.photos || [];
     return `<article class="pcard ${isTop ? 'top' : ''}" data-id="${p.id}" data-i="0">
-      ${ph.length ? `<img class="pcard-img" src="${esc(photoUrl(ph[0]))}" alt="" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
+      ${ph.length ? `<img class="pcard-img" data-queero-photo="${esc(ph[0])}" alt="" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
       <div class="stamp stamp-like" aria-hidden="true">Líbí</div><div class="stamp stamp-nope" aria-hidden="true">Další</div>
       <div class="pcard-info">
         <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
@@ -1374,7 +1376,7 @@
         <p class="muted small">Vidí je všichni. První fotka je hlavní, hvězdičkou nastavíš jinou. Polohu a údaje z fotoaparátu před nahráním mažeme.</p></div>
         <div class="d-photos d-pro-grid">
           ${slots.map((ph, i) => ph
-            ? `<div class="d-photo"><img src="${esc(photoUrl(ph))}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní" aria-label="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
+            ? `<div class="d-photo"><img data-queero-photo="${esc(ph)}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní" aria-label="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
             : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
         </div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>${I('lock')} Soukromé album <small class="muted">${album.length} z 12</small></h3>
@@ -1561,7 +1563,7 @@
       </header>
       <div class="d-profile-layout">
         <section class="d-profile-media" aria-label="Fotografie">
-          ${ph.length ? `<div class="d-gallery" id="dProfileGallery">${ph.map((x, i) => `<img src="${esc(photoUrl(x))}" alt="Fotografie ${i + 1}" loading="${i > 1 ? 'lazy' : 'eager'}" decoding="async" draggable="false" />`).join('')}</div>
+          ${ph.length ? `<div class="d-gallery" id="dProfileGallery">${ph.map((x, i) => `<img data-queero-photo="${esc(x)}" alt="Fotografie ${i + 1}" loading="${i > 1 ? 'lazy' : 'eager'}" decoding="async" draggable="false" />`).join('')}</div>
             ${ph.length > 1 ? `<div class="d-gallery-controls"><button class="icon-btn" data-d="gallery-step" data-step="-1" aria-label="Předchozí fotografie" disabled>${I('arrowLeft')}</button><span id="dGalleryCounter" aria-live="polite">1 / ${ph.length}</span><button class="icon-btn" data-d="gallery-step" data-step="1" aria-label="Další fotografie">${I('arrowRight')}</button></div>` : ''}` : `<div class="d-profile-no-photo">${I('user')}<span>Bez profilové fotografie</span></div>`}
         </section>
         <section class="d-profile-body">
@@ -1613,10 +1615,9 @@
     const path = p.photos?.[0];
     if (!path) return;
     const image = new Image();
-    image.src = photoUrl(path);
-    if (typeof image.decode !== 'function') return;
     let timer;
-    await Promise.race([image.decode().catch(() => {}), new Promise((resolve) => { timer = setTimeout(resolve, 140); })]);
+    const ready=photoUrl(path).then(source=>{if(!source)return;image.src=source;return typeof image.decode==='function'?image.decode().catch(()=>{}):undefined;});
+    await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,140);})]);
     clearTimeout(timer);
   }
   function swapProfileContent(html, direction) {
@@ -1684,7 +1685,7 @@
     const ids = profileList(id), index = ids.indexOf(id);
     for (const n of [ids[index - 1], ids[index + 1]]) {
       const path = st.people[n]?.photos?.[0];
-      if (path) { const image = new Image(); image.src = photoUrl(path); }
+      if(path) photoUrl(path);
     }
     if (st.view === 'grid' && index >= ids.length - 3 && st.gridMore && !st.gridError) loadGrid();
   }
@@ -2297,7 +2298,7 @@
     let i = Number(card.dataset.i) + (e.clientX - r.left > r.width / 2 ? 1 : -1);
     i = (i + ph.length) % ph.length;
     card.dataset.i = i;
-    card.querySelector('.pcard-img').src = photoUrl(ph[i]);
+    window.QueeroPhotos.set(card.querySelector('.pcard-img'),ph[i]);
     card.querySelectorAll('.pcard-dots i').forEach((d, k) => d.classList.toggle('on', k === i));
   }
 
@@ -2343,7 +2344,7 @@
         if(status.isConnected)status.textContent=ok?'Zvuk byl spuštěn. Pokud ho neslyšíš, zkontroluj hlasitost médií a tichý režim.':'Prohlížeč zvuk zablokoval nebo nepodporuje. Zkontroluj povolení zvuku a zkus tlačítko znovu.';
         break;
       }
-      case 'auth-mode': if (!st.busy) { st.authMode = el.dataset.m; draw(); } break;
+      case 'auth-mode': if (!st.busy && (!st.closed || el.dataset.m !== 'signup')) { st.authMode = el.dataset.m; draw(); } break;
       case 'auth-password': {
         const input = el.closest('.d-input-wrap')?.querySelector('input');
         if (!input) break;
@@ -2725,7 +2726,7 @@
       let res;
       const redirect = location.origin + location.pathname;
       try {
-      if (st.authMode === 'signup') {
+      if (st.authMode === 'signup' && !st.closed) {
         // Testovací provoz: účet se založí rovnou potvrzený, bez e-mailu
         res = await sb.rpc('test_signup', { p_email: email, p_password: password });
         if (!res.error) res = await sb.auth.signInWithPassword({ email: email.toLowerCase(), password });
@@ -2840,6 +2841,16 @@
   });
 
   /* ---------- Start ---------- */
+  async function refreshAccessMode(redraw=true) {
+    if(!sb || st.session)return;
+    let closed=true;
+    try{const {data,error}=await sb.rpc('queero_access_closed');closed=!!error||data!==false;}catch{}
+    if(st.session)return;
+    const changed=st.closed!==closed;st.closed=closed;
+    if(closed&&st.authMode==='signup')st.authMode='login';
+    if(redraw&&changed)draw();
+  }
+  setInterval(()=>{if(!document.hidden&&st.booted&&!st.session)refreshAccessMode();},30000);
   async function boot() {
     if (st.booted || !window.supabase) return;
     st.filters = emptyFilters();
@@ -2848,6 +2859,8 @@
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     st.session = data.session;
+    window.QueeroPhotos.session(sb,st.session?.user?.id||null);
+    if(!st.session) await refreshAccessMode(false);
     st.filters = loadFilters();
     if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
     sb.auth.onAuthStateChange((event, session) => {
@@ -2855,6 +2868,8 @@
       const changed = session?.user?.id !== previous;
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); } catch {} }
       st.session = session;
+      window.QueeroPhotos.session(sb,session?.user?.id||null);
+      if(!session && changed){st.closed=true;st.authMode='login';setTimeout(()=>refreshAccessMode(true),0);}
       if (changed) { applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }
       else if (changed && session) setTimeout(() => loadMe().catch(() => { st.loadError = true; draw(); }), 0);

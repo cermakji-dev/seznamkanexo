@@ -15,7 +15,7 @@
     session: null, account: null, tab: (location.hash || '').slice(1),
     stats: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
-    content: null, testers: null, audit: null, aq: '',
+    content: null, testers: null, audit: null, aq: '', access: null,
   };
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
@@ -32,6 +32,7 @@
     ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
     ['nahlaseni', 'Nahlášení', 'shield', ['admin', 'moderator']],
     ['obsah', 'Obsah webu', 'sparkle', ['admin']],
+    ['nastaveni', 'Přístup', 'lock', ['admin']],
     ['testovani', 'Testování', 'flame', ['admin', 'tester']],
     ['zaznam', 'Záznam změn', 'clock', ['admin']],
   ];
@@ -69,7 +70,7 @@
     if (/already registered/i.test(m)) return 'Tento e-mail už je registrovaný.';
     return m;
   };
-  const photoUrl = (path) => sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+
   function toast(msg) {
     const t = $('#toast');
     t.innerHTML = msg;
@@ -130,11 +131,20 @@
       + `<button class="a-logout" data-a="logout" title="Odhlásit ${esc(st.account.email)}" aria-label="Odhlásit">${I('logout')}</button>`;
     const view = {
       prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
-      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView,
+      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView,
     }[st.tab];
     app.innerHTML = view();
   }
 
+  function accessView() {
+    if(st.access===null){load('access',()=>rpc('queero_access_closed'));return '<p class="muted">Načítám nastavení…</p>';}
+    if(typeof st.access!=='boolean')return '<p class="muted">Nastavení se nepodařilo načíst.</p><button class="btn btn-ghost" data-a="access-reload">Zkusit znovu</button>';
+    return `<section><h1 class="a-h">Přístup do Queero</h1><div class="glass queero-access-setting">
+      <h2>${st.access?'Pouze přihlášení':'Veřejný provoz'}</h2>
+      <p class="muted">${st.access?'Web i seznamka jsou uzamčené. Přihlásit se mohou existující účty, nové účty přidává správce nebo tester.':'Úvodní web je veřejný, registrace do seznamky je otevřená.'}</p>
+      <button class="btn btn-grad" data-a="access-change" data-closed="${st.access?'0':'1'}">${st.access?'Otevřít veřejnosti':'Uzamknout – pouze přihlášení'}</button>
+    </div></section>`;
+  }
   function loginView() {
     return `<form class="a-login w-auth d-form" id="aLogin">
       <h1>Administrace</h1>
@@ -318,7 +328,7 @@
   const FILTERS = { all: 'Všechny', reported: 'Nahlášené', unverified: 'Neověřené', verified: 'Ověřené', hidden: 'Skryté', photos: 'S fotkami', demo: 'Ukázkové' };
   function profilesView() {
     if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return `<p class="muted">Načítám profily…</p>`; }
-    const av = (p) => p.photos?.[0] ? `<img src="${esc(photoUrl(p.photos[0]))}" alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
+    const av = (p) => p.photos?.[0] ? `<img data-queero-photo="${esc(p.photos[0])}" alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
     return `<section>
       <div class="a-bar"><h1 class="a-h">Seznamka</h1>
         <form id="aPSearch" class="a-search"><input name="q" value="${esc(st.pq)}" placeholder="Jméno nebo e-mail" aria-label="Hledat profil" /><button class="btn btn-ghost">Hledat</button></form></div>
@@ -337,7 +347,7 @@
             </div>
             ${p.bio ? `<p class="small">${esc(p.bio)}</p>` : ''}
             ${(p.looking_for || []).length || (p.tags || []).length ? `<p class="small muted">${[...(p.looking_for || []).map((k) => LOOKING[k] || k), ...(p.tags || [])].map(esc).join(', ')}</p>` : ''}
-            ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img src="${esc(photoUrl(ph))}" alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
+            ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img data-queero-photo="${esc(ph)}" alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
             <div class="a-prof-actions">
               <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : 'Ověřit'}</button>
               <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? 'Znovu zobrazit' : 'Skrýt ze seznamky'}</button>
@@ -504,6 +514,16 @@
       case 'close': closeModal(); break;
       case 'logout': await sb.auth.signOut(); break;
       case 'reload-stats': reload('stats'); break;
+      case 'access-reload': if(can('admin'))reload('access'); break;
+      case 'access-change': {
+        if(!can('admin')||el.disabled)break;
+        const closed=el.dataset.closed==='1';
+        if(!closed&&!confirm('Opravdu umožnit veřejný přístup a nové registrace?'))break;
+        el.disabled=true;
+        try{st.access=await rpc('queero_admin_set_access',{p_closed:closed});toast(closed?'Queero je uzamčené.':'Queero je otevřené veřejnosti.');draw();}
+        catch{el.disabled=false;}
+        break;
+      }
       case 'past': st.past = el.checked; reload('events'); break;
       case 'new-event': eventForm(); break;
       case 'edit-event': eventForm((st.events || []).find((x) => x.id === id)); break;
@@ -687,13 +707,15 @@
     if (!sb) return;
     const { data } = await sb.auth.getSession();
     st.session = data.session;
+    window.QueeroPhotos.session(sb,st.session?.user?.id||null);
     await loadAccount();
     draw();
     sb.auth.onAuthStateChange(async (event, session) => {
       const changed = (session?.user?.id || null) !== (st.session?.user?.id || null);
       st.session = session;
+      window.QueeroPhotos.session(sb,session?.user?.id||null);
       if (!changed) return;
-      Object.assign(st, { stats: null, events: null, members: null, profiles: null, reports: null, content: null, testers: null, audit: null });
+      Object.assign(st, { stats: null, events: null, members: null, profiles: null, reports: null, content: null, testers: null, audit: null, access: null });
       st.account = null;
       draw();
       await loadAccount();
