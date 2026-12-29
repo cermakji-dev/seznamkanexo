@@ -185,6 +185,7 @@
   /* ---------- Navigace ---------- */
   const NAV = [
     ['seznamka', 'Seznamka', 'heart'],
+    ['komunita', 'Komunita', 'compass'],
     ['shop', 'E-shop', 'bag'],
     ['heaven', 'Heaven', 'cocktail'],
     ['pitch', 'The Pitch', 'ticket'],
@@ -291,7 +292,66 @@
       </a></li>`).join('')}</ol>`;
   }
 
+  function community({live,esc,venueName,venueRoute,params,teaser=false,now=Date.now()}) {
+ const pride='https://www.praguepride.com/';
+ const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)} <span aria-hidden="true">${url.startsWith('#')?'→':'↗'}</span></a>`;
+ const dates=[
+ ['2026-12-31T20:00+01:00','2027-01-01T04:00+01:00','Happy New Queer','Empire Hall · Praha','Silvestr ve stylu Studia 54. Na programu je disco až do čtyř do rána. Dostupnost vstupenek ověř před cestou.',pride+'silvestr/'],
+ ['2027-01-07T15:00+01:00','2027-01-07T21:00+01:00','Otevřený čtvrtek','KáCéčko · Praha','Chceš poznat komunitní centrum bez velké party? Zastav se během odpoledne nebo večer. Česky i anglicky.',pride+'kc-program/otevreny-ctvrtek-cz-en/2027-01-07/'],
+ ['2027-01-11T19:00+01:00','2027-01-11T20:00+01:00','Tanec bez genderových stereotypů','KáCéčko · Praha','Hodinová taneční lekce v češtině a angličtině. V detailu najdeš podmínky účasti.',pride+'kc-program/lgbtq-tanecni-lekce-bez-genderovych-stereotypu-cz-en-2/2027-01-11/'],
+ ['2027-08-02T00:00+02:00','2027-08-09T00:00+02:00','Prague Pride Festival','Praha · 2.–8. srpna 2027','Týden queer kultury, setkávání a oslav hrdosti. Termín platí pro celý festival. Konkrétní časy a trasu průvodu sleduj u pořadatele.','https://festival.praguepride.com/',true]
+ ];
+ for(const e of live.events||[]){
+  if(!['heaven','pitch','friends','nexo'].includes(e.venue)) continue;
+  dates.push([e.starts_at,e.ends_at||e.starts_at,e.title,venueName[e.venue],(e.members_only?'Jen pro členy. ':'')+(e.description||'Program a vstup najdeš u pořadatele.').slice(0,240),'#'+venueRoute(e)]);
+ }
+ const events=dates.filter(e=>Date.parse(e[1])>now&&Number.isFinite(Date.parse(e[0]))).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
+ const fmt=(d,o)=>new Date(d).toLocaleString('cs-CZ',{timeZone:'Europe/Prague',...o});
+ const day=d=>fmt(d,{day:'numeric',month:'short',year:'numeric'});
+ const clock=d=>fmt(d,{hour:'2-digit',minute:'2-digit'});
+ const calendar=(start,end,title,where,url,festival)=>{
+  if(!url.startsWith('https:'))return '';
+  const utc=d=>new Date(d).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Queero//Komunita//CS','BEGIN:VEVENT','UID:'+utc(start)+'@queero.invalid','DTSTAMP:'+utc(now),
+   ...(festival?['DTSTART;VALUE=DATE:20270802','DTEND;VALUE=DATE:20270809']:['DTSTART:'+utc(start),'DTEND:'+utc(end)]),
+   'SUMMARY:'+title,'LOCATION:'+where,'URL:'+url.replace(/(.{65})/g,'$1\r\n '),'END:VEVENT','END:VCALENDAR',''];
+  return '<a class="qc-more" download="Queero-'+start.slice(0,10)+'.ics" href="data:text/calendar;charset=utf-8,'+encodeURIComponent(lines.join('\r\n'))+'">Do kalendáře</a>';
+ };
+ const event=([start,end,title,where,desc,url,festival])=>`<article class="qc-row"><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div><div><small>${esc(where)}</small><h3>${esc(title)}</h3><p>${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}</div></article>`;
+ const places=[
+ ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
+ ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
+ ['Brno','Tři ocásci · Základna','třída Kpt. Jaroše 18, Brno','Veganská kavárna a komunitní prostor, kde se konají i queer setkání.','https://triocasci.cz/'],
+ ['Brno','STUD','Brno · různá místa','Prozkoumej kalendář brněnského spolku. Místo setkání si ověř u konkrétní akce.','https://www.stud.cz/akce'],
+ ['Ostrava','Ostravský měsíc hrdosti','Ostrava · různá místa','Kultura, vzdělávání i setkání napříč městem. Podívej se, co chystají místní pořadatelé.','https://www.mesic-hrdosti.cz/']
+ ];
+ const tips=[
+ ['STI bez příznaků','Proč má test smysl, i když se cítíš dobře','Sexuálně přenosné infekce (STI, také STD) nemusí být vidět ani bolet. Z toho, jak vypadáš ty nebo druhý člověk, se infekce poznat nedá.','Při domlouvání testu řekni, kdy ke kontaktu došlo a jaký byl. Vhodný čas pro odběr se liší podle infekce i typu testu. Při potížích se obrať na lékaře.','WHO · Přehled infekcí','https://www.who.int/health-topics/sexually-transmitted-infections'],
+ ['Testování','Stačí odběr krve?','Jeden test nepokrývá všechny infekce. Podle typu kontaktu může být vhodný vzorek moči nebo výtěr z krku či konečníku.','V ordinaci můžeš začít větou „Měl jsem orální sex. Dává u mě smysl i výtěr z krku?“ Pro výběr testu je důležitý konkrétní kontakt, ne nálepka orientace.','CDC · Typy testů','https://www.cdc.gov/sti/testing/'],
+ ['Prevence','Co patří k latexovému kondomu','S latexem používej lubrikant na vodní nebo silikonové bázi. Oleje a mastné krémy mohou materiál poškodit.','Kondom při správném a pravidelném používání snižuje riziko mnoha infekcí. U těch, které se přenášejí i kontaktem s nezakrytou kůží, není ochrana úplná. PrEP chrání před HIV, nikoli před ostatními STI.','WHO · Kondomy','https://www.who.int/news-room/questions-and-answers/item/condoms'],
+ ['Kam zajít','Anonymní HIV test v Česku','Česká společnost AIDS pomoc nabízí v CheckPointech anonymní bezplatné testování na HIV. Vyber místo a zkontroluj aktuální provozní dobu.','Před cestou se podívej, jaké další testy pobočka nabízí a za jakou cenu. Negativní HIV test neříká nic o kapavce nebo chlamydiích.','Najít CheckPoint','https://www.hiv-testovani.cz/']
+ ];
+ const tabs={akce:'Akce a Pride',mista:'Queer friendly',zdravi:'Sexuální zdraví',novinky:'Newsletter'};
+ const tab=Object.hasOwn(tabs,params?.get('sekce'))?params.get('sekce'):'akce';
+ const route=k=>'#komunita?sekce='+k;
+ const next=events[0];
+ if(teaser)return `<section class="container qc"><div class="qc-cover"><small>Komunita · ${next?day(next[0]):'Queero'}</small><h2>${next?esc(next[2]):'Kam na kafe?'}</h2><p>${next?esc(next[3]):'Objev queer friendly místa.'}</p>${link(route('akce'),'Program')}${link(route('mista'),'Kam zajít')}${link(route('zdravi'),'Zdraví')}${link(route('novinky'),'Newsletter')}</div></section>`;
+ const city=places.some(p=>p[0]===params.get('mesto'))?params.get('mesto'):'Vše';
+ const localDate=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+ const monday=new Date(localDate(now)+'T12:00Z');
+ monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+ const index=Math.floor(monday.getTime()/604800000);
+ const place=([city,title,address,copy,url])=>`<article class="qc-box"><small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}</article>`;
+ const article=([tag,title,intro,body,label,url])=>`<details class="qc-box"><summary><small>${tag}</small><h3>${title}</h3></summary><p>${intro}</p><p>${body}</p>${link(url,label)}</details>`;
+ let html='';
+ if(tab==='akce')html=`<div class="qc-cover"><small>Kalendář · český čas</small><h2>Kam vyrazit?</h2><p>Od prvního setkání u kávy po festival v ulicích. Aktuální vstupné a případné změny ověř u pořadatele.</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
+ if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav><div class="qc-grid">${places.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
+ if(tab==='zdravi')html=`<h2>Sexuální zdraví bez studu</h2><p>Krátké čtení o STI, prevenci a testování. Individuální doporučení ti dá zdravotník.</p>${link('https://www.hiv-testovani.cz/','Najít testování v ČR')}<div>${tips.map(article).join('')}</div>`;
+ if(tab==='novinky')html=`<div class="qc-cover"><small>Webový newsletter · týden od ${day(monday)}</small><h2>Týden s Queero</h2><p>Co je na programu, kam na kafe a co si přečíst. Nový výběr každé pondělí.</p></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(places[index%places.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
+ return `<section class="container qc qc-page"><h1>Komunita</h1><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
+}
   const views = {
+    komunita(params) { return community({live,esc,venueName,venueRoute,params}); },
     home() {
       return `
       <section class="container h-hero">
@@ -307,10 +367,11 @@
         <div class="h-week">
           <h2 class="h-week-title">Tento týden</h2>
           ${programList(upcoming(5))}
-          <a class="link" href="#pitch">Celý program</a>
+          <a class="link" href="#komunita">Celý program</a>
         </div>
       </section>
 
+      ${community({live,esc,venueName,venueRoute,teaser:true})}
       <section class="container h-places" aria-label="Místa a služby Queero">
         ${places().map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
       </section>

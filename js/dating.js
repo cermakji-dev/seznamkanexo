@@ -249,6 +249,7 @@
   }
   function hubView() {
     return '<div class="hub-shell">'+
+      '<div class="btn-row" style="flex-wrap:wrap;padding:8px 0"><a class="btn btn-ghost btn-sm" href="../#komunita">Akce a Pride</a><a class="btn btn-ghost btn-sm" href="../#komunita?sekce=mista">Kam zajít</a><a class="btn btn-ghost btn-sm" href="../#komunita?sekce=zdravi">Zdraví</a><a class="btn btn-ghost btn-sm" href="../#komunita?sekce=novinky">Newsletter</a></div>'+
       (!hubCanPost()?'<p class="notice">Přispívat a reagovat můžeš s viditelným profilem.</p>':'')+
       '<div id="communityFeed" class="hub-feed">'+hubFeedMarkup()+'</div></div>';
   }

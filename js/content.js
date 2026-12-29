@@ -2,8 +2,8 @@
    web je při načtení přepíše přes tyto výchozí hodnoty. */
 window.NEXO_CONTENT_DEFAULTS = {
   home: {
-    claim: 'Lidé, místa a noci v Praze.',
-    lead: 'Seznamka, kluby Heaven, The Pitch a Friends a e-shop. Jeden účet a jedno členství pro všechno.',
+    claim: 'Lidé a místa napříč Českem.',
+    lead: 'Poznej někoho nového, objev queer friendly kavárny nebo si vyber, kam vyrazit na Pride.',
     dating_title: 'Kdo je teď poblíž',
     dating_text: 'Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.',
     plans_text: 'Základ je zdarma. Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.',
