@@ -14,17 +14,36 @@ git -C "$WEB_DIR" pull --ff-only -q || { echo "git pull selhal" >&2; exit 1; }
 SITE=/etc/nginx/sites-available/nexo
 if [ -f "$SITE" ]; then
   changed=0
+  cp "$SITE" "$STATE/nginx-site.bak"   # čerstvá záloha: když úprava neprojde kontrolou, vrátí se tahle
   if grep -q 'camera=()' "$SITE"; then
-    cp "$SITE" "$STATE/nginx-site.bak"
     sed -i 's/camera=()/camera=(self)/g' "$SITE"; changed=1
   fi
   if ! grep -q 'location = /vstup' "$SITE" && grep -q 'location = /app { return 301 /app/; }' "$SITE"; then
-    [ -f "$STATE/nginx-site.bak" ] || cp "$SITE" "$STATE/nginx-site.bak"
     sed -i 's#^\(\s*\)location = /app { return 301 /app/; }#&\n\1location = /vstup { return 301 /vstup/; }#' "$SITE"; changed=1
   fi
+  # CSP: hlavička ze souboru deploy/csp.conf, vložená do webu přes snippet (aktualizuje se s každou verzí)
+  CFG=/etc/nexo/config.js; [ -f "$CFG" ] || CFG="$WEB_DIR/js/config.js"
+  SUPA=$(grep -oE "supabaseUrl:[[:space:]]*['\"][^'\"]+" "$CFG" 2>/dev/null | grep -oE "https?://[^/'\"]+" | head -n1 || true)
+  if [ -f "$WEB_DIR/deploy/csp.conf" ] && { [ -n "$SUPA" ] || grep -q 'location.origin' "$CFG" 2>/dev/null; }; then
+    WS=$(printf '%s' "$SUPA" | sed 's#^http#ws#')
+    mkdir -p /etc/nginx/snippets
+    sed -e "s#SUPABASE_ORIGIN#$SUPA#g" -e "s#SUPABASE_WS#$WS#g" "$WEB_DIR/deploy/csp.conf" > "$STATE/queero-csp.conf"
+    if ! cmp -s "$STATE/queero-csp.conf" /etc/nginx/snippets/queero-csp.conf; then
+      [ -f /etc/nginx/snippets/queero-csp.conf ] && cp /etc/nginx/snippets/queero-csp.conf "$STATE/queero-csp.bak"
+      cp "$STATE/queero-csp.conf" /etc/nginx/snippets/queero-csp.conf; changed=1
+    fi
+    if ! grep -q 'queero-csp.conf' "$SITE"; then
+      # za každý řádek s Permissions-Policy (v bloku serveru i u HTML), aby hlavičku dostaly všechny stránky
+      sed -i 's#^\(\s*\)add_header Permissions-Policy.*$#&\n\1include /etc/nginx/snippets/queero-csp.conf;#' "$SITE"; changed=1
+    fi
+  fi
   if [ "$changed" = 1 ]; then
-    if nginx -t -q 2>/dev/null; then systemctl reload nginx && echo "nginx: konfigurace upravena (kamera, /vstup)"
-    else cp "$STATE/nginx-site.bak" "$SITE"; echo "nginx: úprava neprošla kontrolou, vráceno zpět" >&2; fi
+    if nginx -t -q 2>/dev/null; then systemctl reload nginx && echo "nginx: konfigurace upravena (kamera, /vstup, CSP)"
+    else
+      cp "$STATE/nginx-site.bak" "$SITE"
+      if [ -f "$STATE/queero-csp.bak" ]; then cp "$STATE/queero-csp.bak" /etc/nginx/snippets/queero-csp.conf; else rm -f /etc/nginx/snippets/queero-csp.conf; fi
+      echo "nginx: úprava neprošla kontrolou, vráceno zpět" >&2
+    fi
   fi
 fi
 # Expired photos become inaccessible immediately and their stored bytes are purged on the timer.
