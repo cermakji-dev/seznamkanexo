@@ -348,4 +348,8 @@
   .site .product-foot .btn { width: 100%; justify-content: center; }
 }
 
-.mc-qr{text-align:center;margin-top:14px}.mc-qr:empty{display:none}.mc-qr svg{border-radius:12px;max-width:100%;height:auto}
+.member-card .mc-mid{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.member-card .mc-mid>div:first-child{min-width:0;overflow-wrap:anywhere}
+.mc-qr{flex:none;line-height:0}.mc-qr:empty{display:none}.mc-qr svg{width:clamp(104px,32vw,132px);height:auto;border-radius:12px}
+/* iPhone: hlavička musí začínat níž, jinak ji systém pod stavovým řádkem rozmaže. */
+@media(max-width:720px){html[data-theme] body.site .topbar{padding-top:calc(env(safe-area-inset-top) + 14px);-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--bg)}}
