@@ -9,7 +9,15 @@
 .q-sheet .q-head{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;margin-top:0}.q-sheet .q-head h2{margin:0;min-width:0}.q-sheet .q-head .chip{flex:none;width:40px;padding:0}.q-sheet h3{margin:20px 0 10px}.q-sheet p{margin:10px 0}.q-sheet .chip{margin:4px 4px 4px 0}.q-sheet .q-row .chip{margin:0}.q-sheet .field,.q-box .field{display:grid;gap:6px;margin-block:10px}
 .q-sheet :is(input:not([type=checkbox]),textarea,select),.q-box :is(input,textarea){min-width:0;width:100%;padding:11px;border:1px solid var(--line2);background:var(--surface);color:var(--fg);border-radius:12px;font-size:16px}
 .q-review{display:flex;gap:8px}.q-review img{width:45%;max-height:300px;object-fit:contain}
-.q-featured{outline:2px solid var(--violet);outline-offset:-3px}
+/* Zvýrazněný profil: barevný okraj se září, štítek s bleskem a jeden přejezd světla. */
+.d-tile.q-featured:not(.d-person-card .d-tile){box-shadow:0 0 0 2px #d65ca8,0 6px 22px #a6368066}
+html[data-theme] body.dating-app .d-person-card:has(.q-featured){border:2px solid transparent;background:linear-gradient(var(--w-surface,var(--panel-solid)),var(--w-surface,var(--panel-solid))) padding-box,linear-gradient(140deg,#ffb36b,#e0559f 45%,#8b5cf6) border-box;box-shadow:0 8px 28px #c0408a59,0 0 0 4px #e0559f1f}
+html[data-theme] body.dating-app .d-person-card .q-featured .d-tile-info{background:linear-gradient(180deg,#e0559f2e,#e0559f00)}
+.q-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:linear-gradient(120deg,#d9527f,#a8379a 55%,#6d45d8);box-shadow:0 2px 10px #00000055}
+.q-badge .ic{width:12px;height:12px;fill:currentColor}
+.q-featured .d-av::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#ffffff59 50%,transparent 62%) no-repeat;background-size:250% 100%;background-position:150% 0;animation:q-shine 1.6s ease-out .3s 1}
+@keyframes q-shine{from{background-position:150% 0}to{background-position:-50% 0}}
+@media (prefers-reduced-motion:reduce){.q-featured .d-av::after{display:none}}
 .q-blur .msg-line:not(.is-mine) .d-chat-photo-thumb:not(.q-revealed) img,.q-discreet :is(.msg-img,.d-tile img,.d-av img,.pcard-img,.d-profile-media img,.hub-card img,.avatar img,.d-compose-photo img){filter:blur(22px)!important}
 .q-blur .msg-line:not(.is-mine) .d-chat-photo-thumb:not(.q-revealed){position:relative;overflow:hidden}
 .q-blur .msg-line:not(.is-mine) .d-chat-photo-thumb:not(.q-revealed):after{content:'Zobrazit fotku';position:absolute;inset:0;display:grid;place-items:center;background:#17102366;color:white}

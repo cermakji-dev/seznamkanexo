@@ -1281,7 +1281,7 @@
   function tile(p, note = '', discover = false) {
     return `<button class="d-tile ${social.boosted.has(p.id)?'q-featured':''}" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
       ${avatar(p)}
-      <span class="d-tile-top">${social.boosted.has(p.id)?'<span class="d-tile-new">Zvýrazněno</span>':''}${p.is_demo ? '<span class="d-tile-new">Ukázka</span>' : p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
+      <span class="d-tile-top">${social.boosted.has(p.id)?`<span class="q-badge">${I('bolt','ic-xs')}Zvýrazněno</span>`:''}${p.is_demo ? '<span class="d-tile-new">Ukázka</span>' : p.is_new ? '<span class="d-tile-new">Nový</span>' : ''}${p.favorite ? `<span class="d-tile-ic" title="Oblíbený">${I('star')}</span>` : ''}${p.has_album ? `<span class="d-tile-ic" title="Má soukromé album">${I('lock')}</span>` : ''}</span>
       <span class="d-tile-info"><span class="d-tile-name">${p.online ? '<i class="dot" title="Online"></i>' : ''}<b>${esc(p.display_name)}${Number.isFinite(p.age) ? ', ' + p.age : ''}</b>${verBadge(p)}</span><small>${note || (p.distance_m != null ? I('pin', 'ic-xs') + ' ' + fmtDist(p.distance_m) : '')}</small>${discover && sharedInterests(p).length ? `<span class="d-shared-hint">${I('heart','ic-xs')} ${sharedInterests(p).length} ${sharedInterests(p).length===1?'společný zájem':sharedInterests(p).length<5?'společné zájmy':'společných zájmů'}</span>` : ''}</span>${discover ? moodMarkup(p.id) : ''}
     </button>`;
   }
