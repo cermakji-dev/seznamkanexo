@@ -15,7 +15,7 @@
     ready: false, navOpen: false, session: null, account: null, tab: (location.hash || '').slice(1),
     stats: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
-    content: null, testers: null, audit: null, aq: '', access: null,
+    content: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
   };
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
@@ -102,6 +102,23 @@
     return false;
   };
 
+  /* ---------- Společné stavební prvky stránek ---------- */
+  const loadingView = (t) => `<div class="a-loading" role="status"><span class="a-spinner"></span> ${t}</div>`;
+  const pageHead = (title, note = '', actions = '') => `<header class="a-bar a-page-head"><div><h1 class="a-h">${title}</h1>${note ? `<p class="a-page-note">${note}</p>` : ''}</div>${actions ? `<div class="a-page-actions">${actions}</div>` : ''}</header>`;
+  const emptyView = (ic, title, text = '', action = '') => `<div class="a-empty-state"><span class="a-panel-icon">${I(ic)}</span><h2>${title}</h2>${text ? `<p class="muted">${text}</p>` : ''}${action}</div>`;
+  const segTabs = (items, cur, act, label) => `<div class="a-seg a-filter" role="group" aria-label="${label}">${items.map(([k, l, n]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-a="${act}" data-k="${k}" aria-pressed="${cur === k}">${l}${n != null ? `<span class="a-seg-n">${num(n)}</span>` : ''}</button>`).join('')}</div>`;
+  const searchForm = (id, value, ph, label, clearAct) => `<form id="${id}" class="a-search" role="search"><label class="a-search-field">${I('search')}<input name="q" value="${esc(value)}" placeholder="${ph}" aria-label="${label}" /></label><button class="btn btn-ghost">Hledat</button>${value ? `<button class="btn btn-ghost a-icon-btn" type="button" data-a="${clearAct}" aria-label="Zrušit hledání" title="Zrušit hledání">${I('x')}</button>` : ''}</form>`;
+  const initial = (v) => esc(String(v || '?').trim().slice(0, 1).toUpperCase() || '?');
+  const MONTHS = ['leden', 'únor', 'březen', 'duben', 'květen', 'červen', 'červenec', 'srpen', 'září', 'říjen', 'listopad', 'prosinec'];
+  const MON_SHORT = ['led', 'úno', 'bře', 'dub', 'kvě', 'čvn', 'čvc', 'srp', 'zář', 'říj', 'lis', 'pro'];
+  const dayLabel = (iso) => {
+    const d = dt(iso), t = new Date(); t.setHours(0, 0, 0, 0);
+    const diff = Math.round((new Date(d).setHours(0, 0, 0, 0) - t) / 864e5);
+    if (diff === 0) return 'Dnes';
+    if (diff === -1) return 'Včera';
+    return `${['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'][d.getDay()]} ${dmy(iso)}`;
+  };
+
   /* ---------- Workspace navigation ---------- */
   const NAV_GROUPS = [
     ['', ['prehled']],
@@ -168,9 +185,9 @@
   }
 
   function accessView() {
-    if(st.access===null){load('access',()=>rpc('queero_access_closed'));return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám nastavení…</div>';}
+    if(st.access===null){load('access',()=>rpc('queero_access_closed'));return pageHead('Přístup do Queero')+loadingView('Načítám nastavení…');}
     if(typeof st.access!=='boolean')return '<p class="muted">Nastavení se nepodařilo načíst.</p><button class="btn btn-ghost" data-a="access-reload">Zkusit znovu</button>';
-    return `<section><div class="a-bar"><h1 class="a-h">Přístup do Queero</h1></div>
+    return `<section>${pageHead('Přístup do Queero','Kdo se dostane na web a do seznamky.')}
       <div class="a-settings-grid"><article class="a-panel a-access-panel">
         <div class="a-access-heading"><span class="a-panel-icon">${I(st.access?'lock':'compass')}</span><div><h2>${st.access?'Pouze přihlášení':'Veřejný provoz'}</h2><span class="a-status ${st.access?'closed':'public'}"><i></i>${st.access?'Uzamčeno':'Otevřeno'}</span></div></div>
         <p class="muted">${st.access?'Web i seznamka jsou uzamčené. Přihlásit se mohou existující účty, nové účty přidává správce nebo tester.':'Úvodní web je veřejný, registrace do seznamky je otevřená.'}</p>
@@ -197,7 +214,7 @@
 
   /* ================= PŘEHLED ================= */
   function overviewView() {
-    if (!st.stats) { load('stats', () => rpc('admin_stats')); return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám přehled…</div>'; }
+    if (!st.stats) { load('stats', () => rpc('admin_stats')); return pageHead('Přehled') + loadingView('Načítám přehled…'); }
     if(can('admin')&&st.access===null&&!errors.access)load('access',()=>rpc('queero_access_closed'));
     const s = st.stats, p = s.plans || {};
     const tile = (ic,label,value,note='',href='') => {
@@ -237,40 +254,60 @@
   function importPanel() {
     if (st.imports === undefined) { st.imports = null; rpc('admin_import_status').then((d) => { st.imports = d || []; if (st.tab === 'akce') draw(); }).catch(() => { st.imports = []; }); }
     if (!st.imports || !st.imports.length) return '';
-    const row = (r) => {
-      const name = VENUES[r.source] || r.source;
-      if (!r.ran_at) return `<li><b>${name}</b><span class="muted">zatím neproběhlo</span></li>`;
-      const state = r.ok ? `${r.upcoming} akcí v programu` : /robots/.test(r.message) ? 'web zakazuje automatické stahování' : esc(r.message);
-      return `<li class="${r.ok ? '' : 'is-bad'}"><b>${name}</b><span>${state}</span><span class="muted">${ago(r.ran_at).replace('teď online', 'právě teď')}${r.ok && (r.created || r.hidden) ? `, nových ${r.created}${r.hidden ? `, skrytých ${r.hidden}` : ''}` : ''}</span></li>`;
+    const item = (r) => {
+      const name = VENUES[r.source] || esc(r.source);
+      const bad = r.ran_at && !r.ok;
+      const state = !r.ran_at ? 'Zatím neproběhlo' : r.ok ? `${num(r.upcoming)} akcí v programu` : /robots/.test(r.message) ? 'Web zakazuje stahování' : esc(r.message);
+      const extra = r.ok && (r.created || r.hidden) ? `${r.created ? `+${num(r.created)} nových` : ''}${r.created && r.hidden ? ', ' : ''}${r.hidden ? `${num(r.hidden)} skrytých` : ''}` : '';
+      return `<div class="a-import-item ${bad ? 'is-bad' : ''} ${r.ran_at ? '' : 'is-idle'}"><span class="a-dot" aria-hidden="true"></span>
+        <div class="grow"><b>${name}</b><small>${state}${extra ? `, ${extra}` : ''}</small></div>
+        <span class="a-import-time">${r.ran_at ? ago(r.ran_at).replace('teď online', 'právě teď') : ''}</span></div>`;
     };
-    return `<div class="a-import"><h2 class="a-sub">Program z webů podniků</h2>
-      <ul>${st.imports.map(row).join('')}</ul>
-      <p class="muted small">Stahuje se samo zhruba každé 3 hodiny. Převzaté akce se rezervují na webu podniku. Akci, kterou tady skryješ, import znovu nezveřejní.</p></div>`;
+    return `<section class="a-import" aria-labelledby="aImportH">
+      <div class="a-import-head"><h2 id="aImportH">Program z webů podniků</h2><span class="muted small">Stahuje se samo zhruba každé 3 hodiny</span></div>
+      <div class="a-import-list">${st.imports.map(item).join('')}</div>
+      <p class="muted small">Převzaté akce se rezervují na webu podniku. Akci, kterou tady skryješ, import znovu nezveřejní.</p></section>`;
+  }
+  function eventRow(e) {
+    const d = dt(e.starts_at), sold = e.reserved + e.paid + e.checked_in;
+    const pct = e.capacity ? Math.min(100, Math.round((sold / e.capacity) * 100)) : null;
+    const flags = [e.members_only ? '<span class="a-pill plus">Jen Queero+</span>' : '', e.priority_until ? `<span class="a-pill plus">Přednost Queero+ do ${dmy(e.priority_until)}</span>` : ''].join('');
+    return `<article class="a-ev ${e.published ? '' : 'is-off'} ${d < Date.now() ? 'is-past' : ''}">
+      <div class="a-ev-date" aria-hidden="true"><span>${day(e.starts_at)}</span><b>${d.getDate()}</b><span>${MON_SHORT[d.getMonth()]}</span></div>
+      <div class="a-ev-main">
+        <h3>${esc(e.title)}</h3>
+        <p class="a-ev-meta"><span class="a-venue a-venue-${esc(e.venue)}">${VENUES[e.venue] || esc(e.venue)}</span><span>${hm(e.starts_at)}</span><span>${esc(e.category)}</span><span>${e.price_czk ? kc(e.price_czk) : 'Zdarma'}</span></p>
+        ${flags ? `<div class="a-member-flags">${flags}</div>` : ''}
+      </div>
+      <div class="a-ev-fill">
+        <div class="a-ev-count"><b>${num(sold)}</b>${e.capacity ? `<span> / ${num(e.capacity)}</span>` : '<span> vstupů</span>'}</div>
+        ${pct !== null ? `<div class="a-meter" role="img" aria-label="Obsazeno ${pct} %"><span style="--p:${pct}%"></span></div>` : '<div class="a-meter is-open" aria-hidden="true"><span></span></div>'}
+        <small>${num(e.checked_in)} odbaveno, ${num(e.reserved)} platí u vstupu</small>
+      </div>
+      <div class="a-ev-state">${e.published ? '<span class="a-status public"><i></i>Zveřejněno</span>' : '<span class="a-status muted-status"><i></i>Skryto</span>'}</div>
+      <div class="a-ev-actions">
+        <button class="btn btn-sm btn-ghost" data-a="tickets" data-id="${e.id}">${I('ticket')} Vstupenky</button>
+        <button class="btn btn-sm btn-ghost" data-a="edit-event" data-id="${e.id}">Upravit</button>
+      </div>
+    </article>`;
   }
   function eventsView() {
-    if (st.events === null) { load('events', () => rpc('admin_events', { p_past: st.past })); return `<p class="muted">Načítám akce…</p>`; }
+    const actions = `<button class="btn btn-grad" data-a="new-event">${I('plus')} Nová akce</button>`;
+    if (st.events === null) { load('events', () => rpc('admin_events', { p_past: st.past })); return pageHead('Akce', '', actions) + loadingView('Načítám akce…'); }
+    const hidden = st.events.filter((e) => !e.published).length;
+    const note = `${num(st.events.length)} ${st.past ? 'akcí včetně proběhlých' : 'nadcházejících akcí'}${hidden ? `, z toho ${num(hidden)} skrytých` : ''}`;
+    let month = '';
+    const list = st.events.map((e) => {
+      const d = dt(e.starts_at), key = `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+      const head = key !== month ? `<h2 class="a-group-title">${key[0].toUpperCase()}${key.slice(1)}</h2>` : '';
+      month = key;
+      return head + eventRow(e);
+    }).join('');
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Akce</h1>
-        <label class="check"><input type="checkbox" data-a="past" ${st.past ? 'checked' : ''}/> Zobrazit i proběhlé</label>
-        <button class="btn btn-grad" data-a="new-event">${I('plus')} Nová akce</button></div>
+      ${pageHead('Akce', note, actions)}
       ${importPanel()}
-      ${st.events.length ? `<div class="a-table-wrap"><table class="a-table">
-        <thead><tr><th>Kdy</th><th>Akce</th><th>Místo</th><th>Cena</th><th>Obsazeno</th><th>Stav</th><th></th></tr></thead>
-        <tbody>${st.events.map((e) => {
-          const sold = e.reserved + e.paid + e.checked_in;
-          return `<tr class="${e.published ? '' : 'is-off'}">
-            <td class="a-nowrap">${when(e.starts_at)}</td>
-            <td><b>${esc(e.title)}</b><div class="muted small">${esc(e.category)}${e.members_only ? ', jen Queero+' : ''}${e.priority_until ? `, přednost do ${dmy(e.priority_until)}` : ''}</div></td>
-            <td>${VENUES[e.venue]}</td>
-            <td>${e.price_czk ? kc(e.price_czk) : 'Zdarma'}</td>
-            <td class="a-nowrap"><b>${sold}</b>${e.capacity ? ` / ${e.capacity}` : ''}<div class="muted small">${e.checked_in} odbaveno, ${e.reserved} neplaceno</div></td>
-            <td>${e.published ? '<span class="a-pill ok">Zveřejněno</span>' : '<span class="a-pill">Skryto</span>'}</td>
-            <td class="a-actions">
-              <button class="btn btn-sm btn-ghost" data-a="tickets" data-id="${e.id}">Vstupenky</button>
-              <button class="btn btn-sm btn-ghost" data-a="edit-event" data-id="${e.id}">Upravit</button>
-            </td></tr>`;
-        }).join('')}</tbody></table></div>`
-        : `<div class="a-empty"><p class="muted">Žádné akce. Přidej první tlačítkem „Nová akce“.</p></div>`}
+      <div class="a-toolbar">${segTabs([['up', 'Nadcházející'], ['past', 'Včetně proběhlých']], st.past ? 'past' : 'up', 'events-range', 'Které akce zobrazit')}</div>
+      ${st.events.length ? `<div class="a-ev-list">${list}</div>` : emptyView('calendar', 'Žádné akce', 'Přidej první akci, nebo počkej na import z webů podniků.', `<button class="btn btn-grad" data-a="new-event">${I('plus')} Nová akce</button>`)}
     </section>`;
   }
   function eventForm(e = {}) {
@@ -321,10 +358,9 @@
 
   /* ================= ČLENOVÉ A ROLE ================= */
   function membersView() {
-    if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám členy…</div>'; }
+    if (st.members === null) { load('members', () => rpc('admin_members', { p_search: st.q })); return pageHead('Členové') + loadingView('Načítám členy…'); }
     return `<section>
-      <div class="a-bar"><div><h1 class="a-h">Členové</h1><p class="a-page-note">${num(st.members.length)} ${st.q?'výsledků hledání':'účtů v přehledu'}</p></div>
-        <form id="aSearch" class="a-search"><label class="a-search-field">${I('search')}<input name="q" value="${esc(st.q)}" placeholder="Jméno, e-mail nebo číslo člena" aria-label="Hledat člena" /></label><button class="btn btn-ghost">Hledat</button>${st.q?'<button class="btn btn-ghost" type="button" data-a="clear-member-search" aria-label="Zrušit hledání">×</button>':''}</form></div>
+      ${pageHead('Členové', `${num(st.members.length)} ${st.q ? 'výsledků hledání' : 'účtů v přehledu'}`, searchForm('aSearch', st.q, 'Jméno, e-mail nebo číslo člena', 'Hledat člena', 'clear-member-search'))}
       ${st.members.length?`<div class="a-table-wrap"><table class="a-table a-member-table">
         <thead><tr><th>Člen</th><th>Tarif</th><th>Role</th><th>Aktivita</th><th></th></tr></thead>
         <tbody>${st.members.map(m=>{
@@ -377,59 +413,62 @@
   /* ================= SEZNAMKA (moderace profilů) ================= */
   const FILTERS = { all: 'Všechny', reported: 'Nahlášené', unverified: 'Neověřené', verified: 'Ověřené', hidden: 'Skryté', photos: 'S fotkami', demo: 'Ukázkové' };
   function profilesView() {
-    if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return `<p class="muted">Načítám profily…</p>`; }
+    const search = searchForm('aPSearch', st.pq, 'Jméno nebo e-mail', 'Hledat profil', 'clear-profile-search');
+    const filters = `<div class="a-toolbar">${segTabs(Object.entries(FILTERS), st.pfilter, 'pfilter', 'Filtr profilů')}</div>`;
+    if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return pageHead('Seznamka', '', search) + filters + loadingView('Načítám profily…'); }
     const av = (p) => p.photos?.[0] ? `<img data-queero-photo="${esc(p.photos[0])}" alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Seznamka</h1>
-        <form id="aPSearch" class="a-search"><input name="q" value="${esc(st.pq)}" placeholder="Jméno nebo e-mail" aria-label="Hledat profil" /><button class="btn btn-ghost">Hledat</button></form></div>
-      <div class="a-chips">${Object.entries(FILTERS).map(([k, l]) => `<button class="chip ${st.pfilter === k ? 'on' : ''}" data-a="pfilter" data-k="${k}">${l}</button>`).join('')}</div>
+      ${pageHead('Seznamka', `${num(st.profiles.length)} profilů${st.pfilter !== 'all' ? `, filtr ${FILTERS[st.pfilter].toLowerCase()}` : ''}`, search)}
+      ${filters}
       ${st.profiles.length ? `<div class="a-profiles">${st.profiles.map((p) => `
-        <article class="a-prof ${p.hidden ? 'is-off' : ''}">
+        <article class="a-prof ${p.hidden ? 'is-off' : ''} ${p.open_reports ? 'is-flagged' : ''}">
           <div class="a-prof-av">${av(p)}</div>
           <div class="a-prof-body">
-            <h3>${esc(p.display_name)}, ${p.age} ${p.verified ? `<span class="d-ver" title="Ověřený">${I('check')}</span>` : ''}</h3>
-            <p class="small muted">${p.is_demo ? 'ukázkový profil' : esc(p.email)}${p.is_test ? ', testovací' : ''}</p>
-            <div class="a-flags">
-              ${p.open_reports ? `<span class="a-pill bad">${p.open_reports}× nahlášen</span>` : ''}
-              ${p.hidden ? '<span class="a-pill">skrytý</span>' : ''}
-              <span class="a-pill">${ago(p.last_active)}</span>
-              <span class="a-pill">od ${dmy(p.created_at)}</span>
-            </div>
-            ${p.bio ? `<p class="small">${esc(p.bio)}</p>` : ''}
+            <div class="a-prof-head"><h3>${esc(p.display_name)}, ${p.age} ${p.verified ? `<span class="d-ver" title="Ověřený">${I('check')}</span>` : ''}</h3>
+              <span class="a-activity ${p.last_active && Date.now() - dt(p.last_active) < 300000 ? 'is-online' : ''}">${ago(p.last_active)}</span></div>
+            <p class="small muted">${p.is_demo ? 'Ukázkový profil' : esc(p.email)}${p.is_test ? ', testovací' : ''}, od ${dmy(p.created_at)}</p>
+            ${p.open_reports || p.hidden ? `<div class="a-member-flags">${p.open_reports ? `<a class="a-pill bad" href="#nahlaseni">${p.open_reports}× nahlášen</a>` : ''}${p.hidden ? '<span class="a-pill">Skrytý ze seznamky</span>' : ''}</div>` : ''}
+            ${p.bio ? `<p class="a-prof-bio">${esc(p.bio)}</p>` : ''}
             ${(p.looking_for || []).length || (p.tags || []).length ? `<p class="small muted">${[...(p.looking_for || []).map((k) => LOOKING[k] || k), ...(p.tags || [])].map(esc).join(', ')}</p>` : ''}
             ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img data-queero-photo="${esc(ph)}" alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
             <div class="a-prof-actions">
-              <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : 'Ověřit'}</button>
-              <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? 'Znovu zobrazit' : 'Skrýt ze seznamky'}</button>
-              <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${p.id}">Smazat účet</button>
+              <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : `${I('check')} Ověřit`}</button>
+              <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? `${I('eye')} Zobrazit` : `${I('eyeOff')} Skrýt`}</button>
+              <button class="btn btn-sm btn-ghost a-danger a-push" data-a="delete-user" data-id="${p.id}" title="Smazat účet">${I('trash')} Smazat</button>
             </div>
           </div>
         </article>`).join('')}</div>`
-        : `<div class="a-empty"><p class="muted">Žádný profil neodpovídá.</p></div>`}
+        : emptyView('heart', 'Žádný profil neodpovídá', 'Zkus jiný filtr nebo hledání.')}
     </section>`;
   }
 
   /* ================= NAHLÁŠENÍ ================= */
+  function reportCard(r) {
+    const name = r.reported_name || 'Smazaný účet';
+    return `<article class="a-report ${r.resolved_at ? 'is-done' : ''} ${r.reason === 'underage' && !r.resolved_at ? 'is-urgent' : ''}">
+      <header class="a-report-head"><span class="a-pill ${r.reason === 'underage' ? 'bad' : ''}">${esc(REASONS[r.reason] || r.reason)}</span><span class="muted small">${when(r.created_at)}</span></header>
+      <div class="a-person"><span class="a-person-avatar">${initial(name)}</span><div class="a-person-info"><b>${esc(name)}</b><small>${esc(r.reported_email || '')}</small>
+        ${r.reported_reports > 1 || r.reported_hidden ? `<div class="a-member-flags">${r.reported_reports > 1 ? `<span class="a-pill bad">Celkem ${r.reported_reports}× nahlášen</span>` : ''}${r.reported_hidden ? '<span class="a-pill">Skrytý ze seznamky</span>' : ''}</div>` : ''}</div></div>
+      ${r.details ? `<blockquote class="a-report-quote">${esc(r.details)}</blockquote>` : '<p class="muted small a-report-quote is-empty">Bez popisu.</p>'}
+      <p class="muted small">Nahlásil ${esc(r.reporter_name || 'neznámý uživatel')}</p>
+      ${r.resolved_at ? `<p class="a-report-done">${I('checkCircle')} Vyřešeno ${dmy(r.resolved_at)}${r.resolution ? `: ${esc(r.resolution)}` : ''}</p>` : `
+      <footer class="a-report-foot">
+        <form class="a-resolve" data-id="${r.id}"><input name="note" placeholder="Jak jsi to vyřešil (nepovinné)" maxlength="500" aria-label="Poznámka k vyřešení" /><button class="btn btn-sm btn-grad">${I('check')} Vyřešit</button></form>
+        ${r.reported_email ? `<div class="a-report-actions"><button class="btn btn-sm btn-ghost" data-a="hide" data-id="${r.reported}" data-hidden="${r.reported_hidden ? 0 : 1}">${r.reported_hidden ? `${I('eye')} Zobrazit profil` : `${I('eyeOff')} Skrýt profil`}</button>
+          <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${r.reported}">${I('trash')} Smazat účet</button></div>` : ''}
+      </footer>`}
+    </article>`;
+  }
   function reportsView() {
-    if (st.reports === null) { load('reports', () => rpc('admin_reports', { p_open_only: !st.reportsAll })); return `<p class="muted">Načítám nahlášení…</p>`; }
+    const tabs = (open) => `<div class="a-toolbar">${segTabs([['open', 'Otevřená', open], ['all', 'Všechna']], st.reportsAll ? 'all' : 'open', 'reports-range', 'Která nahlášení zobrazit')}</div>`;
+    if (st.reports === null) { load('reports', () => rpc('admin_reports', { p_open_only: !st.reportsAll })); return pageHead('Nahlášení') + tabs(null) + loadingView('Načítám nahlášení…'); }
+    const open = st.reports.filter((r) => !r.resolved_at);
+    const sorted = [...open.filter((r) => r.reason === 'underage'), ...open.filter((r) => r.reason !== 'underage'), ...st.reports.filter((r) => r.resolved_at)];
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Nahlášení</h1>
-        <label class="check"><input type="checkbox" data-a="reports-all" ${st.reportsAll ? 'checked' : ''}/> Zobrazit i vyřešená</label></div>
-      ${st.reports.length ? `<div class="a-table-wrap"><table class="a-table">
-        <thead><tr><th>Kdy</th><th>Nahlášený</th><th>Důvod</th><th>Podrobnosti</th><th>Nahlásil</th><th></th></tr></thead>
-        <tbody>${st.reports.map((r) => `<tr class="${r.resolved_at ? 'is-off' : ''}">
-          <td class="a-nowrap">${when(r.created_at)}</td>
-          <td><b>${esc(r.reported_name || 'Smazaný účet')}</b><div class="muted small">${esc(r.reported_email || '')}</div>
-            ${r.reported_reports > 1 ? `<span class="a-pill bad">celkem ${r.reported_reports}×</span>` : ''}${r.reported_hidden ? ' <span class="a-pill">skrytý</span>' : ''}</td>
-          <td>${r.reason === 'underage' ? '<span class="a-pill bad">Možná nezletilý</span>' : esc(REASONS[r.reason] || r.reason)}</td>
-          <td class="small">${esc(r.details) || '<span class="muted">–</span>'}</td>
-          <td class="small">${esc(r.reporter_name)}</td>
-          <td class="a-actions">${r.resolved_at ? `<span class="small muted">Vyřešeno ${dmy(r.resolved_at)}${r.resolution ? `: ${esc(r.resolution)}` : ''}</span>` : `
-            <form class="a-resolve" data-id="${r.id}"><input name="note" placeholder="Jak vyřešeno" maxlength="500" aria-label="Poznámka k vyřešení" /><button class="btn btn-sm btn-grad">Vyřešit</button></form>
-            ${r.reported_email ? `<button class="btn btn-sm btn-ghost" data-a="hide" data-id="${r.reported}" data-hidden="${r.reported_hidden ? 0 : 1}">${r.reported_hidden ? 'Znovu zobrazit' : 'Skrýt profil'}</button>
-            <button class="btn btn-sm btn-ghost a-danger" data-a="delete-user" data-id="${r.reported}">Smazat účet</button>` : ''}`}</td>
-        </tr>`).join('')}</tbody></table></div>`
-        : `<div class="a-empty"><p class="muted">${st.reportsAll ? 'Žádná nahlášení.' : 'Žádná otevřená nahlášení.'}</p></div>`}
+      ${pageHead('Nahlášení', open.length ? `${num(open.length)} čeká na vyřízení. Možní nezletilí jsou nahoře.` : 'Nic nečeká na vyřízení.')}
+      ${tabs(st.reportsAll ? null : open.length)}
+      ${sorted.length ? `<div class="a-reports">${sorted.map(reportCard).join('')}</div>`
+        : emptyView('shield', st.reportsAll ? 'Zatím žádná nahlášení' : 'Všechno vyřízeno', 'Nová nahlášení od uživatelů se objeví tady.')}
     </section>`;
   }
 
@@ -443,45 +482,52 @@
     ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena Queero+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
   ];
   function contentView() {
+    const open = `<a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">Otevřít web ${I('arrowRight')}</a>`;
     if (st.content === null) {
       load('content', async () => { const { data, error } = await sb.from('site_content').select('key,value,updated_at'); if (error) throw error; return data; });
-      return `<p class="muted">Načítám obsah…</p>`;
+      return pageHead('Obsah webu', '', open) + loadingView('Načítám obsah…');
     }
     const cur = window.nexoMergeContent(st.content);
-    const meta = (k) => { const r = st.content.find((x) => x.key === k); return r ? `upraveno ${when(r.updated_at)}` : 'výchozí text'; };
+    const meta = (k) => { const r = st.content.find((x) => x.key === k); return r ? `Upraveno ${when(r.updated_at)}` : 'Výchozí text'; };
     const field = (sec, [k, label, type]) => {
       const v = cur[sec][k];
       const ph = esc(DEF[sec][k]);
-      if (type === 'text') return `<label class="field"><span>${label}</span><textarea name="${k}" rows="3" placeholder="${ph}">${esc(v)}</textarea></label>`;
+      const wide = type === 'text' ? ' a-field-wide' : '';
+      if (type === 'text') return `<label class="field${wide}"><span>${label}</span><textarea name="${k}" rows="3" placeholder="${ph}">${esc(v)}</textarea></label>`;
       if (type === 'number') return `<label class="field"><span>${label}</span><input name="${k}" type="number" min="0" max="100000" value="${esc(v)}" /></label>`;
       return `<label class="field"><span>${label}</span><input name="${k}" maxlength="300" value="${esc(v)}" placeholder="${ph}" /></label>`;
     };
-    return `<section>
-      <div class="a-bar"><h1 class="a-h">Obsah webu</h1><a class="btn btn-ghost btn-sm" href="../" target="_blank" rel="noopener">Otevřít web</a></div>
-      <p class="muted small">Změny se na webu projeví po obnovení stránky. Prázdné pole vrátí výchozí text. Slevy Queero+ na akce (−20 %, akce Queero −10 %) jsou zatím pevné.</p>
-      ${CONTENT_FORMS.map(([sec, title, fields]) => `
-        <form class="a-content d-form" data-key="${sec}">
-          <div class="a-content-head"><h2>${title}</h2><span class="muted small">${meta(sec)}</span></div>
-          <div class="a-two">${fields.map((f) => field(sec, f)).join('')}</div>
-          <div class="a-form-actions"><button class="btn btn-grad btn-sm">Uložit</button></div>
-        </form>`).join('')}
+    const sections = [...CONTENT_FORMS.map(([k, t]) => [k, t]), ['faq', 'Časté otázky']];
+    if (!sections.some(([k]) => k === st.ctab)) st.ctab = 'home';
+    const form = st.ctab === 'faq' ? `
       <form class="a-content d-form" data-key="faq">
         <div class="a-content-head"><h2>Časté otázky</h2><span class="muted small">${meta('faq')}</span></div>
         <div class="a-faq">${[...cur.faq.items, { q: '', a: '' }].map((it, i) => `
-          <div class="a-faq-row"><label class="field"><span>Otázka ${i + 1}</span><input name="q" maxlength="200" value="${esc(it.q)}" /></label>
+          <div class="a-faq-row"><label class="field"><span>Otázka ${i + 1}</span><input name="q" maxlength="200" value="${esc(it.q)}" ${it.q ? '' : 'placeholder="Nová otázka"'} /></label>
           <label class="field"><span>Odpověď</span><textarea name="a" rows="2" maxlength="1000">${esc(it.a)}</textarea></label></div>`).join('')}</div>
-        <p class="muted small">Novou otázku přidáš do prázdného řádku. Otázku smažeš tak, že vymažeš její text.</p>
-        <div class="a-form-actions"><button class="btn btn-grad btn-sm">Uložit</button></div>
-      </form>
+        <div class="a-form-actions"><span class="muted small">Novou otázku napiš do prázdného řádku. Otázku smažeš tak, že vymažeš její text.</span><button class="btn btn-grad">Uložit</button></div>
+      </form>` : (() => {
+      const [sec, title, fields] = CONTENT_FORMS.find(([k]) => k === st.ctab);
+      return `<form class="a-content d-form" data-key="${sec}">
+        <div class="a-content-head"><h2>${title}</h2><span class="muted small">${meta(sec)}</span></div>
+        <div class="a-two">${fields.map((f) => field(sec, f)).join('')}</div>
+        <div class="a-form-actions"><span class="muted small">Prázdné pole vrátí výchozí text.</span><button class="btn btn-grad">Uložit</button></div>
+      </form>`;
+    })();
+    return `<section>
+      ${pageHead('Obsah webu', 'Texty na webu Queero. Změny se projeví po obnovení stránky.', open)}
+      <nav class="a-subnav" aria-label="Části webu">${sections.map(([k, t]) => `<button type="button" class="${st.ctab === k ? 'on' : ''}" data-a="ctab" data-k="${k}" aria-pressed="${st.ctab === k}">${t}${st.content.some((x) => x.key === k) ? '<i class="a-edited" title="Upravený text"></i>' : ''}</button>`).join('')}</nav>
+      ${form}
+      <p class="muted small a-foot-note">Slevy Queero+ na akce (−20 %, akce Queero −10 %) jsou zatím pevné.</p>
     </section>`;
   }
 
   /* ================= TESTOVÁNÍ ================= */
   function testingView() {
-    if (st.testers === null) { load('testers', () => rpc('tester_list')); return `<p class="muted">Načítám…</p>`; }
+    if (st.testers === null) { load('testers', () => rpc('tester_list')); return pageHead('Testování') + loadingView('Načítám testovací účty…'); }
     const plan = st.account.plan;
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Testování</h1></div>
+      ${pageHead('Testování', 'Vyzkoušej Queero očima člena a připrav si účty pro testy.')}
       <div class="a-test-grid">
         <div class="a-card">
           <h2>Můj tarif</h2>
@@ -511,13 +557,13 @@
             <label class="field"><span>Jméno</span><input name="name" required maxlength="30" /></label>
             <label class="field"><span>Věk</span><input name="age" type="number" min="18" max="99" value="30" required /></label>
             <label class="field"><span>Pozice</span><select name="position"><option value="">Neuvedeno</option>${Object.entries(POSITIONS).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-            <label class="field"><span>Hledá</span><select name="looking" multiple size="3">${Object.entries(LOOKING).map(([k, l]) => `<option value="${k}" ${k === 'date' ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           </div>
+          <fieldset class="a-check-chips"><legend>Hledá</legend>${Object.entries(LOOKING).map(([k, l]) => `<label><input type="checkbox" name="looking" value="${k}" ${k === 'date' ? 'checked' : ''}/><span>${l}</span></label>`).join('')}</fieldset>
           <label class="field"><span>O mně</span><input name="bio" maxlength="300" /></label>
           <button class="btn btn-grad btn-sm">Vytvořit ukázkový profil</button>
         </form>
       </div>
-      <h2 class="a-sub">Ukázkové a testovací účty (${st.testers.length})</h2>
+      <h2 class="a-group-title">Ukázkové a testovací účty <span class="muted">${st.testers.length}</span></h2>
       ${st.testers.length ? `<div class="a-table-wrap"><table class="a-table">
         <thead><tr><th>Typ</th><th>Jméno</th><th>E-mail</th><th>Věk</th><th>Vytvořen</th><th></th></tr></thead>
         <tbody>${st.testers.map((t) => `<tr>
@@ -525,23 +571,28 @@
           <td><b>${esc(t.display_name || '–')}</b></td><td class="small">${esc(t.email || '–')}</td><td>${t.age ?? '–'}</td>
           <td class="small a-nowrap">${dmy(t.created_at)}</td>
           <td class="a-actions"><button class="btn btn-sm btn-ghost a-danger" data-a="tester-delete" data-id="${t.user_id}">Smazat</button></td>
-        </tr>`).join('')}</tbody></table></div>` : '<p class="muted">Zatím žádné.</p>'}
+        </tr>`).join('')}</tbody></table></div>` : emptyView('users', 'Zatím žádné testovací účty', 'Vytvoř je formuláři výše.')}
     </section>`;
   }
 
   /* ================= ZÁZNAM ZMĚN ================= */
   function auditView() {
-    if (st.audit === null) { load('audit', () => rpc('admin_audit', { p_search: st.aq, p_limit: 300 })); return `<p class="muted">Načítám záznam…</p>`; }
+    const search = searchForm('aASearch', st.aq, 'Osoba, akce nebo text', 'Hledat v záznamu', 'clear-audit-search');
+    if (st.audit === null) { load('audit', () => rpc('admin_audit', { p_search: st.aq, p_limit: 300 })); return pageHead('Záznam změn', '', search) + loadingView('Načítám záznam…'); }
+    const groups = [];
+    for (const a of st.audit) {
+      const label = dayLabel(a.at);
+      if (groups.at(-1)?.label !== label) groups.push({ label, items: [] });
+      groups.at(-1).items.push(a);
+    }
     return `<section>
-      <div class="a-bar"><h1 class="a-h">Záznam změn</h1>
-        <form id="aASearch" class="a-search"><input name="q" value="${esc(st.aq)}" placeholder="Hledat (osoba, akce, text)" aria-label="Hledat v záznamu" /><button class="btn btn-ghost">Hledat</button></form></div>
-      <p class="muted small">Kdo, kdy a co v administraci změnil. Posledních 300 záznamů.</p>
-      ${st.audit.length ? `<ol class="a-audit">${st.audit.map((a) => `<li>
-        <span class="a-audit-t a-nowrap">${when(a.at)}</span>
-        <span class="a-audit-w small">${esc(a.actor_email || 'systém')}</span>
-        <div class="a-audit-s">${esc(a.summary)}
-          ${a.details && Object.keys(a.details).length ? `<details><summary class="small muted">Podrobnosti</summary><pre>${esc(JSON.stringify(a.details, null, 2))}</pre></details>` : ''}</div>
-      </li>`).join('')}</ol>` : '<p class="muted">Zatím nic.</p>'}
+      ${pageHead('Záznam změn', 'Kdo, kdy a co v administraci změnil. Posledních 300 záznamů.', search)}
+      ${groups.length ? groups.map((g) => `<section class="a-audit-group"><h2 class="a-group-title">${g.label}</h2><ol class="a-audit">${g.items.map((a) => `<li>
+        <span class="a-person-avatar">${a.actor_email ? initial(a.actor_email) : I('refresh')}</span>
+        <div class="a-audit-s"><p>${esc(a.summary)}</p><small>${esc(a.actor_email || 'Automaticky')}, ${hm(a.at)}</small>
+          ${a.details && Object.keys(a.details).length ? `<details><summary>Podrobnosti</summary><pre>${esc(JSON.stringify(a.details, null, 2))}</pre></details>` : ''}</div>
+      </li>`).join('')}</ol></section>`).join('')
+        : emptyView('clock', st.aq ? 'Nic nenalezeno' : 'Zatím žádné změny', st.aq ? 'Zkus hledat jinak.' : '')}
     </section>`;
   }
 
@@ -580,7 +631,10 @@
         catch{el.disabled=false;}
         break;
       }
-      case 'past': st.past = el.checked; reload('events'); break;
+      case 'events-range': st.past = el.dataset.k === 'past'; reload('events'); break;
+      case 'ctab': st.ctab = el.dataset.k; draw(); break;
+      case 'clear-profile-search': st.pq = ''; reload('profiles'); break;
+      case 'clear-audit-search': st.aq = ''; reload('audit'); break;
       case 'new-event': eventForm(); break;
       case 'edit-event': eventForm((st.events || []).find((x) => x.id === id)); break;
       case 'tickets': ticketsModal(id); break;
@@ -615,7 +669,7 @@
         break;
       }
       case 'pfilter': st.pfilter = el.dataset.k; reload('profiles'); break;
-      case 'reports-all': st.reportsAll = el.checked; reload('reports'); break;
+      case 'reports-range': st.reportsAll = el.dataset.k === 'all'; reload('reports'); break;
       case 'my-plan': {
         try { await rpc('tester_set_my_plan', { p_plan: el.dataset.k }); await loadAccount(); toast(`Tvůj tarif: ${PLANS[el.dataset.k]}`); draw(); } catch { /* toast */ }
         break;
