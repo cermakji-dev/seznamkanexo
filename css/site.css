@@ -14,16 +14,16 @@
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 300; opacity: .06; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.site .bg-glow { background: radial-gradient(900px 600px at 80% -20%, rgba(169, 139, 255, .12), transparent 60%); }
+.site .bg-glow { background: radial-gradient(900px 600px at 80% -20%, rgba(179, 63, 140, .12), transparent 60%); }
 
 /* ---------- tlačítka ---------- */
 .site .btn-grad { background: var(--act, var(--paper)); color: var(--act-fg, var(--ink)); box-shadow: none; font-weight: 600; }
-.site .btn-grad:hover:not([disabled]) { background: var(--act-hover, var(--paper-hover)); box-shadow: 0 0 0 4px rgba(169, 139, 255, .18); }
+.site .btn-grad:hover:not([disabled]) { background: var(--act-hover, var(--paper-hover)); box-shadow: 0 0 0 4px rgba(179, 63, 140, .18); }
 .site .btn-ghost { background: transparent; border-color: rgb(var(--hi) / .16); }
 .site .btn-ghost:hover:not([disabled]) { background: rgb(var(--hi) / .05); border-color: rgb(var(--hi) / .3); }
 .site .btn-plus { background: var(--love); color: #fff; border: 0; font-weight: 600; }
-.site .btn-plus:hover { box-shadow: 0 0 24px rgba(255, 111, 181, .35); }
-.site .link { color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .6); text-underline-offset: 4px; }
+.site .btn-plus:hover { box-shadow: 0 0 24px rgba(179, 63, 140, .35); }
+.site .link { color: var(--paper); text-decoration: underline; text-decoration-color: rgba(179, 63, 140, .6); text-underline-offset: 4px; }
 .site .link:hover { text-decoration-color: var(--paper); }
 
 /* ---------- horní lišta ---------- */
@@ -37,7 +37,7 @@
 
 /* ---------- plochy: méně skla, víc linek ---------- */
 .site .glass { background: rgb(var(--lo) / .6); border: 1px solid var(--rule); backdrop-filter: none; border-radius: 10px; }
-.site .modal { background: linear-gradient(180deg, var(--surface), var(--surface-2) 40%); border: 0; box-shadow: inset 0 1px 0 rgb(var(--hi) / .08), 0 0 0 1px rgba(169, 139, 255, .18), 0 40px 120px -20px rgba(0, 0, 0, .9); }
+.site .modal { background: linear-gradient(180deg, var(--surface), var(--surface-2) 40%); border: 0; box-shadow: inset 0 1px 0 rgb(var(--hi) / .08), 0 0 0 1px rgba(179, 63, 140, .18), 0 40px 120px -20px rgba(0, 0, 0, .9); }
 .site .chip.on { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); font-weight: 600; }
 .site .chip { border-color: var(--rule); }
 .site .sec-title { font-family: var(--display); font-weight: 300; font-size: 26px; letter-spacing: .02em; margin: 48px 0 8px; }
@@ -48,7 +48,7 @@
 .h-mark {
   font-family: var(--display); font-weight: 200; color: var(--paper); margin: 0 0 18px -0.06em;
   font-size: clamp(96px, 15vw, 210px); letter-spacing: .14em; line-height: .82;
-  text-shadow: 0 0 60px rgba(169, 139, 255, .28);
+  text-shadow: 0 0 60px rgba(179, 63, 140, .28);
 }
 .h-claim { font-family: var(--display); font-weight: 300; font-size: clamp(24px, 2.6vw, 32px); letter-spacing: .01em; margin: 0 0 14px; color: var(--paper); }
 .h-lead { color: var(--muted); font-size: 17px; max-width: 46ch; margin: 0 0 28px; }
@@ -73,8 +73,8 @@
 .h-place { display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr) auto; gap: 32px; align-items: baseline; padding: 24px 0; border-bottom: 1px solid var(--rule); }
 .h-place-name { font-family: var(--display); font-weight: 200; font-size: clamp(34px, 4vw, 52px); line-height: 1; letter-spacing: .02em; color: var(--paper); transition: text-shadow .2s, color .2s; }
 .h-place-desc { color: var(--muted); max-width: 52ch; }
-.h-place-go { font-size: 14px; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .5); text-underline-offset: 4px; }
-.h-place:hover .h-place-name { color: var(--fg); text-shadow: 0 0 24px rgba(169, 139, 255, .7); }
+.h-place-go { font-size: 14px; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(179, 63, 140, .5); text-underline-offset: 4px; }
+.h-place:hover .h-place-name { color: var(--fg); text-shadow: 0 0 24px rgba(179, 63, 140, .7); }
 .h-place:focus-visible { outline: 2px solid var(--violet); outline-offset: 4px; }
 
 /* seznamka */
@@ -97,8 +97,8 @@
 .t-plans .t-name { display: block; font-family: var(--display); font-weight: 300; font-size: 24px; letter-spacing: .02em; }
 .t-plans .t-price { display: block; color: var(--muted); font-size: 14px; margin-top: 4px; }
 .t-plans .t-price small { font-size: 12px; }
-.t-plans .is-plus { background: rgba(169, 139, 255, .06); }
-.t-plans thead .is-plus { box-shadow: inset 0 2px 0 #c46bff; }
+.t-plans .is-plus { background: rgba(179, 63, 140, .06); }
+.t-plans thead .is-plus { box-shadow: inset 0 2px 0 #9651d2; }
 .t-plans .is-plus .t-price { color: var(--paper); }
 .t-plans .yes .ic { width: 18px; height: 18px; color: var(--violet); stroke-width: 2.2; vertical-align: middle; }
 .t-plans .no { color: rgb(var(--hi) / .25); }
@@ -109,7 +109,7 @@
 /* ======================== Podstránky ======================== */
 .v-head { padding: 28px 0 32px; border-bottom: 1px solid var(--rule); margin-bottom: 8px; }
 .v-name { font-family: var(--display); font-weight: 200; font-size: clamp(56px, 9vw, 120px); line-height: .9; letter-spacing: .04em; margin: 0 0 18px -0.04em; color: var(--paper); }
-.v-heaven { text-shadow: 0 0 8px rgb(var(--hi) / .5), 0 0 30px rgba(169, 139, 255, .8), 0 0 70px rgba(196, 107, 255, .5); }
+.v-heaven { text-shadow: 0 0 8px rgb(var(--hi) / .5), 0 0 30px rgba(179, 63, 140, .8), 0 0 70px rgba(150, 81, 210, .5); }
 .v-pitch { color: #ffeef0; text-shadow: 0 0 8px rgb(var(--hi) / .45), 0 0 30px rgba(255, 79, 106, .75), 0 0 70px rgba(255, 60, 90, .45); }
 .v-friends { color: #fff4e6; text-shadow: 0 0 8px rgb(var(--hi) / .45), 0 0 30px rgba(255, 170, 80, .7), 0 0 70px rgba(255, 140, 60, .4); }
 .v-lead { font-size: 18px; color: var(--text-2); max-width: 58ch; margin: 0 0 24px; }
@@ -217,7 +217,7 @@
 /* ======================== Účet, vstupenky, přihlášení ======================== */
 .program-state { padding: 18px 0; border-top: 1px solid var(--rule); }
 .w-hint { margin-top: 18px; }
-.w-hint .link, .site button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(169, 139, 255, .6); text-underline-offset: 4px; }
+.w-hint .link, .site button.link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; color: var(--paper); text-decoration: underline; text-decoration-color: rgba(179, 63, 140, .6); text-underline-offset: 4px; }
 .w-note { font-size: 13px; color: var(--muted); text-align: right; max-width: 160px; }
 
 .w-auth { display: grid; gap: 12px; }
@@ -237,7 +237,7 @@
 .w-status { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; }
 .w-status.st-res { background: rgba(255, 194, 122, .14); color: var(--gold-ink); }
 .w-status.st-paid { background: rgba(111, 240, 168, .12); color: var(--ok-ink); }
-.w-status.st-in { background: rgba(169, 139, 255, .16); color: var(--accent-ink); }
+.w-status.st-in { background: rgba(179, 63, 140, .16); color: var(--accent-ink); }
 .w-status.st-cx { background: rgb(var(--hi) / .06); color: var(--muted); }
 .w-ticket.st-cx .w-t-title, .w-ticket.st-in .w-t-title { color: var(--muted); }
 .w-past { margin-top: 24px; }
@@ -247,7 +247,7 @@
 .w-ticket-modal h2 { font-family: var(--display); font-weight: 300; font-size: 26px; margin: 4px 0; }
 .w-fresh { color: var(--ok-ink); font-weight: 600; margin: 0 0 4px; }
 .w-qr { display: grid; place-items: center; margin: 18px auto 10px; }
-.w-qr .real-qr { width: min(240px, 70vw); height: auto; border-radius: 12px; box-shadow: 0 0 0 6px #fff, 0 0 40px rgba(169, 139, 255, .35); }
+.w-qr .real-qr { width: min(240px, 70vw); height: auto; border-radius: 12px; box-shadow: 0 0 0 6px #fff, 0 0 40px rgba(179, 63, 140, .35); }
 .qr-fallback { font-family: ui-monospace, monospace; font-size: 22px; padding: 30px; background: #fff; color: #000; border-radius: 12px; }
 .w-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; letter-spacing: .14em; margin: 6px 0 10px; color: var(--paper); }
 .center-meta { justify-content: center; align-items: center; }

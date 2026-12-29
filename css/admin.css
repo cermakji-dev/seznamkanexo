@@ -67,7 +67,7 @@
 .a-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: rgb(var(--hi) / .08); color: var(--text-2); }
 .a-pill.ok { background: rgba(111, 240, 168, .12); color: var(--ok-ink); }
 .a-pill.bad { background: rgba(255, 106, 138, .15); color: var(--danger-ink); }
-.a-pill.plus { background: rgba(169, 139, 255, .18); color: var(--accent-ink); }
+.a-pill.plus { background: rgba(179, 63, 140, .18); color: var(--accent-ink); }
 .a-danger { color: var(--danger-ink) !important; border-color: rgba(255, 106, 138, .35) !important; }
 .a-search { display: flex; gap: 8px; }
 .a-search input { width: min(320px, 60vw); height: 40px; border-radius: 10px; border: 1px solid rgb(var(--hi) / .16); background: rgb(var(--hi) / .04); color: var(--fg); padding: 0 12px; font: inherit; }
