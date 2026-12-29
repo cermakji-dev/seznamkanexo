@@ -366,3 +366,9 @@
   .site .mc-qr svg{width:96px}
   .site .member-card .mc-id{letter-spacing:.04em;white-space:nowrap}
 }
+/* Účet na mobilu: tlačítka v pravidelné mřížce, lichá poslední přes celý řádek. */
+@media(max-width:720px){
+  .site .acc-side .btn-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .site .acc-side .btn-row>*{width:100%;min-height:44px;justify-content:center;margin:0}
+  .site .acc-side .btn-row>:last-child:nth-child(odd){grid-column:1/-1}
+}
