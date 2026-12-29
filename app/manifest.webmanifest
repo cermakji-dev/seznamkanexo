@@ -9,6 +9,6 @@
   "background_color": "#07060b",
   "theme_color": "#07060b",
   "icons": [
-    { "src": "../assets/queero-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "../assets/queero-icon.svg?v=2", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

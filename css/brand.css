@@ -1,23 +1,21 @@
-/* QUEERO — the supplied wordmark; crop its original screenshot without altering the source.
-   Screen/multiply remove the near-black field in the corresponding theme. */
+/* QUEERO — transparent vector artwork, with a matching light-theme wordmark. */
 .queero-logo {
-  display:inline-block;flex:none;width:142px;max-width:100%;aspect-ratio:222/64;
+  display:inline-block;flex:none;width:142px;max-width:100%;aspect-ratio:211/55;
   font-size:0;line-height:0;letter-spacing:0;vertical-align:middle;
-  background:url('../assets/queero-logo.webp') 39.2857% 54.054% / 125.225% auto no-repeat;
-  filter:contrast(1.15);mix-blend-mode:screen;
+  background:url('../assets/queero-logo.svg') center / contain no-repeat;
 }
 .queero-brand-home {display:inline-flex;align-items:center;flex:none;}
 .queero-logo-small {width:112px;}
 .site .h-mark {margin:0 0 16px;line-height:1;letter-spacing:0;text-shadow:none;}
-.queero-logo-hero {width:min(300px,100%);display:block;}
+.queero-logo-hero {width:min(360px,100%);display:block;}
 html[data-theme=light] body.dating-app .queero-logo,
 html[data-theme=color] body.dating-app .queero-logo {
-  filter:contrast(1.15) invert(1) hue-rotate(180deg);mix-blend-mode:multiply;
+  background-image:url('../assets/queero-logo-light.svg');
 }
 .dating-app .app-switch .queero-logo {width:142px;}
 @media(max-width:720px) {
   .queero-logo,.dating-app .app-switch .queero-logo {width:112px;}
-  .queero-logo-hero {width:min(260px,100%);}
+  .queero-logo-hero {width:min(280px,100%);}
   .dating-app .app-switch {gap:7px;}
   .dating-app .app-switch .app-brand {gap:6px;}
   .dating-app .app-switch .app-name {padding-left:6px;}
