@@ -451,7 +451,7 @@
     const search = searchForm('aPSearch', st.pq, 'Jméno nebo e-mail', 'Hledat profil', 'clear-profile-search');
     const filters = `<div class="a-toolbar">${segTabs(Object.entries(FILTERS), st.pfilter, 'pfilter', 'Filtr profilů')}</div>`;
     if (st.profiles === null) { load('profiles', () => rpc('admin_profiles', { p_search: st.pq, p_filter: st.pfilter })); return pageHead('Seznamka', '', search) + filters + loadingView('Načítám profily…'); }
-    const av = (p) => p.photos?.[0] ? `<img data-queero-photo="${esc(p.photos[0])}" alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
+    const av = (p) => p.photos?.[0] ? `<img data-queero-photo="${esc(p.photos[0])}" data-thumb alt="" loading="lazy" />` : (window.NexoPortrait ? window.NexoPortrait(p.id) : '');
     return `<section>
       ${pageHead('Seznamka', `${num(st.profiles.length)} profilů${st.pfilter !== 'all' ? `, filtr ${FILTERS[st.pfilter].toLowerCase()}` : ''}`, search)}
       ${filters}
@@ -465,7 +465,7 @@
             ${p.open_reports || p.hidden ? `<div class="a-member-flags">${p.open_reports ? `<a class="a-pill bad" href="#nahlaseni">${p.open_reports}× nahlášen</a>` : ''}${p.hidden ? '<span class="a-pill">Skrytý ze seznamky</span>' : ''}</div>` : ''}
             ${p.bio ? `<p class="a-prof-bio">${esc(p.bio)}</p>` : ''}
             ${(p.looking_for || []).length || (p.tags || []).length ? `<p class="small muted">${[...(p.looking_for || []).map((k) => LOOKING[k] || k), ...(p.tags || [])].map(esc).join(', ')}</p>` : ''}
-            ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img data-queero-photo="${esc(ph)}" alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
+            ${(p.photos || []).length ? `<div class="a-photos">${p.photos.map((ph) => `<figure><img data-queero-photo="${esc(ph)}" data-thumb alt="" loading="lazy" /><button class="a-ph-x" data-a="remove-photo" data-id="${p.id}" data-path="${esc(ph)}" aria-label="Odebrat fotku">${I('x')}</button></figure>`).join('')}</div>` : ''}
             <div class="a-prof-actions">
               <button class="btn btn-sm ${p.verified ? 'btn-ghost' : 'btn-grad'}" data-a="verify" data-id="${p.id}" data-v="${p.verified ? 0 : 1}">${p.verified ? 'Zrušit ověření' : `${I('check')} Ověřit`}</button>
               <button class="btn btn-sm btn-ghost" data-a="hide" data-id="${p.id}" data-hidden="${p.hidden ? 0 : 1}">${p.hidden ? `${I('eye')} Zobrazit` : `${I('eyeOff')} Skrýt`}</button>
@@ -703,7 +703,7 @@
       case 'remove-photo': {
         if (!confirmTwice(el, '?')) { el.title = 'Klikni znovu pro odebrání'; break; }
         const path = el.dataset.path;
-        await sb.storage.from('photos').remove([path]);
+        await sb.storage.from('photos').remove([path, window.QueeroPhotos.thumb(path)]);
         try { await rpc('admin_remove_photo', { p_user: id, p_path: path }); toast('Fotka odebrána'); reload('profiles'); } catch { /* toast */ }
         break;
       }

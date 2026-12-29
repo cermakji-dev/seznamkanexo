@@ -70,6 +70,11 @@ if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ] || [ ! -f "$STATE/
   fi
 fi
 
+# Malé náhledy fotek (jen když je nainstalovaný Pillow: sudo apt-get install -y python3-pil)
+if [ -f /opt/nexo-supabase/.env ] && python3 -c 'import PIL' 2>/dev/null; then
+  (flock -n "$STATE/thumbs.lock" timeout 100 python3 "$WEB_DIR/deploy/make_thumbs.py" || true) >> /var/log/nexo-thumbs.log 2>&1 &
+fi
+
 # Web Push uses the host's Python cryptography library and its own private VAPID key.
 if [ -f /opt/nexo-supabase/.env ] && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ] && python3 -c 'import cryptography' 2>/dev/null; then
   (flock -n "$STATE/push.lock" timeout 85 python3 "$WEB_DIR/deploy/queero_push.py" || echo 'Queero push unavailable' >&2) &

@@ -14,12 +14,20 @@
     client=nextClient; owner=nextOwner;
     for(const img of document.querySelectorAll('img[data-queero-photo]')) img.removeAttribute('src');
   }
+  // Náhled: <uživatel>/<název>.<přípona> -> <uživatel>/t/<název>.jpg
+  const thumb=path=>String(path).replace(/^([^/]+)\/([^/]+)\.(jpe?g|png|webp|gif)$/i,'$1/t/$2.jpg');
+  const wanted=(img,path)=>img.hasAttribute('data-thumb')&&!cached.has(path)?thumb(path):path;
+  async function download(sb,path,original) {
+    const first=await sb.storage.from('photos').download(path);
+    // Náhled ještě nemusí existovat, pak se použije originál.
+    return (first.error||!first.data)&&original?sb.storage.from('photos').download(original):first;
+  }
   function pump() {
     if(active>=5 || !queue.length) return;
     const job=queue.shift(), stamp=generation, sb=client;
     if(!owner || !sb){job.resolve(null);pump();return;}
     active++;
-    Promise.resolve().then(()=>sb.storage.from('photos').download(job.path)).then(({data,error})=>{
+    Promise.resolve().then(()=>download(sb,job.path,job.original)).then(({data,error})=>{
       if(error||!data||generation!==stamp){job.resolve(null);return;}
       const url=URL.createObjectURL(data);cached.set(job.path,url);
       if(cached.size>max){
@@ -36,18 +44,18 @@
     });
     pump();
   }
-  function url(path) {
+  function url(path,original) {
     if(!owner||!client||!path||typeof path!=='string')return Promise.resolve(null);
     if(cached.has(path))return Promise.resolve(cached.get(path));
     if(pending.has(path))return pending.get(path);
     let resolve;const promise=new Promise(r=>resolve=r);
-    pending.set(path,promise);queue.push({path,resolve});pump();return promise;
+    pending.set(path,promise);queue.push({path,original,resolve});pump();return promise;
   }
   async function set(img,path) {
     if(!img||!path)return;
     const stamp=generation;
     if(img.dataset.queeroPhoto!==path){img.dataset.queeroPhoto=path;img.removeAttribute('src');}
-    const value=await url(path);
+    const key=wanted(img,path),value=await url(key,key===path?undefined:path);
     if(value&&stamp===generation&&img.dataset.queeroPhoto===path)img.src=value;
   }
   const visible = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
@@ -58,7 +66,7 @@
   function visit(img) {
     if(!img.dataset.queeroPhoto)return;
     // Už stažená fotka se nastaví hned, ještě před vykreslením, takže při překreslení neproblikne.
-    const ready=cached.get(img.dataset.queeroPhoto);
+    const ready=cached.get(wanted(img,img.dataset.queeroPhoto));
     if(ready){img.decoding='sync';img.src=ready;return;}
     if(img.loading==='lazy'&&visible)visible.observe(img);else set(img,img.dataset.queeroPhoto);
   }
@@ -77,5 +85,5 @@
       for(const n of r.addedNodes)if(n.isConnected)scan(n);
     }
   }).observe(document.body,{childList:true,subtree:true});
-  window.QueeroPhotos={session:reset,url,set};
+  window.QueeroPhotos={session:reset,url,set,thumb};
 })();

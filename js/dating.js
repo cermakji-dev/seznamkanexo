@@ -710,7 +710,7 @@
 
   function avatar(p, cls = '') {
     const ph = p.photos?.[0];
-    if (ph) return `<div class="d-av ${cls}"><img data-queero-photo="${esc(ph)}" alt="" loading="lazy" decoding="async" /></div>`;
+    if (ph) return `<div class="d-av ${cls}"><img data-queero-photo="${esc(ph)}" data-thumb alt="" loading="lazy" decoding="async" /></div>`;
     const name = String(p.display_name || '').trim();
     const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => Array.from(part)[0]).join('').toLocaleUpperCase('cs-CZ');
     const tone = hue(p.id || p.other || name || 'x') % 4;
@@ -742,6 +742,8 @@
     const path = `${owner}/${sub}${crypto.randomUUID()}.${gif?'gif':'jpg'}`;
     const { error } = await sb.storage.from(sub === 'chat/' ? 'chat-media' : 'photos').upload(path, blob, { contentType: gif ? 'image/gif' : 'image/jpeg', upsert: false, ...(sub === 'chat/' ? {cacheControl: '0'} : {}) });
     if (error) throw error;
+    // Malý náhled profilové fotky; když se nepovede, appka použije originál a server ho dopočítá.
+    if (!sub) try { await sb.storage.from('photos').upload(window.QueeroPhotos.thumb(path), await processImage(file, 640), { contentType: 'image/jpeg', upsert: false }); } catch { /* jen náhled */ }
     return path;
   }
 
@@ -1692,7 +1694,7 @@
         <p class="muted small">Vidí je všichni. První fotka je hlavní, hvězdičkou nastavíš jinou. Polohu a údaje z fotoaparátu před nahráním mažeme.</p></div>
         <div class="d-photos d-pro-grid">
           ${slots.map((ph, i) => ph
-            ? `<div class="d-photo"><img data-queero-photo="${esc(ph)}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní" aria-label="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
+            ? `<div class="d-photo"><img data-queero-photo="${esc(ph)}" data-thumb alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : `<button class="d-ph-main" data-d="photo-main" data-i="${i}" title="Nastavit jako hlavní" aria-label="Nastavit jako hlavní">${I('star')}</button>`}<button class="d-ph-del" data-d="photo-del" data-i="${i}" aria-label="Smazat fotku">${I('x')}</button></div>`
             : `<label class="d-photo d-photo-add ${i === m.photos.length ? 'next' : ''}">${I('plus')}${i === m.photos.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="photo-add" hidden /></label>`).join('')}
         </div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>${I('lock')} Soukromé album <small class="muted">${album.length} z 12</small></h3>
@@ -3022,7 +3024,7 @@
         const i = Number(el.dataset.i);
         const path = st.me.photos[i];
         const photos = st.me.photos.filter((_, k) => k !== i);
-        if (await saveMe({ photos })) { sb.storage.from('photos').remove([path]); draw(); }
+        if (await saveMe({ photos })) { sb.storage.from('photos').remove([path, window.QueeroPhotos.thumb(path)]); draw(); }
         break;
       }
       case 'photo-main': {
@@ -3050,7 +3052,8 @@
         } catch { toast('Soukromé fotky se nepodařilo smazat. Zkus to znovu.'); el.disabled = false; break; }
         const { data: files } = await sb.storage.from('photos').list(uid());
         const { data: chatFiles } = await sb.storage.from('photos').list(uid() + '/chat');
-        const paths = [...(files || []).filter((f) => f.id).map((f) => `${uid()}/${f.name}`), ...(chatFiles || []).map((f) => `${uid()}/chat/${f.name}`)];
+        const { data: thumbFiles } = await sb.storage.from('photos').list(uid() + '/t');
+        const paths = [...(thumbFiles || []).map((f) => `${uid()}/t/${f.name}`), ...(files || []).filter((f) => f.id).map((f) => `${uid()}/${f.name}`), ...(chatFiles || []).map((f) => `${uid()}/chat/${f.name}`)];
         if (paths.length) await sb.storage.from('photos').remove(paths);
         const { data: albumFiles } = await sb.storage.from('albums').list(uid());
         if (albumFiles?.length) await sb.storage.from('albums').remove(albumFiles.map((f) => `${uid()}/${f.name}`));
