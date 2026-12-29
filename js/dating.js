@@ -1329,7 +1329,7 @@
   }
   function gridView() {
     if(!st.grid)loadGrid();
-    return filterBar()+`<div class="q-row"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div>${sortBar()}<div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return filterBar()+sortBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function sortBar() {
     const current = st.filters.sort || 'distance';
@@ -2344,7 +2344,7 @@
     else if (special) photo = `<button type="button" class="d-photo-card" data-d="chat-photo-open" data-id="${esc(m.id)}" ${m._state?'disabled':''}>${I('lock')}<span><b>${label}</b><small>${m.image_expires_at?'Do '+new Date(m.image_expires_at).toLocaleString('cs-CZ'):mine?'Zobrazit náhled':'Lze otevřít pouze jednou'}</small></span></button>`;
     else if (url) photo = chatImg(url,m.id);
     else if (m.image_path) photo = `<button type="button" class="btn btn-ghost msg-img" data-d="chat-image-retry" data-id="${esc(m.id)}" data-path="${esc(m.image_path)}">${st.chat?.mediaFailed.has(m.image_path) ? 'Načíst fotografii' : 'Načítám fotografii…'}</button>`;
-    const rendered=esc(m.body||'').split('\n').map(line=>line.startsWith(location.origin+'/app/?person=')||line.startsWith(location.origin+'/#komunita?')?`<a class="link" href="${line}">Otevřít v Queero ↗</a>`:line).join('\n');
+    const rendered=esc(m.body||'').split('\n').map(line=>{const url=line.replace(/^https:\/\/(nexo\.juren-solutions\.eu|queero\.eu)(?=\/)/,location.origin);return url.startsWith(location.origin+'/app/?person=')||url.startsWith(location.origin+'/#komunita?')?`<a class="link" href="${url}">Otevřít v Queero ↗</a>`:line;}).join('\n');
     return photo + rendered + (mine && m.image_path && !m._state && !unavailable ? `<button type="button" class="d-photo-remove" data-d="chat-photo-revoke" data-id="${esc(m.id)}">Odvolat fotku</button>` : '');
   }
   function photoUnavailable(m) {
@@ -2518,7 +2518,7 @@
       const mine = m.sender === me, sticker = messageSticker(m), first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
       return `${sep}<div data-msg-id="${esc(m.id)}" class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
         ${mine ? '' : `<div class="msg-face">${first ? avatar(st.chat.p, 'd-av-round') : ''}</div>`}
-        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${messageQuote(m)}${msgBody(m, mine)}</div></div>${messageActions(m)}
+        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${gifs.idOf(m.body) && !m.image_path && !messageQuote(m) ? 'msg-gif' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${messageQuote(m)}${msgBody(m, mine)}</div></div>${messageActions(m)}
         ${last || m === lastMine || m._state ? `<small class="msg-time">${time(m.created_at)} ${messageStatus(m,lastMine)}</small>` : ''}</div></div>`;
     }).join('')
       : st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`

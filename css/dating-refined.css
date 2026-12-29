@@ -289,7 +289,7 @@
 @media (max-width: 720px) {
   .dating-app .modal-root:has(.modal-chat), .dating-app .modal-root:has(.modal-profile) { padding: 0; }
   .dating-app .modal:has(.chat), .dating-app .modal:has(.d-profile-detail) { width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
-  .dating-app .modal-chat .chat-head { padding-top: max(12px,env(safe-area-inset-top)); }
+  .dating-app .modal-chat .chat-head { padding-top: calc(env(safe-area-inset-top) + 12px); }
   .dating-app .modal-chat .modal-x, .dating-app .modal-profile .modal-x { top: max(16px,env(safe-area-inset-top)); }
   .dating-app .modal-chat .chat-form { padding: 8px 9px calc(10px + env(safe-area-inset-bottom)); gap: 6px; }
   .dating-app .modal-chat .chat-form > .round, .dating-app .modal-chat .d-attach-wrap > .round { width: 36px; height: 38px; }

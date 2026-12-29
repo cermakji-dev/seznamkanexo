@@ -9,6 +9,12 @@
 .q-sheet .q-head{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;margin-top:0}.q-sheet .q-head h2{margin:0;min-width:0}.q-sheet .q-head .chip{flex:none;width:40px;padding:0}.q-sheet h3{margin:20px 0 10px}.q-sheet p{margin:10px 0}.q-sheet .chip{margin:4px 4px 4px 0}.q-sheet .q-row .chip{margin:0}.q-sheet .field,.q-box .field{display:grid;gap:6px;margin-block:10px}
 .q-sheet :is(input:not([type=checkbox]),textarea,select),.q-box :is(input,textarea){min-width:0;width:100%;padding:11px;border:1px solid var(--line2);background:var(--surface);color:var(--fg);border-radius:12px;font-size:16px}
 .q-review{display:flex;gap:8px}.q-review img{width:45%;max-height:300px;object-fit:contain}
+/* Okolí: řazení jako jeden přepínač, pod ním menší tlačítka. */
+html[data-theme] body.dating-app .q-sort{flex-wrap:nowrap;gap:4px;padding:4px;margin:8px 0;border:1px solid var(--line2);border-radius:14px;background:rgb(var(--hi)/.04)}
+html[data-theme] body.dating-app .q-sort .chip{flex:1;min-width:0;min-height:36px;padding:6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:13px;white-space:nowrap}
+html[data-theme] body.dating-app .q-sort .chip.on{background:var(--w-selected,var(--sel));color:var(--text);font-weight:700}
+html[data-theme] body.dating-app .q-extra{margin:0 0 10px;gap:6px}
+html[data-theme] body.dating-app .q-extra .chip{min-height:32px;padding:4px 12px;font-size:13px}
 /* Zvýrazněný profil: barevný okraj se září, štítek s bleskem a jeden přejezd světla. */
 .d-tile.q-featured:not(.d-person-card .d-tile){box-shadow:0 0 0 2px #d65ca8,0 6px 22px #a6368066}
 html[data-theme] body.dating-app .d-person-card:has(.q-featured){border:2px solid transparent;background:linear-gradient(var(--w-surface,var(--panel-solid)),var(--w-surface,var(--panel-solid))) padding-box,linear-gradient(140deg,#ffb36b,#e0559f 45%,#8b5cf6) border-box;box-shadow:0 8px 28px #c0408a59,0 0 0 4px #e0559f1f}

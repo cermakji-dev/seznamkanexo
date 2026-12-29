@@ -729,7 +729,7 @@ html[data-theme] body.dating-app .d-view-head .hub-intro-actions .btn {padding:8
   html[data-theme] body.dating-app .d-chat-stage.is-active {height:100%;}
   html[data-theme] body.dating-app .d-messenger-shell.has-chat .d-chat-inline .chat-head {
     min-height:60px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
-    padding-top:max(8px,env(safe-area-inset-top));
+    padding-top:calc(env(safe-area-inset-top) + 8px);
   }
   html[data-theme] body.dating-app .d-chat-inline .chat-head .icon-btn {width:44px;height:44px;flex:none;}
   html[data-theme] body.dating-app .d-chat-inline .chat-body {padding:10px max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left));scrollbar-width:none;}
