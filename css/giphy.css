@@ -1,19 +1,27 @@
-#qGif{width:min(510px,94vw);max-height:88dvh;margin:auto;padding:18px;border:1px solid var(--line2);border-radius:24px;background:var(--panel-solid);color:var(--fg);box-shadow:0 20px 70px #0005;overflow:auto;overscroll-behavior:contain}
+#qGif{box-sizing:border-box;width:min(480px,100vw);height:min(640px,82dvh);max-height:none;margin:auto;padding:14px 14px 10px;border:1px solid var(--line2);border-radius:22px;background:var(--panel-solid);color:var(--fg);box-shadow:0 20px 70px #0005;overflow:hidden;overscroll-behavior:contain;outline:none}
+#qGif[open]{display:flex;flex-direction:column;gap:10px}
 #qGif::backdrop{background:#09061599;backdrop-filter:blur(5px)}
-#qGif :is(header,form,footer,.qgif-actions){position:static;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;margin:0 0 12px;background:none;border:0}
-#qGif header strong{font-size:23px}
-#qGif header a{margin-left:auto;font-size:13px;font-weight:700}
-#qGif header button{font-size:26px;width:36px;color:inherit;background:none;border:none}
-#qGif input{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line2);border-radius:14px;color:inherit;background:var(--surface);font-size:16px}
-#qGif :is(small,[role=status]){font-size:13px;color:var(--text-2)}
-#qGif [role=status]{margin:10px 0}
-#qGif .qgif-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:40dvh;overflow:auto;overscroll-behavior:contain;padding:3px}
-#qGif .qgif-results button{position:relative;overflow:hidden;border:0;background:var(--surface);padding:0;border-radius:12px;cursor:pointer;aspect-ratio:1}
-#qGif .qgif-results img{width:100%;height:100%;object-fit:contain;display:block}
-#qGif .qgif-results small{position:absolute;bottom:0;left:0;right:0;font-size:10px;color:white;background:#0009;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
-#qGif .qgif-results [aria-pressed=true]{outline:3px solid var(--violet)}
-#qGif footer{margin:12px 0 0;justify-content:flex-end}
+#qGif :is(header,form,footer){position:static;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0;background:none;border:0;flex:none}
+#qGif header strong{font-size:20px}
+#qGif header button{width:38px;height:38px;border:0;border-radius:50%;background:rgb(var(--hi)/.08);color:inherit;font-size:24px;line-height:1;cursor:pointer}
+#qGif input{width:100%;min-width:0;height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:99px;color:inherit;background:var(--surface);font-size:16px}
+#qGif [role=status]{flex:none;margin:0 2px;font-size:12px;color:var(--text-2)}
+#qGif .qgif-results{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:120px;align-content:start;gap:6px;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+#qGif .qgif-results button{position:relative;display:block;width:100%;height:100%;min-height:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--surface);cursor:pointer}
+#qGif .qgif-results img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#qGif .qgif-results small{display:none}
+#qGif .qgif-results [aria-pressed=true]{outline:3px solid var(--violet);outline-offset:-3px}
+#qGif .qgif-foot{flex:none;display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-2)}
+#qGif .qgif-foot a{color:inherit;text-decoration:none;font-weight:700}
+#qGif .qgif-device{border:0;background:none;color:var(--violet);font-size:14px;font-weight:600;padding:8px 2px;cursor:pointer}
+#qGif footer{justify-content:center}
+#qGif footer:not(:has(button:not([hidden]))){display:none}
+#qGif footer .btn-grad{flex:1;min-height:46px}
+#qGif footer:has(.btn-grad:not([hidden])) .btn-ghost{display:none}
 #qGif [hidden]{display:none!important}
+@media(min-width:560px){#qGif .qgif-results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Na telefonu vysune okno zespodu přes celou šířku. */
+@media(max-width:560px){#qGif{max-width:100vw;height:78dvh;margin:auto 0 0;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:max(10px,env(safe-area-inset-bottom))}}
 .qgif-bubble{position:relative;display:block;width:min(220px,58vw)}
 .qgif-bubble img{display:block;width:100%;max-height:260px;object-fit:cover;border-radius:16px}
 .qgif-bubble small{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:99px;font-size:9px;font-weight:600;color:#fff;background:#0008}
@@ -21,4 +29,4 @@
 html[data-theme] body.dating-app .msg.msg-gif{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
 html[data-theme] body.dating-app .msg.me .msg-content a.link{color:inherit;text-decoration:underline;font-weight:650}
 html[data-theme] body.dating-app .msg.msg-gif .msg-content{padding:0}
-@media(max-width:440px){#qGif .qgif-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#qGif .qgif-results [aria-pressed=true]::after{content:"";position:absolute;inset:0;border:3px solid var(--violet);border-radius:inherit}

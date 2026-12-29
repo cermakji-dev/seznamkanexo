@@ -25,12 +25,12 @@
  async function open({chat,client,isCurrent,send,local}){
   if(!chat||chat.sending||document.querySelector('#qGif'))return;
   const dialog=document.createElement('dialog');dialog.id='qGif';dialog.setAttribute('aria-label','GIFy');
-  dialog.innerHTML=`<header><strong>GIFy</strong><a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Powered by GIPHY ↗</a><button type="button" aria-label="Zavřít">×</button></header>
-   <form><input type="search" autocomplete="off" maxlength="250" placeholder="Vlož odkaz z GIPHY" aria-label="Vyhledat GIF nebo vložit odkaz z GIPHY"><button class="btn btn-grad btn-sm">Ukázat</button></form>
-   <div class="qgif-actions"><button type="button" class="link">Ze zařízení</button><a class="link" href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Otevřít GIPHY ↗</a></div>
-   <small>Vyhledávání a obrázky načítá GIPHY. Text chatu se neposílá.</small>
+  dialog.innerHTML=`<header><strong>GIFy</strong><button type="button" aria-label="Zavřít">×</button></header>
+   <form><input type="search" autocomplete="off" enterkeyhint="search" maxlength="250" placeholder="Vlož odkaz z GIPHY" aria-label="Vyhledat GIF nebo vložit odkaz z GIPHY"></form>
    <p role="status">Načítám…</p><div class="qgif-results"></div>
-   <footer><button class="btn btn-ghost btn-sm" hidden>Další GIFy</button><button class="btn btn-grad btn-sm" hidden>Odeslat GIF</button></footer>`;
+   <div class="qgif-foot"><button type="button" class="qgif-device">Ze zařízení</button><a href="https://giphy.com/" target="_blank" rel="noopener noreferrer">Powered by GIPHY</a></div>
+   <footer><button class="btn btn-ghost btn-sm" hidden>Další GIFy</button><button class="btn btn-grad" hidden>Odeslat GIF</button></footer>`;
+  dialog.tabIndex=-1;dialog.setAttribute('autofocus','');
   document.body.append(dialog);
   const el=s=>dialog.querySelector(s),field=el('input'),grid=el('.qgif-results'),status=el('[role=status]'),[more,submit]=dialog.querySelectorAll('footer button');
   let key=window.QUEERO_GIPHY_CLIENT||'',timer,request,selected,offset=0,query='',busy=false;
@@ -41,7 +41,7 @@
   dialog.oncancel=e=>{e.preventDefault();close();};
   dialog.onkeydown=e=>e.stopPropagation();
   el('header button').onclick=close;
-  el('.qgif-actions button').onclick=()=>{close();if(isCurrent())local();};
+  el('.qgif-device').onclick=()=>{close();if(isCurrent())local();};
   const reset=()=>{request?.abort();observer.disconnect();grid.replaceChildren();selected=null;more.hidden=submit.hidden=true;offset=0;};
   function show(item){
    const b=document.createElement('button'),img=document.createElement('img');
@@ -87,6 +87,8 @@
   el('form').onsubmit=e=>{e.preventDefault();search();};
   field.oninput=()=>{clearTimeout(timer);reset();status.textContent='';timer=setTimeout(()=>search(),450);};
   more.onclick=()=>search(true);
+  // Další výsledky se načtou samy, když dojedeš na konec.
+  grid.onscroll=()=>{if(!more.hidden&&grid.scrollTop+grid.clientHeight>grid.scrollHeight-200)search(true);};
   submit.onclick=async()=>{
    if(!selected||!alive()||busy||chat.sending)return;
    const item=selected;busy=true;submit.disabled=field.disabled=true;
@@ -96,7 +98,7 @@
   dialog.showModal();
   try{const {data}=await client.from('site_content').select('value').eq('key','home').maybeSingle();key=String(data?.value?.giphy_key ?? key).trim();}catch{}
   if(!alive())return;
-  if(key){field.placeholder='Hledej GIF nebo vlož odkaz';el('form button').textContent='Hledat';}
+  if(key)field.placeholder='Hledat GIF';
   if(!selected)search();
  }
  return {idOf,fromLink,bubble,open};
