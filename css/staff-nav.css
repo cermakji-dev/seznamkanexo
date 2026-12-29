@@ -38,3 +38,32 @@
 }
 .dating-app .app-switch .app-web { gap: 0; }
 .app-web-x { white-space: pre; }
+
+/* ---------- Mobil: horní lišta bez překrývání ---------- */
+/* Tarif v liště: na počítači nápis Queero+, na mobilu ikona účtu s malým odznakem + */
+.plan-chip .plan-plus-dot { display: none; }
+.plan-chip.plus .ic { display: none; }
+.plan-chip.plus { position: relative; }
+@media (max-width: 720px) {
+  .topbar .plan-chip { width: 36px; height: 36px; padding: 0; justify-content: center; border-radius: 9px; letter-spacing: 0; box-shadow: none; }
+  .topbar .plan-chip.plus { border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+  .topbar .plan-chip.plus .ic { display: block; color: var(--violet); }
+  .topbar .plan-chip .plan-plus-label { display: none; }
+  .topbar .plan-chip .plan-plus-dot {
+    display: grid; place-items: center; position: absolute; top: -5px; right: -5px; width: 17px; height: 17px;
+    border-radius: 50%; background: var(--queero-gradient); color: #fff; font: 700 12px/1 var(--body);
+    font-style: normal; box-shadow: 0 0 0 2px var(--bg, #0b0a10);
+  }
+}
+@media (max-width: 600px) {
+  /* Jediné tlačítko nástrojů: správce má Odbavení uvnitř administrace */
+  .nexo-staff-nav a[data-staff-role=admin]:not([hidden]) ~ a[data-staff-role=door] { display: none; }
+  .nexo-staff-nav { border-right: 0; padding-right: 0; margin-right: 0; }
+  .dating-app .app-bar { gap: 8px; }
+  .dating-app .app-switch { min-width: 0; flex: 1 1 auto; overflow: hidden; }
+  .dating-app .app-switch .app-web { flex: none; }
+  .dating-app .app-actions { gap: 6px; }
+}
+@media (max-width: 380px) {
+  .dating-app .app-switch .app-name { display: none; }
+}

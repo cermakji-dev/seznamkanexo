@@ -732,7 +732,7 @@ html[data-theme="color"] :focus-visible { outline-color: var(--sky); }
 html[data-theme="color"] :is(.modal, .d-menu-pop, .toast) { box-shadow: 0 16px 44px rgba(26, 29, 78, .16); }
 html[data-theme="color"] .modal-backdrop { background: rgba(26, 29, 78, .32); }
 /* text s „přechodem“ (NEXO+) je plochý korál */
-html[data-theme="color"] .grad-text { background: none; color: #e2473a; -webkit-text-fill-color: currentColor; }
+html[data-theme="color"] .grad-text { background: none; color: var(--accent-ink); -webkit-text-fill-color: currentColor; }
 
 /* =================== Nabídka režimů =================== */
 .theme-wrap { position: relative; flex: none; }

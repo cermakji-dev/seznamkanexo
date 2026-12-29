@@ -140,6 +140,20 @@
     st.navOpen=!!open;
     $('#aLayout').classList.toggle('nav-open',st.navOpen);
     $('#aMenu').setAttribute('aria-expanded',String(st.navOpen));
+    const scrim=$('.a-scrim'); if(scrim)scrim.hidden=!st.navOpen;
+    const more=$('#aBottom [data-a=nav-toggle]'); if(more){more.setAttribute('aria-expanded',String(st.navOpen));more.classList.toggle('on',st.navOpen||more.dataset.current==='1');}
+  }
+  // Spodní lišta na mobilu: hlavní sekce po ruce, zbytek pod „Více“ (otevře celé menu jako panel).
+  function bottomBar(allowed, workspace) {
+    const bar=$('#aBottom'); if(!bar)return;
+    bar.hidden=!workspace; document.body.classList.toggle('has-a-bottom',workspace);
+    if(!workspace){bar.innerHTML='';return;}
+    const primary=['prehled','nahlaseni','clenove','akce','seznamka','testovani'].map(k=>allowed.find(t=>t[0]===k)).filter(Boolean);
+    const shown=allowed.length<=5?allowed:primary.slice(0,4);
+    const more=allowed.length>shown.length, current=more&&!shown.some(t=>t[0]===st.tab);
+    const count=Number(st.stats?.reports_open)||0;
+    bar.innerHTML=shown.map(([k,l,ic])=>`<a href="#${k}" class="${st.tab===k?'on':''}" ${st.tab===k?'aria-current="page"':''}>${I(ic)}<span>${l}</span>${k==='nahlaseni'&&count?`<b class="a-bottom-n">${num(count)}</b>`:''}</a>`).join('')
+      +(more?`<button type="button" class="${current||st.navOpen?'on':''}" data-a="nav-toggle" data-current="${current?1:0}" aria-controls="aSidebar" aria-expanded="${st.navOpen}">${I('more')}<span>${current?esc(allowed.find(t=>t[0]===st.tab)?.[1]||'Více'):'Více'}</span></button>`:'');
   }
   function draw() {
     const tabs = $('#tabs'), layout=$('#aLayout'), sidebar=$('#aSidebar'), menu=$('#aMenu');
@@ -149,6 +163,7 @@
     document.body.classList.toggle('admin-active',workspace);
     sidebar.hidden=menu.hidden=!workspace;
     if(!workspace){tabs.innerHTML='';$('#aSidebarUser').innerHTML='';navOpen(false);}
+    bottomBar(allowed, workspace && !!sb && st.ready);
     if (!sb) { app.innerHTML = `<div class="a-empty"><h1 class="a-h">Administrace není dostupná</h1><p class="muted">Nepodařilo se načíst připojení k databázi.</p></div>`; return; }
     if (!st.ready || (st.session&&!st.account)) { app.innerHTML = '<div class="a-loading" role="status"><span class="a-spinner"></span> Načítám administraci…</div>'; return; }
     if (!st.session) { app.innerHTML=loginView(); return; }
@@ -174,6 +189,7 @@
     const name=st.account.display_name||email.split('@')[0]||'Účet';
     $('#aSidebarUser').innerHTML=`<div class="a-account"><span class="a-account-avatar">${esc(name.slice(0,1).toUpperCase())}</span><div class="a-account-copy"><b title="${esc(email)}">${esc(name)}</b><small>${roles().map(r=>ROLES[r]||r).map(esc).join(', ')}</small></div><button class="a-logout" data-a="logout" title="Odhlásit se" aria-label="Odhlásit se">${I('logout')}</button></div>`;
     menu.innerHTML=`${I('list')} <span>${allowed.find(t=>t[0]===st.tab)[1]}</span><span class="a-menu-arrow">⌄</span>`;
+    bottomBar(allowed, true);
     navOpen(st.navOpen);
     const view = {prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
       nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
@@ -817,7 +833,7 @@
     if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
     st.tab = tab; navOpen(false); closeModal(); draw(); window.scrollTo(0, 0);
   });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && $('#modal.open')) closeModal(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key !== 'Escape') return; if ($('#modal.open')) closeModal(); else if (st.navOpen) navOpen(false); });
   $('#tabs').addEventListener('click',ev=>{if(ev.target.closest('a'))navOpen(false);});
   window.addEventListener('hashchange', () => { st.tab = (location.hash || '').slice(1); navOpen(false);closeModal();draw();window.scrollTo(0,0); });
 

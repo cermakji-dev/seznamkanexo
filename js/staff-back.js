@@ -9,6 +9,7 @@
   const SKIP = { '/admin/': ['/admin/', '/vstup/'], '/vstup/': ['/vstup/'] }[here];
   const KEY = 'nexo-back:' + here;
   const parse = (u) => {
+    if (!u) return null;
     try { const x = new URL(u, location.href); return x.origin === location.origin ? x : null; }
     catch { return null; }
   };
@@ -20,6 +21,7 @@
   // Odkud jsme přišli: odkaz z předchozí stránky, jinak poslední známý cíl v této záložce prohlížeče.
   let target = null;
   try { target = parse(sessionStorage.getItem(KEY)); } catch { /* bez úložiště */ }
+  if (target && inside(target)) target = null;
   const ref = parse(document.referrer);
   if (ref && !inside(ref)) {
     target = ref;

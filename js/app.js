@@ -211,7 +211,7 @@
     const early = !live.booted && !live.session && readChip();
     if (early) {
       chip.className = `plan-chip ${early.plan || ''}`;
-      chip.innerHTML = early.plus ? `<span class="grad-text">Queero+</span>` : `${I('user')}<span>${esc(early.label)}</span>`;
+      chip.innerHTML = early.plus ? `${I('user')}<span class="grad-text plan-plus-label">Queero+</span><i class="plan-plus-dot" aria-hidden="true">+</i>` : `${I('user')}<span>${esc(early.label)}</span>`;
     } else if (!live.session) {
       chip.className = 'plan-chip';
       chip.setAttribute('href', '#ucet');
@@ -220,7 +220,7 @@
       const a = live.account;
       chip.className = `plan-chip ${curPlan()}`;
       const label = a?.display_name || (a?.email || '').split('@')[0] || 'Účet';
-      chip.innerHTML = isPlus() ? `<span class="grad-text">Queero+</span>` : `${I('user')}<span>${esc(label)}</span>`;
+      chip.innerHTML = isPlus() ? `${I('user')}<span class="grad-text plan-plus-label">Queero+</span><i class="plan-plus-dot" aria-hidden="true">+</i>` : `${I('user')}<span>${esc(label)}</span>`;
       if (a) saveChip({ user: live.session.user.id, label, plan: curPlan(), plus: isPlus() });
     }
     chip.setAttribute('aria-label', chip.textContent.trim() === 'Queero+' ? 'Účet Queero+' : (chip.textContent.trim() || 'Účet'));
