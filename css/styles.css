@@ -355,6 +355,7 @@ p { margin: 0 0 .8em; }
 .ad .link { margin-left: auto; }
 .notice { display: flex; gap: 10px; align-items: center; padding: 14px 18px; border-radius: 14px; background: rgba(179, 63, 140, .08); border: 1px solid rgba(179, 63, 140, .25); margin: 20px 0 0; font-size: 14px; }
 .notice .ic { color: var(--gold-ink); }
+.notice + .chips { margin-top: 16px; }
 .perks { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 13px; }
 .perks span { display: inline-flex; gap: 6px; align-items: center; }
 .perks .ic { width: 16px; height: 16px; color: var(--accent-ink); }

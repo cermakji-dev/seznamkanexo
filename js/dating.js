@@ -311,7 +311,7 @@
  }
  function sheet(title,content){
   const d=document.createElement('dialog');d.className='q-sheet';
-  d.innerHTML=`<div class="q-row"><h2>${esc(title)}</h2><button class="chip" type="button" aria-label="Zavřít">×</button></div>${content}<p role="status"></p>`;
+  d.innerHTML=`<div class="q-row q-head"><h2>${esc(title)}</h2><button class="chip" type="button" aria-label="Zavřít">×</button></div>${content}<p role="status"></p>`;
   d.querySelector('button').onclick=()=>d.close();d.onclose=()=>d.remove();d.onkeydown=e=>e.stopPropagation();document.body.append(d);d.showModal();return d;
  }
  async function editor(verify){
@@ -339,7 +339,7 @@
  }
  async function share(url,title){
   const owner=uid();if(!st.convos)await loadConvos(false);if(owner!==uid())return;
-  const d=sheet('Sdílet',`<p>${esc(title)}</p><button class="chip" data-copy>Kopírovat odkaz</button><h3>Poslat do chatu</h3>${(st.convos||[]).map(c=>`<button class="chip" data-peer="${esc(c.other)}">${esc(c.display_name)}</button>`).join('')||'<p>Zatím nemáš konverzace.</p>'}`);
+  const d=sheet('Sdílet',`<p>${esc(title)}</p><div class="q-row"><button class="chip" data-copy>Kopírovat odkaz</button></div><h3>Poslat do chatu</h3><div class="q-row">${(st.convos||[]).map(c=>`<button class="chip" data-peer="${esc(c.other)}">${esc(c.display_name)}</button>`).join('')||'<p>Zatím nemáš konverzace.</p>'}</div>`);
   d.addEventListener('click',async e=>{
    const b=e.target.closest('button');if(!b||owner!==uid())return;
    try{

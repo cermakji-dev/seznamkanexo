@@ -1,3 +1,5 @@
+// Stará adresa vede na queero.eu (stejný server).
+if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://queero.eu' + location.pathname + location.search + location.hash);
 /* Queero Vstup — kontrola vstupenek u dveří. Samostatně od administrace:
    smí sem správce, tester a role „Vstup“ (door). Oprávnění hlídá i databáze. */
 (() => {

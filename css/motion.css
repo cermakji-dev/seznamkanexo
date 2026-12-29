@@ -42,6 +42,7 @@ html:has(body.dating-app) { scrollbar-gutter: stable; scroll-behavior: auto; }
   .dating-app *, .dating-app *::before, .dating-app *::after {
     animation: none !important; transition: none !important; scroll-behavior: auto !important;
   }
+  .dating-app .d-loading { animation: d-loading-in .01s 1.5s forwards !important; }
 }
 
 /* Scroll layers: no live backdrop copies on moving/sticky surfaces.

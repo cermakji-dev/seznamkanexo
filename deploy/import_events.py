@@ -31,7 +31,7 @@ from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
 
 PRAGUE = ZoneInfo('Europe/Prague')
-UA = 'NEXO-program-import/1.0 (+https://nexo.juren-solutions.eu; program podniku pro web NEXO)'
+UA = 'Queero-program-import/1.0 (+https://queero.eu; program podniku pro web Queero)'
 MAX_DETAILS = 40
 DELAY = 1.0
 # Zdroje. "links" = regulární výraz pro cestu stránky jedné akce; "lists" = stránky s programem.

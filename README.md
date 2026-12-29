@@ -119,8 +119,8 @@ Nasazení na vlastní VPS: viz [deploy/README.md](deploy/README.md) (GitHub Acti
 
 Záložní verze na GitHub Pages:
 
-- Web NEXO: https://cermakji-dev.github.io/seznamkanexo/
-- Seznamka (samostatná aplikace, jde přidat na plochu telefonu): https://cermakji-dev.github.io/seznamkanexo/app/
+- Web Queero: https://queero.eu/
+- Seznamka (samostatná aplikace, jde přidat na plochu telefonu): https://queero.eu/app/
 
 ## Struktura
 

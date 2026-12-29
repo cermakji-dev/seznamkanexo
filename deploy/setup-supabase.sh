@@ -7,14 +7,14 @@
 #
 # Co udělá:
 #  1. nainstaluje Docker a oficiální self-hosted Supabase do /opt/nexo-supabase
-#  2. nastaví ho pro doménu (DOMAIN, výchozí nexo.juren-solutions.eu)
+#  2. nastaví ho pro doménu (DOMAIN, výchozí queero.eu)
 #  3. jednou přenese schéma a data z cloudového Supabase (účty i s hesly, profily, zprávy…)
 #  4. nginx na portu 8080 začne posílat /auth, /rest, /realtime, /storage na lokální Supabase
 #     a web dostane konfiguraci s lokálním klíčem (soubor /etc/nexo/config.js)
 # Skript lze spustit opakovaně — hotové kroky přeskočí.
 set -euo pipefail
 
-DOMAIN="${DOMAIN:-nexo.juren-solutions.eu}"
+DOMAIN="${DOMAIN:-queero.eu}"
 PORT="${PORT:-8080}"
 SB_PARENT=/opt
 SB_NAME=nexo-supabase

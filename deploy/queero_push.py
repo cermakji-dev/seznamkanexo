@@ -13,7 +13,7 @@ def b64(data):
 
 def token(key,origin):
     def part(obj): return b64(json.dumps(obj,separators=(',',':')).encode())
-    raw=part({'typ':'JWT','alg':'ES256'})+'.'+part({'aud':origin,'exp':int(time.time())+3600,'sub':'https://nexo.juren-solutions.eu/#provozovatel'})
+    raw=part({'typ':'JWT','alg':'ES256'})+'.'+part({'aud':origin,'exp':int(time.time())+3600,'sub':'https://queero.eu/#provozovatel'})
     sig=key.sign(raw.encode(),ec.ECDSA(hashes.SHA256()))
     return raw+'.'+b64(b''.join(n.to_bytes(32,'big') for n in utils.decode_dss_signature(sig)))
 

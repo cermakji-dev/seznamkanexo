@@ -1,3 +1,5 @@
+// Stará adresa vede na queero.eu (stejný server).
+if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://queero.eu' + location.pathname + location.search + location.hash);
 /* Tři režimy vzhledu: světlý, tmavý, barevný (+ podle systému = světlý/tmavý).
    Načítá se v <head> synchronně, aby stránka neproblikla. Volba je společná pro web, seznamku,
    administraci i Vstup (stejný localStorage). */

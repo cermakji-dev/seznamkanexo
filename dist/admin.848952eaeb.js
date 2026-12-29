@@ -231,7 +231,7 @@ V ned\u011Bli zav\u0159eno`,where:"Je\u010Dn\xE1 12, Praha 2 \u2013 Nov\xE9 M\u0
           <h2>Testovac\xED \xFA\u010Det</h2>
           <p class="muted small">\xDA\u010Det, do kter\xE9ho se d\xE1 p\u0159ihl\xE1sit (nap\u0159. pro test chatu mezi dv\u011Bma lidmi). Dostane profil a polohu v Praze.</p>
           <div class="a-two">
-            <label class="field"><span>E-mail</span><input name="email" type="email" required placeholder="qa1@nexo.test" /></label>
+            <label class="field"><span>E-mail</span><input name="email" type="email" required placeholder="qa1@queero.test" /></label>
             <label class="field"><span>Heslo</span><input name="password" required minlength="8" placeholder="aspo\u0148 8 znak\u016F" /></label>
             <label class="field"><span>Jm\xE9no</span><input name="name" maxlength="30" placeholder="QA jedna" /></label>
             <label class="field"><span>V\u011Bk</span><input name="age" type="number" min="18" max="99" value="28" /></label>
