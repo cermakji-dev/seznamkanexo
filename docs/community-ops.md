@@ -22,4 +22,4 @@ V Google Pay & Wallet Console (https://pay.google.com/business/console) založ �
 
 ## Hudba
 
-Profil přijímá odkazy open.spotify.com/track. Přehrávač se načte až po kliknutí. Aplikace se nepřihlašuje ke Spotify a nečte knihovnu uživatele.
+Profil přijímá až 5 odkazů open.spotify.com/track (migrace 2026123001). Přehrávač se načte až po kliknutí. Aplikace se nepřihlašuje ke Spotify a nečte knihovnu uživatele.

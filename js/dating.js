@@ -299,16 +299,17 @@
   }catch{}
  }
  const prompt=['Kam mě vezmeš na první rande?','Která písnička tě vystihuje?','Jak vypadá tvoje ideální neděle?','O čem dokážeš mluvit celé hodiny?'];
- const settings=()=>`<section class="d-pro-sec"><h3>Hudba a otázky</h3><button class="chip" data-q="edit">Moje skladba a odpověď</button></section>
+ const settings=()=>`<section class="d-pro-sec"><h3>Hudba a otázky</h3><button class="chip" data-q="edit">Oblíbené skladby a odpověď</button></section>
  <section class="d-pro-sec"><h3>Centrum bezpečnosti</h3>
  ${[['blur','Rozmazat příchozí fotky v chatu do klepnutí'],['discreet','Diskrétní režim – skrýt náhledy zpráv a rozmazat fotky']].map(([key,title])=>`<label class="check"><input type="checkbox" data-privacy="${key}" ${setting(key)?'checked':''}> ${title}</label>`).join('')}
  <p class="muted small">Volby platí na tomto zařízení. Ověření značí kontrolu fotografie, nikoliv totožnosti. Při podezření na podvod neposílej peníze ani kódy. Profil můžeš nahlásit a zablokovat.</p>
  <div class="q-row"><button class="chip" data-q="verify">Ověření selfie</button><a class="chip" href="../#provozovatel">Podpora</a><a class="chip" href="../#komunita?sekce=zdravi">Zdraví</a></div></section>
  <section class="d-pro-sec"><h3>Queero+</h3><div class="q-row">${isPlus()?'<button class="chip" data-q="boost">Zvýraznit profil na 30 minut</button><button class="chip" data-d="explore">Cestovní režim</button>':'<a class="chip" href="../#clenstvi">Členství</a>'}<a class="chip" href="../#komunita?sekce=vyhody">Partnerské výhody</a></div></section>`;
+ const tracksOf=x=>(x.tracks?.length?x.tracks:[x.spotify]).filter(id=>/^[a-zA-Z0-9]{22}$/.test(id||''));
  async function extras(p){
   const target=document.getElementById('qExtra-'+p.id);if(!target)return;
   try{const x=(await api('extra',{id:p.id}))[p.id];if(!x||!target.isConnected)return;
-   target.innerHTML=`${x.answer?`<h3>${esc(x.question)}</h3><p>${esc(x.answer)}</p>`:''}${x.song?`<p>♫ ${esc(x.song)}</p>`:''}${x.spotify?`<button class="chip" data-q="spotify" data-song="${esc(x.spotify)}">Přehrát přes Spotify</button>`:''}`;
+   target.innerHTML=`${x.answer?`<h3>${esc(x.question)}</h3><p>${esc(x.answer)}</p>`:''}${x.song?`<p>♫ ${esc(x.song)}</p>`:''}${tracksOf(x).length?`<button class="chip" data-q="spotify" data-song="${tracksOf(x).join(',')}">♫ Oblíbené skladby (${tracksOf(x).length})</button>`:''}`;
   }catch{}
  }
  function sheet(title,content){
@@ -324,7 +325,7 @@
    d.querySelector('#qWithdraw').onclick=async()=>{try{await api('leave',{kind:'verify',topic:'self'});d.close()}catch{toast('Žádost se nepodařilo odebrat.')}};return;
   }
   if(verify&&(!st.me.photos?.length||st.me.incognito||!st.me.show_in_grid))return toast('Pro ověření potřebuješ viditelný profil s fotkou.');
-  const d=sheet(verify?'Ověření selfie':'Moje vizitka',`<form class="d-form">${verify?`<p>${gesture}. Obličej musí být dobře vidět.</p><input type="file" accept="image/*" capture="user" required name="selfie"><label class="check"><input type="checkbox" required> Souhlasím s uložením selfie pro ruční porovnání správcem. Po rozhodnutí nebo odvolání žádosti ji Queero smaže.</label>`:`<label class="field">Otázka<select name="question">${prompt.map(q=>`<option ${q===x.question?'selected':''}>${q}</option>`).join('')}</select></label><label class="field">Odpověď<textarea name="answer" maxlength="240">${esc(x.answer)}</textarea></label><label class="field">Oblíbená skladba<input maxlength="100" name="song" value="${esc(x.song)}"></label><label class="field">Odkaz na skladbu ze Spotify<input type="url" name="spotify" placeholder="https://open.spotify.com/track/…" value="${x.spotify?'https://open.spotify.com/track/'+esc(x.spotify):''}"></label>`}<button class="btn btn-grad">${verify?'Odeslat ke kontrole':'Uložit na profil'}</button></form>`);
+  const d=sheet(verify?'Ověření selfie':'Moje vizitka',`<form class="d-form">${verify?`<p>${gesture}. Obličej musí být dobře vidět.</p><input type="file" accept="image/*" capture="user" required name="selfie"><label class="check"><input type="checkbox" required> Souhlasím s uložením selfie pro ruční porovnání správcem. Po rozhodnutí nebo odvolání žádosti ji Queero smaže.</label>`:`<label class="field">Otázka<select name="question">${prompt.map(q=>`<option ${q===x.question?'selected':''}>${q}</option>`).join('')}</select></label><label class="field">Odpověď<textarea name="answer" maxlength="240">${esc(x.answer)}</textarea></label><label class="field">Oblíbený interpret nebo žánr<input maxlength="100" name="song" value="${esc(x.song)}"></label><p class="muted small">Oblíbené skladby: ve Spotify u skladby zvol Sdílet → Kopírovat odkaz a vlož sem.</p>${[0,1,2,3,4].map(i=>`<label class="field">Skladba ${i+1}<input type="url" name="track${i}" placeholder="https://open.spotify.com/track/…" value="${tracksOf(x)[i]?'https://open.spotify.com/track/'+tracksOf(x)[i]:''}"></label>`).join('')}`}<button class="btn btn-grad">${verify?'Odeslat ke kontrole':'Uložit na profil'}</button></form>`);
   d.querySelector('form').onsubmit=async e=>{
    e.preventDefault();const f=e.target,b=f.querySelector('button'),v=Object.fromEntries(new FormData(f));b.disabled=true;
    try{
@@ -332,7 +333,11 @@
      const bytes=new Uint8Array(await blob.arrayBuffer());let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.slice(i,i+8192));
      if(!d.open||uid()!==owner)return;await api('save',{kind:'verify',info:{gesture,image:btoa(str)}});
     }else{
-     if(v.spotify){const m=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]{22})(?:[?#].*)?$/.exec(v.spotify.trim());if(!m)throw Error('spotify');v.spotify=m[1];}
+     const tracks=[];
+     for(let i=0;i<5;i++){const link=(v['track'+i]||'').trim();delete v['track'+i];if(!link)continue;
+      const m=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]+\/)?track\/([a-zA-Z0-9]{22})(?:[?#].*)?$/.exec(link);if(!m)throw Error('spotify');
+      if(!tracks.includes(m[1]))tracks.push(m[1]);}
+     v.tracks=tracks;v.spotify=tracks[0]||'';
      await api('save',{kind:'extra',info:v});
     }
     d.close();toast(verify?'Selfie čeká na schválení.':'Vizitka uložena.');
@@ -372,7 +377,7 @@
    case 'friends':friendFilter=friendFilter===null?true:null;resetGrid();st.deck=null;draw();break;
    case 'edit':case 'verify':await editor(b.dataset.q==='verify');break;
    case 'boost':await api('save',{kind:'boost'});toast('Profil bude 30 minut zvýrazněný v Okolí.');break;
-   case 'spotify':if(/^[a-zA-Z0-9]{22}$/.test(b.dataset.song))b.outerHTML=`<iframe title="Spotify" src="https://open.spotify.com/embed/track/${b.dataset.song}" width="100%" height="152" loading="lazy" allow="encrypted-media" referrerpolicy="no-referrer"></iframe>`;break;
+   case 'spotify':b.outerHTML=b.dataset.song.split(',').filter(id=>/^[a-zA-Z0-9]{22}$/.test(id)).map(id=>`<iframe title="Spotify" src="https://open.spotify.com/embed/track/${id}" width="100%" height="80" loading="lazy" allow="encrypted-media" referrerpolicy="no-referrer"></iframe>`).join('');break;
    case 'share':await share(location.origin+'/app/?person='+b.dataset.id,'Profil na Queero');break;
    case 'community':await share(location.origin+'/#komunita','Program Queero');break;
   }}catch{toast(b.dataset.q==='boost'?'Zvýraznění je pro viditelné profily Queero+ jednou za 24 hodin.':'Akci se nepodařilo dokončit.');}
