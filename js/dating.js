@@ -692,7 +692,13 @@
     if (!VIEW_SLUG[v]) v = 'grid';
     // Záložky seznamky se v historii nevrší: zpět vede z chatu do seznamu a ze seznamky pryč, ne přes každou záložku.
     if (push && location.hash !== '#' + VIEW_SLUG[v]) history.replaceState({ view: v }, '', '#' + VIEW_SLUG[v]);
-    if (st.view === v) { closeModal(); if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();} return; }
+    if (st.view === v) {
+      closeModal();
+      if(v==='chats'&&(st.chat||st.chatOpening)){closeConversation();draw();}
+      // Klepnutí na už otevřenou záložku vrátí stránku nahoru.
+      else { const main=$('.d-main'), top={top:0,behavior:reducedMotion()?'auto':'smooth'}; main?.scrollTo(top); window.scrollTo(top); }
+      return;
+    }
     viewScroll.set(st.view, viewScrollTop());
     closeModal(); closeConversation();
     if (st.view === 'interest' && v !== 'interest') markInterestSeen();

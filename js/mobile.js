@@ -220,5 +220,33 @@
     if(!on){pending=null;return;}
     void preview();
   }
+  // Potažením dolů na začátku stránky se obnoví Okolí a Momentky (stejně jako tlačítkem Obnovit).
+  const PULL = 80;
+  let pull = null, mark = null;
+  const reloadButton = () => document.querySelector('.d-view-head [aria-label^="Obnovit"]');
+  const atTop = () => window.scrollY <= 0 && (document.querySelector('.d-main')?.scrollTop || 0) <= 0;
+  function endPull(run) {
+    const done = run && pull?.ready ? reloadButton() : null;
+    pull = null; mark?.remove(); mark = null;
+    done?.click();
+  }
+  document.addEventListener('touchstart', e => {
+    pull = null;
+    if (!mobile() || e.touches.length !== 1 || !atTop() || !reloadButton() || !e.target.closest('.d-main') || e.target.closest('dialog,.modal,input,textarea,select')) return;
+    pull = { x: e.touches[0].clientX, y: e.touches[0].clientY, ready: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!pull) return;
+    const dy = e.touches[0].clientY - pull.y, dx = Math.abs(e.touches[0].clientX - pull.x);
+    if (e.touches.length > 1 || dy < 0 || (dx > 30 && dx > dy) || !atTop()) { endPull(false); return; }
+    if (dy < 12) return;
+    if (!mark) { mark = document.createElement('div'); mark.className = 'ptr'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = '↻'; document.body.append(mark); }
+    pull.ready = dy >= PULL;
+    mark.classList.toggle('ready', pull.ready);
+    mark.style.transform = `translate(-50%, ${Math.min(dy, PULL + 20) * .6}px) rotate(${dy * 3}deg)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => endPull(true), { passive: true });
+  document.addEventListener('touchcancel', () => endPull(false), { passive: true });
+
   window.NexoMobile={soundEnabled,setSound,incoming,setOwner,preview};
 })();

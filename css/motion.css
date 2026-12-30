@@ -271,3 +271,22 @@ body.dating-app *::-webkit-scrollbar {
   .dating-app .d-main > .d-swipe > .d-seg button { grid-column: span 3; }
   .dating-app .d-main > .d-swipe > .d-seg button:nth-child(n+5) { grid-column: span 4; }
 }
+
+/* Pohodlí na dotyku: rychlá odezva, žádné modré probliknutí, stisk je vidět. */
+.dating-app :is(button,a,label,.chip){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none){
+  .dating-app :is(.btn,.chip,.icon-btn,.round,.d-tabs button,.d-side-thread):active:not([disabled]){opacity:.65;transition-duration:0s}
+}
+.ptr{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 36px);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--panel-solid);border:1px solid var(--line2);box-shadow:0 6px 20px #0004;font-size:22px;opacity:.7;pointer-events:none}
+.ptr.ready{opacity:1;color:var(--violet);border-color:var(--violet)}
+html:has(body.dating-app),body.dating-app{overscroll-behavior-y:contain}
+/* Jemný přechod mezi obrazovkami a okna, která na telefonu vyjedou zespodu. */
+@media (prefers-reduced-motion:no-preference){
+  .dating-app .motion-view-enter{animation:nexo-view-in 180ms var(--motion-ease)}
+  @keyframes nexo-view-in{from{opacity:.35}to{opacity:1}}
+  @media (max-width:720px){
+    .dating-app .modal-root.open:not(.is-replacing) .modal:not(.modal-chat){animation:nexo-sheet-in 240ms cubic-bezier(.2,.8,.2,1) both}
+    #qGif[open]{animation:nexo-sheet-in 240ms cubic-bezier(.2,.8,.2,1)}
+  }
+  @keyframes nexo-sheet-in{from{opacity:.4;transform:translateY(48px)}to{opacity:1;transform:none}}
+}
