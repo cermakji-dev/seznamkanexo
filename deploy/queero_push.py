@@ -55,4 +55,12 @@ def main():
         with ThreadPoolExecutor(max_workers=12) as pool:
             db(''.join(pool.map(send,rows)))
 
-if __name__=='__main__':main()
+def watch(seconds=110,step=10):
+    # Časovač serveru běží po 2 minutách; mezitím se nové zprávy hlídají po pár vteřinách.
+    end=time.monotonic()+seconds
+    while True:
+        main()
+        if time.monotonic()+step>=end:return
+        time.sleep(step)
+
+if __name__=='__main__':watch()

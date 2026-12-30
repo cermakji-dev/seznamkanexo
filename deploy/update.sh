@@ -70,14 +70,25 @@ if [ "$(cat "$STATE/migrated-head" 2>/dev/null)" != "$head" ] || [ ! -f "$STATE/
   fi
 fi
 
+# Služba aktualizace po doběhnutí ukončí všechno, co po sobě nechala na pozadí.
+# Delší úlohy se proto spouštějí jako samostatné jednotky systemd (stejný název = neběží dvakrát).
+background() {
+  local name=$1; shift
+  if command -v systemd-run >/dev/null && [ -d /run/systemd/system ]; then
+    systemd-run --quiet --collect --unit="queero-$name" "$@" 2>/dev/null || true
+  else
+    "$@" &
+  fi
+}
+
 # Malé náhledy fotek (jen když je nainstalovaný Pillow: sudo apt-get install -y python3-pil)
 if [ -f /opt/nexo-supabase/.env ] && python3 -c 'import PIL' 2>/dev/null; then
-  (flock -n "$STATE/thumbs.lock" timeout 100 python3 "$WEB_DIR/deploy/make_thumbs.py" || true) >> /var/log/nexo-thumbs.log 2>&1 &
+  background thumbs /bin/bash -c 'timeout 100 python3 "$1" >> /var/log/nexo-thumbs.log 2>&1' _ "$WEB_DIR/deploy/make_thumbs.py"
 fi
 
 # Web Push uses the host's Python cryptography library and its own private VAPID key.
 if [ -f /opt/nexo-supabase/.env ] && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ] && python3 -c 'import cryptography' 2>/dev/null; then
-  (flock -n "$STATE/push.lock" timeout 85 python3 "$WEB_DIR/deploy/queero_push.py" || echo 'Queero push unavailable' >&2) &
+  background push timeout 115 python3 "$WEB_DIR/deploy/queero_push.py"
 fi
 
 if [ -f /etc/nexo/wallet/config.json ] && [ "$(cat "$STATE/migrated-head" 2>/dev/null)" = "$head" ]; then

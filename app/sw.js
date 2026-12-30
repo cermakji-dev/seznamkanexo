@@ -14,5 +14,5 @@ self.addEventListener('notificationclick',event=>{
 });
 
 self.addEventListener('push',event=>event.waitUntil(self.registration.showNotification('Queero',{
- body:'Máš novou zprávu.',tag:'queero-new-message',icon:'../assets/icons/icon-192.png'
+ body:'Máš novou zprávu.',tag:'queero-new-message',renotify:true,vibrate:[200,100,200],icon:'../assets/icons/icon-192.png'
 })));

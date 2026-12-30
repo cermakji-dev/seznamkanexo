@@ -582,7 +582,7 @@
     const h=st.hub,owner=uid(),r=hubRows().find(x=>x.id===id);
     if(!owner||!r||r.author===owner||typeof r.heart_count!=='number'||h.heartsPending.has(id)||(!hubCanPost()&&!r.hearted))return;
     const prev={hearted:!!r.hearted,heart_count:r.heart_count},liked=!prev.hearted;
-    if(liked&&navigator.vibrate&&!reducedMotion())navigator.vibrate(12);h.heartsPending.add(id);h.heartRevision++;r.hearted=liked;r.heart_count=Math.max(0,prev.heart_count+(liked?1:-1));updateHubHeart(id);
+    if(liked)window.NexoMobile?.buzz(12);h.heartsPending.add(id);h.heartRevision++;r.hearted=liked;r.heart_count=Math.max(0,prev.heart_count+(liked?1:-1));updateHubHeart(id);
     try {
       const {data,error}=await sb.rpc('nexo_moment_heart',{p_id:id,p_liked:liked});
       if(owner!==uid()||st.hub!==h)return;
@@ -1589,6 +1589,12 @@
     const query=st.chatSearch.trim().toLocaleLowerCase('cs-CZ');
     return (st.convos || []).filter(c=>!query||String(c.display_name||'').toLocaleLowerCase('cs-CZ').includes(query));
   }
+  // Nabídka oznámení přímo ve Zprávách, dokud se člověk nerozhodne.
+  function notifyOffer() {
+    let off = true;
+    try { off = !window.PushManager || window.Notification?.permission !== 'default' || localStorage.getItem('queero-notify-later') || localStorage.getItem('queero-notify:' + uid()); } catch {}
+    return off ? '' : `<div class="notice">${I('chat')}<span>Ať ti neuteče zpráva. <button class="link" data-d="notify-device">Zapnout oznámení</button> · <button class="link" data-d="notify-later">Teď ne</button></span></div>`;
+  }
   function chatsView() {
     if (!st.convos) return `<div class="d-loading" role="status"><span class="spin"></span></div>`;
     if (st.convosError && !st.convos.length) return `<div class="d-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="reload-chats">Zkusit znovu</button></div>`;
@@ -1598,6 +1604,7 @@
     const threads = orderedConvos(rows.filter(c => !newMatches.includes(c)));
     const suggest = (st.grid || []).filter((p) => p.online && !st.convos.some((c) => c.other === p.id)).slice(0, 8);
     return `<div class="d-chats">
+      ${notifyOffer()}
       ${newMatches.length ? `<section><h3 class="col-title">${I('heart')} Nové matche <small class="muted">napiš jako první</small></h3><div class="d-row">${newMatches.map((c) => `
         <button class="d-mini unseen" data-d="chat" data-id="${c.other}">${avatar({ ...c, id: c.other })}<small>${esc(c.display_name)}</small></button>`).join('')}</div></section>` : ''}
       <section${!threads.length && newMatches.length ? ' hidden' : ''}><h3 class="col-title"${!threads.length ? ' hidden' : ''}>Konverzace</h3>
@@ -1819,7 +1826,7 @@
     const m = st.me;
     return `<div class="d-pro-settings">${social.settings()}
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Vzhled</h3></div>${appearanceSettings()}</section>
-      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání Queero na tomto zařízení.</small></span></label><div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
+      <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Oznámení</h3></div><div class="d-privacy"><label class="d-switch"><input type="checkbox" data-d="message-sound" ${window.NexoMobile?.soundEnabled(uid())!==false?'checked':''} /><span class="d-switch-ui"></span><span><b>Zvuk nové zprávy</b><small class="muted">Jemné upozornění při používání Queero na tomto zařízení.</small></span></label>${window.NexoMobile?.canBuzz()?`<label class="d-switch"><input type="checkbox" data-d="vibration" ${window.NexoMobile.buzzEnabled()?'checked':''} /><span class="d-switch-ui"></span><span><b>Vibrace</b><small class="muted">Při zprávě, lajku a matchi na tomto zařízení.</small></span></label>`:''}<div id="dSoundPreview" ${st.soundTester?'':'hidden'}>${soundPreviewMarkup()}</div></div></section>
       <section class="d-pro-sec"><div class="d-pro-sec-h"><h3>Soukromí</h3></div>
         <div class="d-privacy">
           <label class="d-switch"><input type="checkbox" data-d="incognito-toggle" ${m.incognito ? 'checked' : ''} /><span class="d-switch-ui"></span>
@@ -2083,6 +2090,7 @@
   }
 
   function matchModal(p) {
+    window.NexoMobile?.buzz([30, 70, 30, 70, 60]);
     modal(`<div class="match-modal d-match">
       <div class="match-avatars"><div class="m-l">${avatar({ ...st.me, id: uid() }, 'd-av-round')}</div><span class="m-spark" aria-hidden="true">${I('heart')}</span><div class="m-r">${avatar(p, 'd-av-round')}</div></div>
       <h2>Je to vzájemné</h2>
@@ -2674,7 +2682,7 @@
       toast(esc(errText(error)));
       return;
     }
-    if(liked&&navigator.vibrate&&!reducedMotion())navigator.vibrate(12);
+    if(liked)window.NexoMobile?.buzz(12);
     st.lastSwipe = target;
     if (st.interest) st.interest.likes = st.interest.likes.filter((x) => x.id !== target);
     if (liked) st.likedProfiles.add(target);
@@ -2686,16 +2694,19 @@
   function bindDrag() {
     const card = $('.pcard.top');
     if (!card) return;
-    let sx = 0, dx = 0, sy = 0, dragging = false, moved = false;
+    let sx = 0, dx = 0, sy = 0, dragging = false, moved = false, armed = false;
     card.addEventListener('pointerdown', (e) => {
       if (!e.isPrimary || e.button !== 0 || st.swipePending) return;
-      dragging = true; moved = false; dx = 0; sx = e.clientX; sy = e.clientY;
+      dragging = true; moved = false; armed = false; dx = 0; sx = e.clientX; sy = e.clientY;
       card.setPointerCapture(e.pointerId); card.style.transition = 'none';
     });
     card.addEventListener('pointermove', (e) => {
       if (!dragging || !e.isPrimary) return;
       dx = e.clientX - sx;
       if (Math.abs(dx) > 5 || Math.abs(e.clientY - sy) > 5) moved = true;
+      // Krátké cuknutí ve chvíli, kdy už puštění karty rozhodne.
+      const past = Math.abs(dx) > 110;
+      if (past !== armed) { armed = past; if (past) window.NexoMobile?.buzz(8); }
       card.style.transform = `translate(${dx}px, ${(e.clientY - sy) * .12}px) rotate(${reducedMotion() ? 0 : dx / 32}deg)`;
       card.style.setProperty('--like', Math.max(0, Math.min(1, dx / 100)));
       card.style.setProperty('--nope', Math.max(0, Math.min(1, -dx / 100)));
@@ -2807,8 +2818,10 @@
             localStorage.setItem(key,remote?'push':'on');
             toast(remote?'Push oznámení zapnuta.':'Dostupná jsou jen oznámení s otevřenou aplikací.');
           }else toast('Oznámení nejsou povolena.');
-        }catch{toast('Nastavení se nepodařilo změnit.');}break;
+        }catch{toast('Nastavení se nepodařilo změnit.');}
+        if(st.view==='chats')draw();break;
       }
+      case 'notify-later': try{localStorage.setItem('queero-notify-later','1');}catch{} draw(); break;
       case 'hub-heart': await hubReact(id); break;
       case 'hub-refresh': st.hub.error=false;hubFetch();break;
       case 'hub-new': hubNew(); break;
@@ -3113,6 +3126,7 @@
     if (!sb || !el.dataset) return;
     const d = el.dataset.d;
     if(el.name==='audience'&&el.checked&&el.form?.id==='dHubNew'){const chosen=el.form.querySelector('[name=audience_mode][value=selected]');if(chosen)chosen.checked=true;}
+    if(d==='vibration'){window.NexoMobile?.setBuzz(el.checked);return;}
     if(d==='message-sound'){window.NexoMobile?.setSound(uid(),el.checked);return;}
     if(el.matches('input[type=range]')&&el.closest('[data-quick-range]')){applyQuickRange(el);return;}
     if(d==='hub-photo-preview') {

@@ -10,7 +10,7 @@ V administraci otevři Komunita. Setkání čekají na schválení. Při kontrol
 
 ## Web Push
 
-Na serveru je potřeba Python 3 s balíčkem cryptography, flock, kontejner nexo-db a plánovač deploy/update.sh. Klíč VAPID vzniká na VPS v /var/lib/nexo/queero-vapid.pem s omezeným přístupem. Nedávej ho do webového adresáře ani repozitáře. Při výměně klíče obnov předplatné zařízení. Proces odesílá upozornění bez textu zprávy při běhu aktualizace, obvykle jednou za dvě minuty. Odesílají se jen nepřečtené zprávy za posledních 15 minut. Registrace se po 90 dnech bez obnovení smaže. Po 15 minutách bez signálu z procesu přestane aplikace nové push registrace nabízet. Na iOS testuj v aplikaci přidané na plochu. Zapni oznámení, aplikaci zavři a pošli zprávu z druhého testovacího účtu.
+Na serveru je potřeba Python 3 s balíčkem cryptography, flock, kontejner nexo-db a plánovač deploy/update.sh. Klíč VAPID vzniká na VPS v /var/lib/nexo/queero-vapid.pem s omezeným přístupem. Nedávej ho do webového adresáře ani repozitáře. Při výměně klíče obnov předplatné zařízení. Proces odesílá upozornění bez textu zprávy; aktualizace ho spouští jako jednotku queero-push, která kontroluje zprávy zhruba po 10 sekundách (záznam: journalctl -u queero-push). Odesílají se jen nepřečtené zprávy za posledních 15 minut. Registrace se po 90 dnech bez obnovení smaže. Po 15 minutách bez signálu z procesu přestane aplikace nové push registrace nabízet. Na iOS testuj v aplikaci přidané na plochu. Zapni oznámení, aplikaci zavři a pošli zprávu z druhého testovacího účtu.
 
 ## Apple Wallet
 

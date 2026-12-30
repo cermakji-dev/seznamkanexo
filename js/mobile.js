@@ -200,6 +200,7 @@
     const ts=Date.parse(at), stamp=peer&&Number.isFinite(ts)?owner+':peer:'+peer+':'+ts:null;
     if(seen.has(token)||(stamp&&seen.has(stamp)))return;
     seen.set(token,1);if(stamp)seen.set(stamp,1);
+    if(!document.hidden)buzz([25,60,25]);
     while(seen.size>1024)seen.delete(seen.keys().next().value);
     if(soundEnabled(owner))void notify(owner);
   }
@@ -241,6 +242,7 @@
     if (e.touches.length > 1 || dy < 0 || (dx > 30 && dx > dy) || !atTop()) { endPull(false); return; }
     if (dy < 12) return;
     if (!mark) { mark = document.createElement('div'); mark.className = 'ptr'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = '↻'; document.body.append(mark); }
+    if (!pull.ready && dy >= PULL) buzz(8);
     pull.ready = dy >= PULL;
     mark.classList.toggle('ready', pull.ready);
     mark.style.transform = `translate(-50%, ${Math.min(dy, PULL + 20) * .6}px) rotate(${dy * 3}deg)`;
@@ -248,5 +250,15 @@
   document.addEventListener('touchend', () => endPull(true), { passive: true });
   document.addEventListener('touchcancel', () => endPull(false), { passive: true });
 
-  window.NexoMobile={soundEnabled,setSound,incoming,setOwner,preview};
+  // Vibrace umí Android; iPhone je webu nedovolí.
+  const BUZZ = 'queero:vibrace';
+  const canBuzz = () => typeof navigator.vibrate === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  function buzzEnabled() { try { return localStorage.getItem(BUZZ) !== 'off'; } catch { return true; } }
+  function buzz(pattern) {
+    if (!canBuzz() || !buzzEnabled() || navigator.userActivation?.hasBeenActive === false) return;
+    try { navigator.vibrate(pattern); } catch {}
+  }
+  function setBuzz(on) { try { localStorage.setItem(BUZZ, on ? 'on' : 'off'); } catch {} if (on) buzz(20); }
+
+  window.NexoMobile={canBuzz,buzz,buzzEnabled,setBuzz,soundEnabled,setSound,incoming,setOwner,preview};
 })();

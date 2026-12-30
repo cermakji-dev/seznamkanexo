@@ -11,7 +11,7 @@
   window.QueeroNotify={
     async enable(){if(!('Notification' in window))return false;return (await Notification.requestPermission())==='granted';},
     async show(){if(!document.hidden||!('Notification' in window)||Notification.permission!=='granted')return;
-      try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.showNotification('Queero',{body:'Máš novou zprávu.',tag:'queero-new-message',icon:'../assets/icons/icon-192.png'});}catch{}
+      try{const reg=await navigator.serviceWorker.getRegistration();if(reg)await reg.showNotification('Queero',{body:'Máš novou zprávu.',tag:'queero-new-message',renotify:true,vibrate:[200,100,200],icon:'../assets/icons/icon-192.png'});}catch{}
     }
   };
 })();
