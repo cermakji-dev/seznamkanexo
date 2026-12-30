@@ -148,3 +148,9 @@ html[data-theme] body.dating-app .d-swipe > .d-seg button { flex:1 0 auto; paddi
   html[data-theme] body.dating-app .d-pro-head .d-pro-who h2{font-size:22px}
 }
 .dating-app .d-hub-links{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:flex-start;padding:8px 0}.dating-app .d-hub-links>*{flex:none}
+
+/* Plynulé prolnutí při přechodu mezi stránkami (web ↔ seznamka). */
+@media (prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+}

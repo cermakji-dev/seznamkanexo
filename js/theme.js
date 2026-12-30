@@ -91,3 +91,18 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   });
   window.NexoTheme = { get: () => document.documentElement.dataset.theme || current(), set, valid };
 })();
+
+/* Přepnutí web ↔ seznamka: styly a skripty druhé části se v klidu stáhnou dopředu do mezipaměti. */
+(() => {
+  const app = /\/app\/(index\.html)?$/.test(location.pathname);
+  const web = /^\/(index\.html)?$/.test(location.pathname);
+  if ((!app && !web) || navigator.connection?.saveData) return;
+  addEventListener('load', () => setTimeout(async () => {
+    try {
+      const page = new URL(app ? '../' : 'app/', location.href);
+      const html = await (await fetch(page, { priority: 'low' })).text();
+      for (const [, src] of html.matchAll(/(?:src|href)="((?:\.\.\/)?dist\/[^"]+)"/g))
+        fetch(new URL(src, page), { priority: 'low' }).then((r) => r.blob()).catch(() => {});
+    } catch {}
+  }, 1500), { once: true });
+})();

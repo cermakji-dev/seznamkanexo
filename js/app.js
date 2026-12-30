@@ -1175,6 +1175,8 @@
   async function boot() {
     render();
     if (!sb) { live.booted = true; live.events = []; live.eventsErr = true; render(); return; }
+    // Ověření účtu a stav přístupu se ptají zároveň, ať web po přepnutí naskočí dřív.
+    const access = loadAccess();
     try {
       const { data } = await sb.auth.getSession();
       if(data.session) {
@@ -1182,7 +1184,7 @@
         live.session=!error&&verified.user?.id===data.session.user.id ? data.session : null;
       }
     } catch {live.session=null;}
-    await loadAccess();
+    await access;
     if(live.session || !live.closed) await Promise.all([loadAccount(), loadEvents(), loadContent()]);
     else await loadContent().catch(() => {});
     live.booted = true;
