@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """NEXO — převezme program z webů Heaven, The Pitch a Friends do akcí na webu NEXO.
 
-Spouští ho deploy/update.sh zhruba každé 3 hodiny. Ručně (vypíše, co našel, a nic neuloží):
+Spouští ho deploy/update.sh každé 2 hodiny. Ručně (vypíše, co našel, a nic neuloží):
     sudo python3 /var/www/nexo/deploy/import_events.py --dry-run
 Uložit hned:
     sudo python3 /var/www/nexo/deploy/import_events.py
@@ -397,6 +397,7 @@ def main():
         print(f'== {key}')
         try:
             items = import_source(key, robots, print, today)
+            items = [e for e in items if len(e['title']) >= 2]  # kratší název databáze odmítne i s celou dávkou
             ok, msg = True, f'nalezeno {len(items)} akcí'
         except PermissionError as e:
             items, ok, msg = [], False, f'přeskočeno: {e}'

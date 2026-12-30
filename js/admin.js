@@ -299,7 +299,7 @@
         <span class="a-import-time">${r.ran_at ? ago(r.ran_at).replace('teď online', 'právě teď') : ''}</span></div>`;
     };
     return `<section class="a-import" aria-labelledby="aImportH">
-      <div class="a-import-head"><h2 id="aImportH">Program z webů podniků</h2><span class="muted small">Stahuje se samo zhruba každé 3 hodiny</span></div>
+      <div class="a-import-head"><h2 id="aImportH">Program z webů podniků</h2><span class="muted small">Stahuje se samo každé 2 hodiny</span></div>
       <div class="a-import-list">${st.imports.map(item).join('')}</div>
       <p class="muted small">Převzaté akce se rezervují na webu podniku. Akci, kterou tady skryješ, import znovu nezveřejní.</p></section>`;
   }

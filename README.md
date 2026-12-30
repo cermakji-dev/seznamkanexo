@@ -44,7 +44,7 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - **Akce** (`events`) a **vstupenky** (`tickets`): rezervace 1–4 vstupů, kapacita, akce jen pro NEXO+, přednostní registrace pro NEXO+, sleva NEXO+ (−20 %, akce NEXO −10 %).
   Placené vstupenky se platí u vstupu (stav „Platba u vstupu“), zdarma jsou hned potvrzené. Zrušit lze do začátku akce.
 - Vstupenka má kód `XXXX-XXXX` a QR `NEXO-T:XXXX-XXXX` (bez 0/O a 1/I).
-- **Program z webů podniků** (Heaven, The Pitch, Friends) se přebírá automaticky: `deploy/import_events.py` na serveru, spouští ho `deploy/update.sh` zhruba každé 3 hodiny (výpis v `/var/log/nexo-import.log`).
+- **Program z webů podniků** (Heaven, The Pitch, Friends) se přebírá automaticky: `deploy/import_events.py` na serveru, spouští ho `deploy/update.sh` každé 2 hodiny jako jednotku `queero-events` (výpis v `/var/log/nexo-import.log`).
   - Hledá strukturovaná data akcí (JSON-LD) a stránky jednotlivých akcí; z nich bere název, popis, plakát (`og:*`), datum a čas z textu a cenu („od 200 Kč“). Nezávisí na konkrétních třídách v HTML.
   - Převzaté akce se na webu ukazují s odkazem „Na webu podniku“ a nejdou rezervovat přes NEXO. Správce je může skrýt; import je znovu nezveřejní. Budoucí akce, které z webu podniku zmizí, se skryjí.
   - Respektuje robots.txt. Friends ho teď pro roboty zakazuje, takže se přeskakuje; se souhlasem podniku: `echo 'NEXO_IMPORT_ALLOW=friends' | sudo tee /etc/nexo/import.env`.
