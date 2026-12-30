@@ -306,10 +306,20 @@
  <div class="q-row"><button class="chip" data-q="verify">Ověření selfie</button><a class="chip" href="../#provozovatel">Podpora</a><a class="chip" href="../#komunita?sekce=zdravi">Zdraví</a></div></section>
  <section class="d-pro-sec"><h3>Queero+</h3><div class="q-row">${isPlus()?'<button class="chip" data-q="boost">Zvýraznit profil na 30 minut</button><button class="chip" data-d="explore">Cestovní režim</button>':'<a class="chip" href="../#clenstvi">Členství</a>'}<a class="chip" href="../#komunita?sekce=vyhody">Partnerské výhody</a></div></section>`;
  const tracksOf=x=>(x.tracks?.length?x.tracks:[x.spotify]).filter(id=>/^[a-zA-Z0-9]{22}$/.test(id||''));
+ // Obal a název z veřejného oEmbed Spotify: bez přihlášení a bez cookies; přehrávač až po klepnutí.
+ const songs=new Map();
+ async function songInfo(row){
+  const id=row.dataset.song;
+  if(!songs.has(id))songs.set(id,fetch('https://open.spotify.com/oembed?url=https://open.spotify.com/track/'+id,{credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).catch(()=>{songs.delete(id);return null;}));
+  const info=await songs.get(id);if(!info||!row.isConnected)return;
+  if(info.title)row.querySelector('.q-song-name').textContent=info.title;
+  if(/^https:\/\/[\w.-]+\.(scdn\.co|spotifycdn\.com)\//.test(info.thumbnail_url||'')){const img=new Image();img.alt='';img.referrerPolicy='no-referrer';img.src=info.thumbnail_url;img.onload=()=>row.querySelector('.q-song-art').replaceChildren(img);}
+ }
  async function extras(p){
   const target=document.getElementById('qExtra-'+p.id);if(!target)return;
   try{const x=(await api('extra',{id:p.id}))[p.id];if(!x||!target.isConnected)return;
-   target.innerHTML=`${x.answer?`<h3>${esc(x.question)}</h3><p>${esc(x.answer)}</p>`:''}${x.song?`<p>♫ ${esc(x.song)}</p>`:''}${tracksOf(x).length?`<button class="chip" data-q="spotify" data-song="${tracksOf(x).join(',')}">♫ Oblíbené skladby (${tracksOf(x).length})</button>`:''}`;
+   target.innerHTML=`${x.answer?`<h3>${esc(x.question)}</h3><p>${esc(x.answer)}</p>`:''}${x.song?`<p>♫ ${esc(x.song)}</p>`:''}${tracksOf(x).length?`<h3>Oblíbené skladby</h3><div class="q-songs">${tracksOf(x).map((id,i)=>`<button type="button" class="q-song" data-q="spotify" data-song="${id}"><span class="q-song-art">♫</span><span class="q-song-name">Skladba ${i+1}</span><span aria-hidden="true">▶</span></button>`).join('')}</div>`:''}`;
+   target.querySelectorAll('.q-song').forEach(songInfo);
   }catch{}
  }
  function sheet(title,content){
@@ -377,7 +387,7 @@
    case 'friends':friendFilter=friendFilter===null?true:null;resetGrid();st.deck=null;draw();break;
    case 'edit':case 'verify':await editor(b.dataset.q==='verify');break;
    case 'boost':await api('save',{kind:'boost'});toast('Profil bude 30 minut zvýrazněný v Okolí.');break;
-   case 'spotify':b.outerHTML=b.dataset.song.split(',').filter(id=>/^[a-zA-Z0-9]{22}$/.test(id)).map(id=>`<iframe title="Spotify" src="https://open.spotify.com/embed/track/${id}" width="100%" height="80" loading="lazy" allow="encrypted-media" referrerpolicy="no-referrer"></iframe>`).join('');break;
+   case 'spotify':if(/^[a-zA-Z0-9]{22}$/.test(b.dataset.song))b.outerHTML=`<iframe title="Spotify" src="https://open.spotify.com/embed/track/${b.dataset.song}" width="100%" height="80" loading="lazy" allow="encrypted-media" referrerpolicy="no-referrer"></iframe>`;break;
    case 'share':await share(location.origin+'/app/?person='+b.dataset.id,'Profil na Queero');break;
    case 'community':await share(location.origin+'/#komunita','Program Queero');break;
   }}catch{toast(b.dataset.q==='boost'?'Zvýraznění je pro viditelné profily Queero+ jednou za 24 hodin.':'Akci se nepodařilo dokončit.');}
