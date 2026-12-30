@@ -22,6 +22,7 @@
   const rpcs = {
     queero_access_closed: () => false,
     my_account: () => [account],
+    queero_sensitive_consent: () => me.sensitive_consent_at,
     my_card: () => ({ code: 'QUEERO-M:0123456789ABCDEF0123', member_no: 42, plan: 'plus', name: 'Test' }),
     event_list: () => events, my_tickets: () => [],
     nearby: () => people, profile_cards: () => people,
