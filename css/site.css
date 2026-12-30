@@ -260,15 +260,27 @@
 }
 .site .mc-foot { text-transform: none; letter-spacing: .03em; font-size: 11px; }
 
-/* akce převzaté z webu podniku: s náhledem plakátu, popis na dva řádky */
-.site .event-ext.has-img { grid-template-columns: 90px 120px minmax(0, 1fr) auto; }
-.site .event-ext .ev-img { width: 120px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+/* akce: celá karta otevírá detail, plakát se nikdy neořezává */
+.site .event[data-act] { cursor: pointer; }
+.site .event[data-act]:hover h3 { color: var(--violet); }
+.site .ev-open { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.site .event.has-img { grid-template-columns: 90px 140px minmax(0, 1fr) auto; }
+.site .event .ev-img { width: 140px; height: auto; align-self: start; border-radius: 10px; }
+.site .event.same-day .ev-date { visibility: hidden; }
 .site .event-ext h3 { margin-top: 0; }
 .site .ev-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.site .modal-event { width: min(560px, 100%); }
+.ev-detail { display: grid; gap: 14px; }
+.ev-detail h2, .ev-detail p { margin: 0; }
+.ev-detail .ev-when { color: var(--muted); font-size: 13px; padding-right: 44px; }
+.ev-detail .ev-when::first-letter { text-transform: uppercase; }
+.ev-detail .ev-img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.ev-detail .ev-text { white-space: pre-line; }
+.ev-buy { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 @media (max-width: 760px) {
-  .site .event-ext.has-img { grid-template-columns: 64px minmax(0, 1fr); }
-  .site .event-ext .ev-img { grid-column: 2; width: 100%; max-width: 280px; }
-  .site .event-ext .grow { grid-column: 2; }
+  .site .event.has-img { grid-template-columns: 64px minmax(0, 1fr); }
+  .site .event .ev-img { grid-column: 1 / -1; width: 100%; }
+  .site .event.has-img .grow { grid-column: 1 / -1; }
 }
 
 /* ---------- Právní stránky ---------- */

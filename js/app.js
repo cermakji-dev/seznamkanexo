@@ -717,46 +717,83 @@
     </article>`;
   }
 
-  function eventCard(e) {
+  // Datum ukazuje karta sama, proto se ze začátku a konce názvu i popisu z webu podniku vypouští.
+  function withoutDate(text, e) {
+    const d = dt(e.starts_at), day = d.getDate(), month = d.getMonth() + 1;
+    const names = 'ledna|února|března|dubna|května|června|července|srpna|září|října|listopadu|prosince'.split('|');
+    const week = '(?:(?:pondělí|úterý|středa|čtvrtek|pátek|sobota|neděle|po|út|st|čt|pá|so|ne)[.,]?\\s+)?';
+    const date = `${week}(?:0?${day}\\.\\s?(?:0?${month}\\.|${names[month - 1]})(?:\\s?${d.getFullYear()})?|${d.getFullYear()}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')})`;
+    const time = '(?:\\s*[|,·•–-]?\\s*(?:od\\s+)?\\d{1,2}[:.]\\d{2}(?:\\s*(?:–|—|-|až|do)\\s*\\d{1,2}[:.]\\d{2})?)?';
+    return String(text || '').trim()
+      .replace(new RegExp(`^${date}(?!\\d)${time}\\s*[|,·•:–—-]*\\s*`, 'i'), '')
+      .replace(new RegExp(`(^|[\\s|,·•:–—(-]+)${date}${time}\\)?$`, 'i'), '')
+      .trim();
+  }
+  const eventTitle = (e) => withoutDate(e.title, e) || `Akce v ${venueName[e.venue]}`;
+  const eventTime = (e) => `${hm(e.starts_at)}${e.ends_at ? `–${hm(e.ends_at)}` : ''}`;
+  const eventImage = (e, lazy = true) => (e.image_url ? `<img class="ev-img" src="${esc(e.image_url)}" alt="" ${lazy ? 'loading="lazy" ' : ''}referrerpolicy="no-referrer" />` : '');
+
+  function eventParts(e) {
     const left = e.capacity ? Math.max(0, e.capacity - e.taken) : null;
     const prio = e.priority_until && dt(e.priority_until).getTime() > Date.now();
-    const pct = e.capacity ? Math.min(100, Math.round((e.taken / e.capacity) * 100)) : null;
-    let action;
-    // akce převzatá z webu podniku: vstupenky a podrobnosti tam
+    // akce převzatá z webu podniku: vstupenky řeší podnik
     if (e.bookable === false) {
-      return `<article class="event event-ext${e.image_url ? ' has-img' : ''}">
-      <div class="ev-date"><span class="p-day">${dayShort(e.starts_at)}</span><span class="p-date">${dmy(e.starts_at)}</span></div>
-      ${e.image_url ? `<img class="ev-img" src="${esc(e.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}
-      <div class="grow">
-        <h3>${esc(e.title)}</h3>
-        ${e.description ? `<p class="muted small ev-desc">${esc(e.description)}</p>` : ''}
-        <div class="ev-meta"><span>${I('clock')} ${hm(e.starts_at)}${e.ends_at ? `–${hm(e.ends_at)}` : ''}</span><span>${I('pin')} ${venueName[e.venue]}</span></div>
-      </div>
-      <div class="ev-right">
-        <div class="pprice"><b>${esc(e.price_note || 'Vstup na místě')}</b></div>
-        ${e.source_url ? `<a class="btn btn-sm btn-ghost" href="${esc(e.source_url)}" target="_blank" rel="noopener">Na webu podniku</a>` : ''}
-      </div>
-    </article>`;
+      return { left, prio, price: `<b>${esc(e.price_note || 'Vstup na místě')}</b>`,
+        action: e.source_url ? `<a class="btn btn-sm btn-ghost" href="${esc(e.source_url)}" target="_blank" rel="noopener">Na webu podniku</a>` : '' };
     }
+    let action;
     if (e.my_ticket_status) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
     else if (!live.session) action = `<button class="btn btn-sm btn-grad" data-act="login">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
     else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen Queero+</a>`;
     else if (prio && !isPlus()) action = `<span class="w-note">Pro nečleny od ${dmy(e.priority_until)} ${hm(e.priority_until)}</span>`;
     else if (left === 0) action = `<span class="w-note">Vyprodáno</span>`;
     else action = `<button class="btn btn-sm btn-grad" data-act="book" data-id="${e.id}">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
-    return `<article class="event">
+    return { left, prio, action, price: `${e.my_price !== e.price_czk ? `<s>${kc(e.price_czk)}</s>` : ''}<b>${e.my_price ? kc(e.my_price) : 'Zdarma'}</b>` };
+  }
+  function eventTags(e, prio) {
+    if (e.bookable === false) return '';
+    return `<div class="ev-tags"><span class="tag">${esc(e.category)}</span>${e.members_only ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${prio ? `<span class="tag gold">Členové mají přednost do ${dmy(e.priority_until)}</span>` : ''}</div>`;
+  }
+  function eventMeta(e, left) {
+    const pct = e.capacity && e.bookable !== false ? Math.min(100, Math.round((e.taken / e.capacity) * 100)) : null;
+    return `<div class="ev-meta"><span>${I('clock')} ${eventTime(e)}</span><span>${I('pin')} ${venueName[e.venue]}</span>${pct !== null ? `<span><span class="cap"><i style="width:${pct}%"></i></span> ${left ? `volných míst: ${left}` : 'vyprodáno'}</span>` : ''}</div>`;
+  }
+
+  // Celá karta otevírá detail. Další akce ve stejný den už datum neopakuje.
+  function eventCard(e, i, list) {
+    const x = eventParts(e);
+    const same = i > 0 && dt(list[i - 1].starts_at).toDateString() === dt(e.starts_at).toDateString();
+    const desc = withoutDate(e.description, e);
+    return `<article class="event${e.bookable === false ? ' event-ext' : ''}${e.image_url ? ' has-img' : ''}${same ? ' same-day' : ''}" data-act="event" data-id="${e.id}">
       <div class="ev-date"><span class="p-day">${dayShort(e.starts_at)}</span><span class="p-date">${dmy(e.starts_at)}</span></div>
+      ${eventImage(e)}
       <div class="grow">
-        <div class="ev-tags"><span class="tag">${esc(e.category)}</span>${e.members_only ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${prio ? `<span class="tag gold">Členové mají přednost do ${dmy(e.priority_until)}</span>` : ''}</div>
-        <h3>${esc(e.title)}</h3>
-        ${e.description ? `<p class="muted small">${esc(e.description)}</p>` : ''}
-        <div class="ev-meta"><span>${I('clock')} ${hm(e.starts_at)}</span><span>${I('pin')} ${venueName[e.venue]}</span>${pct !== null ? `<span><span class="cap"><i style="width:${pct}%"></i></span> ${left ? `volných míst: ${left}` : 'vyprodáno'}</span>` : ''}</div>
+        ${eventTags(e, x.prio)}
+        <h3><button type="button" class="ev-open" data-act="event" data-id="${e.id}">${esc(eventTitle(e))}</button></h3>
+        ${desc ? `<p class="muted small ev-desc">${esc(desc)}</p>` : ''}
+        ${eventMeta(e, x.left)}
       </div>
       <div class="ev-right">
-        <div class="pprice">${e.my_price !== e.price_czk ? `<s>${kc(e.price_czk)}</s>` : ''}<b>${e.my_price ? kc(e.my_price) : 'Zdarma'}</b></div>
-        ${action}
+        <div class="pprice">${x.price}</div>
+        ${x.action}
       </div>
     </article>`;
+  }
+
+  function eventModal(e) {
+    const x = eventParts(e);
+    const d = dt(e.starts_at);
+    const when = d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const desc = withoutDate(e.description, e);
+    modal(`<div class="ev-detail">
+      <p class="ev-when">${esc(when)}</p>
+      <h2>${esc(eventTitle(e))}</h2>
+      ${eventImage(e, false)}
+      ${eventTags(e, x.prio)}
+      ${eventMeta(e, x.left)}
+      ${desc ? `<p class="ev-text">${esc(desc)}</p>` : ''}
+      <div class="ev-buy"><div class="pprice">${x.price}</div>${x.action.replace('<a class="btn btn-sm btn-ghost" href="#', '<a data-act="close-modal" class="btn btn-sm btn-ghost" href="#')}</div>
+    </div>`, 'modal-event');
   }
 
   const VENUE_TITLE = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends' };
@@ -787,7 +824,7 @@
         </header>
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-        <h2 class="sec-title">Akce s rezervací přes Queero</h2>
+        <h2 class="sec-title">Program</h2>
         ${live.events === null ? `<p class="muted program-state">Načítám program…</p>` : live.eventsErr ? `<p class="muted program-state">Program se nepodařilo načíst. Obnov stránku.</p>`
           : evs.length ? `<div class="events">${evs.map(eventCard).join('')}</div>` : `<p class="muted program-state">Teď tu nic vypsaného nemáme.${V.web ? ` Celý program podniku je na <a class="link" href="${esc(V.web)}" target="_blank" rel="noopener">${esc(site)}</a>.` : ''}</p>`}
         ${evs.length ? (!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`) : ''}
@@ -878,6 +915,14 @@
     const id = el.dataset.id;
     switch (act) {
       case 'close-modal': closeModal(); break;
+      case 'event': {
+        // Tlačítka a odkazy uvnitř karty mají vlastní akci.
+        const inner = ev.target.closest('a,button');
+        if (inner && !inner.classList.contains('ev-open')) break;
+        const e = (live.events || []).find((x) => x.id === id);
+        if (e) eventModal(e);
+        break;
+      }
       case 'cat': shopCat = el.dataset.cat; render(); break;
       case 'mode': S.mode = el.dataset.mode; save(); render(); break;
       case 'like': swipe('like'); break;
