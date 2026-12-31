@@ -271,7 +271,10 @@
 
   const MOODS = Object.freeze({chat: ['💬','Chuť si popovídat'], coffee: ['☕','Zajít na kávu'], date: ['❤️','Chuť na rande'], walk: ['🌿','Jít na procházku'], night: ['🌙','Něco podniknout večer'], friends: ['👋','Poznat nové přátele']});
   const moodLabel = (record) => record && Object.hasOwn(MOODS, record.mood) && Date.parse(record.expires_at) > Date.now() ? MOODS[record.mood].join(' ') : '';
-  const moodLeft = (record) => `ještě ${Math.min(60*24, Math.max(1, Math.ceil((Date.parse(record.expires_at)-Date.now())/60000)))} min`;
+  const moodLeft = (record) => {
+    const min = Math.max(1, Math.ceil((Date.parse(record.expires_at) - Date.now()) / 60000));
+    return min >= 60 ? `ještě ${Math.floor(min / 60)} h` : `ještě ${min} min`;
+  };
   const normalizeInterest = (v) => String(v).trim().toLocaleLowerCase('cs-CZ');
   const social=(function datingPlus(){
  const api=(op,args)=>QCircle.call(sb,op,args);
