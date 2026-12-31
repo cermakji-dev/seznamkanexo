@@ -289,15 +289,14 @@ html:has(body.dating-app),body.dating-app{overscroll-behavior-y:contain}
   @keyframes nexo-sheet-in{from{opacity:.4;transform:translateY(48px)}to{opacity:1;transform:none}}
 }
 
-/* Obnovení potažením: tenké kolečko, které se plní a po puštění točí. */
-.ptr{position:fixed;z-index:60;left:50%;width:34px;height:34px;padding:5px;box-sizing:border-box;border-radius:50%;background:var(--panel-solid);box-shadow:0 4px 16px #0005;pointer-events:none;transform:translateX(-50%)}
-.ptr svg{display:block;width:24px;height:24px;transform:rotate(-90deg)}
-.ptr circle{fill:none;stroke:var(--muted);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
-.ptr.ready circle,.ptr.spin circle{stroke:var(--violet)}
-.ptr.spin circle{stroke-dashoffset:70!important}
-.ptr.spin svg{animation:nexo-spin .7s linear infinite}
-.ptr.spin,.ptr.out{transition:transform .2s ease,opacity .2s ease}
-.ptr.out{opacity:0!important;transform:translate(-50%,-12px) scale(.6)!important}
+/* Obnovení potažením: tenká linka pod hlavičkou. Plní se tahem, při načítání po ní běží pruh. */
+.ptr{position:fixed;z-index:60;left:0;right:0;height:2px;overflow:hidden;pointer-events:none}
+.ptr i{display:block;height:100%;background:var(--violet);transform:scaleX(0)}
+.ptr.loading i{width:40%;animation:nexo-slide .9s ease-in-out infinite}
+.ptr.out{opacity:0;transition:opacity .2s ease}
+@keyframes nexo-slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .d-reload.is-loading .ic{animation:nexo-turn .7s linear infinite}
-@keyframes nexo-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @keyframes nexo-turn{to{transform:rotate(360deg)}}
+
+/* Na dotykové obrazovce se obnovuje potažením, tlačítko není potřeba. */
+@media (pointer:coarse){html[data-theme] body.dating-app .d-view-head .d-reload{display:none}}

@@ -226,23 +226,14 @@
   let pull = null, mark = null;
   const reloadButton = () => document.querySelector('.d-view-head [aria-label^="Obnovit"]');
   const atTop = () => window.scrollY <= 0 && (document.querySelector('.d-main')?.scrollTop || 0) <= 0;
-  // Obsah se posune s prstem a kolečko se ukáže v uvolněném místě.
-  function shift(px, smooth) {
-    const main = document.querySelector('.d-main');
-    if (!main) return;
-    main.style.transition = smooth ? 'transform .2s ease' : 'none';
-    main.style.transform = px ? `translateY(${px}px)` : '';
-  }
   function endPull(run) {
     const button = run && pull?.ready ? reloadButton() : null, shown = mark;
     pull = null; mark = null;
     if (!shown) return;
-    const hide = () => { shown.classList.add('out'); shift(0, true); setTimeout(() => shown.remove(), 250); };
+    const hide = () => { shown.classList.add('out'); setTimeout(() => shown.remove(), 250); };
     if (!button) return hide();
-    // Po puštění kolečko zůstane a točí se, dokud se seznam nenačte.
-    shown.classList.add('spin');
-    shown.style.transform = 'translate(-50%, 8px)';
-    shift(50, true);
+    // Po puštění po lince běží pruh, dokud se seznam nenačte.
+    shown.classList.add('loading');
     shown.style.opacity = '1';
     button.click();
     const wait = setInterval(() => { if (!button.isConnected || !button.classList.contains('is-loading')) { clearInterval(wait); hide(); } }, 150);
@@ -260,20 +251,16 @@
     if (!mark) {
       document.querySelector('.ptr')?.remove();
       mark = document.createElement('div'); mark.className = 'ptr'; mark.setAttribute('aria-hidden', 'true');
-      mark.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" pathLength="100"/></svg>';
-      // Vyjíždí zpod hlavičky, ne přes ni.
-      mark.style.top = `${Math.max(0, document.querySelector('.d-main')?.getBoundingClientRect().top || 0)}px`;
+      mark.innerHTML = '<i></i>';
+      // Linka sedí na spodní hraně hlavičky.
+      mark.style.top = `${Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom || 0)}px`;
       document.body.append(mark);
     }
     if (!pull.ready && dy >= PULL) buzz(8);
     pull.ready = dy >= PULL;
     const part = Math.min(1, dy / PULL);
     mark.classList.toggle('ready', pull.ready);
-    mark.style.opacity = String(part);
-    const room = part * 50 + Math.min(16, Math.max(0, dy - PULL) * .2);
-    shift(room, false);
-    mark.style.transform = `translate(-50%, ${(room - 34) / 2}px) rotate(${dy * 2}deg)`;
-    mark.querySelector('circle').style.strokeDashoffset = String(100 - part * 80);
+    mark.firstChild.style.transform = `scaleX(${part})`;
   }, { passive: true });
   document.addEventListener('touchend', () => endPull(true), { passive: true });
   document.addEventListener('touchcancel', () => endPull(false), { passive: true });
