@@ -804,3 +804,5 @@ html[data-theme] body.dating-app #dSaveHint.is-dirty {color:var(--w-accent);}
 /* Bez připojení: štítek pod horní lištou, neblokuje dotyk */
 .d-offline { position:fixed; z-index:90; left:50%; top:calc(env(safe-area-inset-top) + 70px); transform:translateX(-50%); padding:6px 14px; border-radius:99px; background:#2b2036; color:#fff; border:1px solid #ffffff2e; font-size:13px; font-weight:600; box-shadow:0 6px 20px #0004; pointer-events:none; visibility:hidden; }
 .d-offline.show { visibility:visible; }
+.d-chat-older { flex:none; display:grid; place-items:center; height:52px; }
+html.cards-measured[data-theme] body.dating-app .d-grid-browse .d-person-card { content-visibility:auto; contain-intrinsic-height:auto var(--card-h); }

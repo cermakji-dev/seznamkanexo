@@ -175,6 +175,26 @@ def main():
         check('bez e-mailů se obnova hesla nenabízí', pg.locator('[data-m=reset]').count() == 0 and pg.locator('[data-m=signup]').count() == 1)
         ctx.close()
 
+        # 3e) Dlouhá konverzace: po částech, bez poskočení, překreslí se jen změněný řádek
+        LONG = FULL.replace("Array.from({ length: 8 }", "Array.from({ length: 170 }").replace("[i], kind: 'text'", "[i % 8] + ' č.' + i, reply_to: i === 165 ? 'm3' : null, kind: 'text'").replace("now - (8 - i) * 6", "now - (170 - i) * 6")
+        ctx, pg = page(b, 390, mobile=True, mock=LONG)
+        go(pg, '/app/#zpravy/' + other, 900)
+        rows = "document.querySelectorAll('#chatBody [data-msg-id]').length"
+        n = pg.evaluate(rows)
+        check('chat: otevře se s posledními zprávami dole', n == 50 and pg.evaluate("(()=>{const b=document.querySelector('#chatBody');return b.scrollHeight-b.clientHeight-b.scrollTop<3})()"), str(n))
+        shift = pg.evaluate("""async()=>{const b=document.querySelector('#chatBody');b.scrollTop=300;
+          const n=[...b.querySelectorAll('[data-msg-id]')].find(x=>x.getBoundingClientRect().bottom>b.getBoundingClientRect().top),t=n.getBoundingClientRect().top;
+          await new Promise(r=>setTimeout(r,500));return [n.isConnected,Math.abs(n.getBoundingClientRect().top-t)]}""")
+        check('chat: starší zprávy se dotáhnou a text neposkočí', pg.evaluate(rows) == 99 and shift[0] and shift[1] < 2, f'{pg.evaluate(rows)} {shift}')
+        pg.evaluate("document.querySelector('#chatBody').scrollTop=1e6"); pg.wait_for_timeout(100)
+        pg.evaluate("window.keep=document.querySelector('[data-msg-id=m160]');document.querySelector('[data-msg-id=m165] [data-d=reply-jump]').click()"); pg.wait_for_timeout(2200)
+        ids = pg.evaluate("[...document.querySelectorAll('#chatBody [data-msg-id]')].map(x=>+x.dataset.msgId.slice(1))")
+        check('chat: odpověď dojede na starou zprávu, nic nechybí ani se neopakuje', ids == list(range(170)) and pg.evaluate("document.querySelector('[data-msg-id=m3]').getBoundingClientRect().top>0"), str(len(ids)))
+        check('chat: nezměněné řádky zůstaly na místě', pg.evaluate("keep.isConnected") and pg.locator('.d-chat-older').count() == 0 and not pg.errors, '; '.join(pg.errors[:2]))
+        pg.fill('#dChatInput', 'nová zpráva'); pg.click('#dChatForm .d-send'); pg.wait_for_timeout(400)
+        check('chat: odeslaná zpráva je jednou a dole', pg.locator('#chatBody .msg', has_text='nová zpráva').count() == 1 and pg.evaluate("keep.isConnected && document.querySelector('#chatBody').lastElementChild.textContent.includes('nová zpráva')"))
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

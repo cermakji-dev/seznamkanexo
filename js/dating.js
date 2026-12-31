@@ -258,7 +258,8 @@
     const days = Math.round(s / 86400);
     return days === 1 ? 'včera' : `před ${days} dny`;
   };
-  const time = (ts) => new Date(ts).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const timeFormat = new Intl.DateTimeFormat('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const time = (ts) => timeFormat.format(new Date(ts));
   // Výpadek sítě hlásí každý prohlížeč jinak (Chrome, Safari, Firefox).
   const netError = (e) => navigator.onLine === false || /Failed to fetch|Load failed|NetworkError|network connection was lost|ERR_INTERNET/i.test(e?.message || String(e));
   const errText = (e) => {
@@ -841,15 +842,46 @@
   /* ---------- Výpadek spojení ----------
      Realtime po výpadku neposílá, co mezitím přišlo. Otevřenou konverzaci proto dotáhneme z databáze
      a zprávy, které neodešly kvůli síti, pošleme znovu (dvojímu uložení brání client_nonce). */
+  const CHAT_PAGE = 50;
+  const chatRows = (owner, other) => sb.from('messages').select('*')
+    .or(`and(sender.eq.${owner},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${owner})`)
+    .order('created_at', { ascending: false }).limit(CHAT_PAGE);
+  // Starší zprávy se dotahují po částech, když se čtenář blíží k začátku načtené historie.
+  async function loadOlder(chat, retry = false) {
+    if (st.chat !== chat || !chat.loaded || !chat.more || chat.older || (chat.olderError && !retry)) return;
+    const oldest = chat.msgs.find((m) => !m._state);
+    if (!oldest) return;
+    chat.older = true;
+    if (chat.olderError) { chat.olderError = false; drawChatBody(); }
+    let data = null, error = null;
+    // lte, ne lt: víc zpráv může mít stejný čas; už načtené vyřadí id
+    try { ({ data, error } = await chatRows(chat.owner, chat.other).lte('created_at', oldest.created_at)); } catch (e) { error = e; }
+    chat.older = false;
+    if (st.chat !== chat || chat.owner !== uid()) return;
+    if (error || !data) { chat.olderError = true; drawChatBody(); return; }
+    const known = new Set(chat.msgs.map((m) => String(m.id))), added = data.filter((m) => !known.has(String(m.id)));
+    chat.more = data.length >= CHAT_PAGE && added.length > 0;
+    chat.msgs = [...added, ...chat.msgs].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    drawChatBody();
+    loadQuotes(chat);
+  }
+  function loadQuotes(chat) {
+    const missing = [...new Set(chat.msgs.filter((m) => m.reply_to != null && !chatMessage(chat, m.reply_to) && !chat.quoted?.has(String(m.reply_to))).map((m) => m.reply_to))];
+    if (!missing.length) return;
+    const { owner: me, other } = chat;
+    sb.from('messages').select('*').in('id', missing).then(({ data }) => {
+      if (st.chat !== chat) return;
+      chat.quoted = new Map([...(chat.quoted || []), ...(data || []).filter((m) => (m.sender === me && m.recipient === other) || (m.sender === other && m.recipient === me)).map((m) => [String(m.id), m])]);
+      drawChatBody();
+    }, () => {});
+  }
   async function refreshOpenChat() {
     const chat = st.chat;
     if (!chat?.loaded || chat.refreshing || chat.owner !== uid()) return;
     chat.refreshing = true;
     const before = new Map(chat.msgs.map((m) => [String(m.id), m]));
     try {
-      const { data, error } = await sb.from('messages').select('*')
-        .or(`and(sender.eq.${chat.owner},recipient.eq.${chat.other}),and(sender.eq.${chat.other},recipient.eq.${chat.owner})`)
-        .order('created_at', { ascending: false }).limit(300);
+      const { data, error } = await chatRows(chat.owner, chat.other);
       if (error || !data || st.chat !== chat || chat.owner !== uid()) return;
       const nonces = new Set(data.map((m) => m.client_nonce).filter(Boolean));
       const merged = new Map(data.map((m) => {
@@ -857,7 +889,12 @@
         // Potvrzení o přečtení mohlo přijít během dotazu, starší odpověď ho nesmí vrátit zpět.
         return [String(m.id), old ? { ...m, read_at: m.read_at || old.read_at, delivered_at: m.delivered_at || old.delivered_at } : m];
       }));
+      // Dotaz vrací jen poslední část. Starší načtené zprávy zůstanou, pokud na ni navazují; jinak se dotáhnou znovu posunem.
+      const full = data.length >= CHAT_PAGE, overlap = data.some((m) => before.has(String(m.id)));
+      const cut = full ? new Date(data[data.length - 1].created_at) : null;
+      if (full && !overlap) chat.more = true;
       chat.msgs.forEach((m) => {
+        if (full && overlap && !m._state && new Date(m.created_at) <= cut) { if (!merged.has(String(m.id))) merged.set(String(m.id), m); return; }
         if (m._state) { if (m.client_nonce && nonces.has(m.client_nonce)) removeOutbox(m); else merged.set(String(m.id), m); }
         else if (!before.has(String(m.id))) merged.set(String(m.id), merged.get(String(m.id)) || m);
       });
@@ -1198,6 +1235,14 @@
   }
 
   /* ---------- Vykreslení ---------- */
+  // Karty mimo obrazovku prohlížeč nevykresluje (content-visibility v css/warmth.css). Skutečná výška karty drží posuvník na místě.
+  function measureCards() {
+    const card = $('.d-grid-browse .d-person-card');
+    if (!card) return;
+    const h = Math.round((card.getBoundingClientRect().height - (card.offsetHeight - card.clientHeight)) * 10) / 10;
+    if (h > 40 && h !== st.cardH) { st.cardH = h; const root = document.documentElement; root.style.setProperty('--card-h', h + 'px'); root.classList.add('cards-measured'); }
+  }
+  window.addEventListener('resize', () => { if (st.view === 'grid') requestAnimationFrame(measureCards); }, { passive: true });
   function draw() {
     if (!st.mounted || !st.root) return;
     social.privacy();
@@ -1232,7 +1277,7 @@
     if (Number.isFinite(pageScroll) && Math.abs(viewScrollTop() - pageScroll) > 1) scrollViewTo(pageScroll);
     if (st.convos === null && !st.convosLoading) loadConvos();
     if (st.view === 'swipe') bindDrag();
-    if (st.view === 'grid') observeGrid(); else st.gridObserver?.disconnect();
+    if (st.view === 'grid') { measureCards(); observeGrid(); } else st.gridObserver?.disconnect();
     refreshVisibleMoods();
     if(st.view==='community'){hubLoadPhotos();if(st.hub.rows===null&&!st.hub.error)hubFetch(true);}
   }
@@ -2283,7 +2328,7 @@
     clearInterval(chat.photoClock);
     if (chat.photo) URL.revokeObjectURL(chat.photo.url);
     chat.resizeObserver?.disconnect(); chat.mediaObserver?.disconnect();
-    if (chat.loaded && chat.owner === uid()) st.history.set(chat.other, chat.msgs.filter((m) => !m._state));
+    if (chat.loaded && chat.owner === uid()) st.history.set(chat.other, chat.msgs.filter((m) => !m._state).slice(-CHAT_PAGE));
     clearTimeout(chat.typingT);
     closeTyping(); st.chat = null;
   }
@@ -2359,9 +2404,7 @@
     const pending = st.chatOpening = { owner, other, incoming: new Map(), updates: new Map() };
     const cached = st.people[other] ? st.history.get(other) : null;
     if (!cached) chatStage(chatLoadingMarkup());
-    const historyRequest = Promise.resolve(sb.from('messages').select('*')
-      .or(`and(sender.eq.${owner},recipient.eq.${other}),and(sender.eq.${other},recipient.eq.${owner})`)
-      .order('created_at', { ascending: false }).limit(300)).catch(error => ({error}));
+    const historyRequest = Promise.resolve(chatRows(owner, other)).catch(error => ({error}));
     let p = cached ? st.people[other] : null;
     if (!cached) try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
     if (st.chatOpening === pending) st.chatOpening = null;
@@ -2399,6 +2442,7 @@
     body.addEventListener('scroll', () => {
       chat.followBottom = body.scrollHeight - body.clientHeight - body.scrollTop < 60;
       const jump=$('.d-chat-jump');if(jump)jump.hidden=chat.followBottom;
+      if (body.scrollTop < 900) void loadOlder(chat);
     }, { passive: true });
     body.addEventListener('load', () => {
       if (st.chat === chat && chat.followBottom) scrollChatBottom(body);
@@ -2411,7 +2455,6 @@
     }
     if (cached) drawChatBody(true);
     openTyping(other);
-    const me = uid();
     const { data, error } = await historyRequest;
     if (st.chat !== chat) return;
     if (error) { st.chat.historyError = true; toast(esc(errText(error))); }
@@ -2426,6 +2469,7 @@
     });
     chat.msgs = [...merged.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
     chat.loaded = !error;
+    chat.more = !error && data.length >= CHAT_PAGE;
     const unchanged = cached && !error && JSON.stringify(chat.msgs) === JSON.stringify(cached);
     if (!unchanged) drawChatBody(!cached);
     if (cached) person(other, true).then((fresh) => {
@@ -2433,14 +2477,8 @@
       if (!fresh) { st.history.delete(other); chat.loaded = false; toast('Profil není dostupný'); closeConversation(); historyReplaceChatList(); draw(); return; }
       chat.p = fresh; const head = $('#chatHead'); if (head) head.innerHTML = chatHead(fresh);
     }, () => {});
-    const missing = [...new Set(chat.msgs.filter((m) => m.reply_to != null && !chatMessage(chat,m.reply_to)).map((m) => m.reply_to))];
-    if (missing.length) {
-      sb.from('messages').select('*').in('id',missing).then(({data:quoted}) => {
-        if (st.chat !== chat) return;
-        chat.quoted = new Map((quoted || []).filter((m) => (m.sender === me && m.recipient === other) || (m.sender === other && m.recipient === me)).map((m) => [String(m.id),m]));
-        drawChatBody();
-      }, () => {});
-    }
+    if (body.scrollHeight <= body.clientHeight) void loadOlder(chat);
+    loadQuotes(chat);
     if (!st.chatFeatures && (data || []).some((m) => 'reactions' in m)) { st.chatFeatures = true; drawChatBody(); }
     else if (!st.chatFeatures) checkChatFeatures();
     markDelivered(other);
@@ -2655,6 +2693,27 @@
     for (const x of document.querySelectorAll('#chatBody .msg-line.is-active')) x.classList.remove('is-active');
     line.classList.toggle('is-active', on);
   });
+  /* Překreslí jen řádky, které se změnily. Nezměněné prvky zůstanou na místě i s načtenými fotkami. */
+  function patchRows(box, rows) {
+    const old = box._rows || new Map(), next = new Map();
+    if (!box._rows) box.textContent = '';
+    for (const row of rows) {
+      let key = row.key; while (next.has(key)) key += '+';
+      const prev = old.get(key);
+      let node = prev?.node;
+      if (!prev || prev.html !== row.html) {
+        const t = document.createElement('template'); t.innerHTML = row.html; node = t.content.firstElementChild;
+        if (prev) { if (prev.node.classList.contains('is-active')) node.classList.add('is-active'); prev.node.replaceWith(node); }
+      }
+      next.set(key, { html: row.html, node });
+    }
+    for (const [key, prev] of old) if (!next.has(key)) prev.node.remove();
+    let cur = box.firstElementChild;
+    for (const { node } of next.values()) {
+      if (node === cur) cur = cur.nextElementSibling; else box.insertBefore(node, cur);
+    }
+    box._rows = next;
+  }
   function drawChatBody(forceScroll = false) {
     const b = $('#chatBody');
     if (!b || !st.chat) return;
@@ -2669,22 +2728,25 @@
     const lastMine = [...msgs].reverse().find((m) => m.sender === me);
     const grouped = (a, c) => a && c && a.sender === c.sender && new Date(a.created_at).toDateString() === new Date(c.created_at).toDateString() && Math.abs(new Date(a.created_at) - new Date(c.created_at)) < 300000;
     let lastDay = '';
-    b.innerHTML = msgs.length ? msgs.map((m, i) => {
+    const rows = [];
+    if (msgs.length && st.chat.more) rows.push({ key: 'older', html: `<div class="d-chat-older">${st.chat.olderError ? '<button type="button" class="btn btn-ghost btn-sm" data-d="chat-older">Načíst starší zprávy</button>' : '<span class="spin" role="status" aria-label="Načítám starší zprávy"></span>'}</div>` });
+    msgs.forEach((m, i) => {
       const day = new Date(m.created_at).toDateString();
-      const sep = day !== lastDay ? `<div class="msg-day">${dayLabel(m.created_at)}</div>` : '';
+      if (day !== lastDay) rows.push({ key: 'day:' + day, html: `<div class="msg-day">${dayLabel(m.created_at)}</div>` });
       lastDay = day;
       const mine = m.sender === me, sticker = messageSticker(m), first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
-      return `${sep}<div data-msg-id="${esc(m.id)}" class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
+      rows.push({ key: 'm:' + (m.client_nonce || m._key || m.id), html: `<div data-msg-id="${esc(m.id)}" class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
         ${mine ? '' : `<div class="msg-face">${first ? avatar(st.chat.p, 'd-av-round') : ''}</div>`}
         <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${gifs.idOf(m.body) && !m.image_path && !messageQuote(m) ? 'msg-gif' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${messageQuote(m)}${msgBody(m, mine)}</div></div>${messageActions(m)}
-        ${last || m === lastMine || m._state ? `<small class="msg-time">${time(m.created_at)} ${messageStatus(m,lastMine)}</small>` : ''}</div></div>`;
-    }).join('')
-      : st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`
+        ${last || m === lastMine || m._state ? `<small class="msg-time">${time(m.created_at)} ${messageStatus(m,lastMine)}</small>` : ''}</div></div>` });
+    });
+    if (!msgs.length) rows.push({ key: 'empty', html: st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`
       : `<div class="chat-empty"><div class="d-chat-empty-avatar">${avatar(st.chat.p, 'd-av-round')}</div>
         <h3>${profileName(st.chat.p)}</h3>
         ${st.chat.p.tags?.length ? `<p class="muted small">Zájmy: ${esc(st.chat.p.tags.slice(0, 3).join(', '))}</p>` : ''}
         ${st.chat.p.is_demo ? '<p class="muted small">Ukázkový profil odpovídá automaticky.</p>' : ''}
-        <p class="muted small">Stačí i obyčejné ahoj. Začni, až budeš chtít.</p></div>`;
+        <p class="muted small">Stačí i obyčejné ahoj. Začni, až budeš chtít.</p></div>` });
+    patchRows(b, rows);
     hydrateChatMedia(st.chat, b);
     st.chat.followBottom = follow;
     if (follow) scrollChatBottom(b);
@@ -3068,7 +3130,10 @@
         break;
       }
       case 'reply-jump': {
-        const node = [...document.querySelectorAll('[data-msg-id]')].find((n) => n.dataset.msgId === String(id));
+        const chat = st.chat, find = () => [...document.querySelectorAll('[data-msg-id]')].find((n) => n.dataset.msgId === String(id));
+        for (let i = 0; i < 6 && chat && st.chat === chat && chat.more && !chat.older && !chat.olderError && !find(); i++) { chat.followBottom = false; await loadOlder(chat); }
+        if (st.chat !== chat) break;
+        const node = find();
         if (node) {
           const body = $('#chatBody');
           if (body) {
@@ -3083,6 +3148,7 @@
       }
       case 'react-menu': if (st.chat) { st.chat.reactionOpen = String(st.chat.reactionOpen) === String(id) ? null : id; drawChatBody(); } break;
       case 'react': reactToMessage(id,el.dataset.emoji); break;
+      case 'chat-older': if (st.chat) void loadOlder(st.chat, true); break;
       case 'msg-retry': {
         const chat = st.chat, row = chat && chatMessage(chat,id);
         if (row?._state === 'failed') transmit(row,chat);

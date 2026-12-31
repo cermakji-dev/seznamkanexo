@@ -37,7 +37,7 @@
   const tableRows = { profiles: people.map((p) => ({ ...p })), messages: msgs(people[0].id) };
   window.mockMessages = tableRows.messages;
   function from(table) {
-    let single = false, eqId = null, inserted = null;
+    let single = false, eqId = null, inserted = null, limit = null, before = null;
     const q = new Proxy({}, {
       get(_, k) {
         if (k === 'then') return (res, rej) => {
@@ -51,9 +51,12 @@
           if (table === 'profiles' && single) data = eqId === ME ? (noMe ? null : me) : (people.find((p) => p.id === eqId) || null);
           else if (table === 'site_content') data = [];
           else data = single ? null : (tableRows[table] || []);
+          if (table === 'messages' && data && limit) data = data.filter((m) => !before || m.created_at <= before).sort((a, b) => a.created_at < b.created_at ? 1 : -1).slice(0, limit);
           return Promise.resolve({ data, error: null, count: Array.isArray(data) ? data.length : 0 }).then(res, rej);
         };
         if (k === 'single' || k === 'maybeSingle') return () => { single = true; return q; };
+        if (k === 'limit') return (n) => { limit = n; return q; };
+        if (k === 'lte') return (col, v) => { before = v; return q; };
         if (k === 'insert' && table === 'messages') return (row) => { inserted = row; return q; };
         if (k === 'eq') return (col, v) => { if (col === 'id' || col === 'user_id') eqId = v; return q; };
         return () => q;
