@@ -35,18 +35,26 @@
   };
   const msgs = (other) => Array.from({ length: 8 }, (_, i) => ({ id: 'm' + i, sender: i % 2 ? ME : other, recipient: i % 2 ? other : ME, body: ['Ahoj!', 'Čau, jak se máš?', 'Fajn, jdeš dneska do Heavenu?', 'Možná kolem desáté', 'Super, tak se tam potkáme', 'Platí 🙂', 'Budu u baru', 'Dám vědět'][i], kind: 'text', created_at: iso(now - (8 - i) * 6 * 60e3), read_at: iso(now), reactions: {} }));
   const tableRows = { profiles: people.map((p) => ({ ...p })), messages: msgs(people[0].id) };
+  window.mockMessages = tableRows.messages;
   function from(table) {
-    let single = false, eqId = null;
+    let single = false, eqId = null, inserted = null;
     const q = new Proxy({}, {
       get(_, k) {
         if (k === 'then') return (res, rej) => {
           let data;
+          if (inserted) {
+            if (!navigator.onLine) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } }).then(res, rej);
+            data = { id: 'new' + tableRows.messages.length, created_at: iso(Date.now()), reactions: {}, ...inserted };
+            tableRows.messages.push(data);
+            return Promise.resolve({ data, error: null }).then(res, rej);
+          }
           if (table === 'profiles' && single) data = eqId === ME ? (noMe ? null : me) : (people.find((p) => p.id === eqId) || null);
           else if (table === 'site_content') data = [];
           else data = single ? null : (tableRows[table] || []);
           return Promise.resolve({ data, error: null, count: Array.isArray(data) ? data.length : 0 }).then(res, rej);
         };
         if (k === 'single' || k === 'maybeSingle') return () => { single = true; return q; };
+        if (k === 'insert' && table === 'messages') return (row) => { inserted = row; return q; };
         if (k === 'eq') return (col, v) => { if (col === 'id' || col === 'user_id') eqId = v; return q; };
         return () => q;
       },

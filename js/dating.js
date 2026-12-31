@@ -255,11 +255,15 @@
     if (s < 300) return 'online';
     if (s < 3600) return `před ${Math.round(s / 60)} min`;
     if (s < 86400) return `před ${Math.round(s / 3600)} h`;
-    return `před ${Math.round(s / 86400)} dny`;
+    const days = Math.round(s / 86400);
+    return days === 1 ? 'včera' : `před ${days} dny`;
   };
   const time = (ts) => new Date(ts).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  // Výpadek sítě hlásí každý prohlížeč jinak (Chrome, Safari, Firefox).
+  const netError = (e) => navigator.onLine === false || /Failed to fetch|Load failed|NetworkError|network connection was lost|ERR_INTERNET/i.test(e?.message || String(e));
   const errText = (e) => {
     const m = e?.message || String(e);
+    if (netError(e)) return 'Nepodařilo se spojit se serverem. Zkontroluj připojení.';
     if (/Neplatný e-mail/i.test(m)) return 'Neplatný e-mail.';
     if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
     if (/not confirmed/i.test(m)) return 'E-mail ještě není potvrzený — klikni na odkaz v e-mailu.';
@@ -821,7 +825,7 @@
         if (p && !$('.d-match')) matchModal(p);
         loadConvos();
       })
-      .subscribe((status) => { if (status === 'SUBSCRIBED') {markDelivered();loadConvos();} });
+      .subscribe((status) => { if (status === 'SUBSCRIBED') {markDelivered();loadConvos();void catchUp();} });
     checkChatFeatures();
     loadSocialState();
     void loadExperience(true);
@@ -832,6 +836,72 @@
     loadTaps();
     loadInterest(false);
   }
+  /* ---------- Výpadek spojení ----------
+     Realtime po výpadku neposílá, co mezitím přišlo. Otevřenou konverzaci proto dotáhneme z databáze
+     a zprávy, které neodešly kvůli síti, pošleme znovu (dvojímu uložení brání client_nonce). */
+  async function refreshOpenChat() {
+    const chat = st.chat;
+    if (!chat?.loaded || chat.refreshing || chat.owner !== uid()) return;
+    chat.refreshing = true;
+    const before = new Map(chat.msgs.map((m) => [String(m.id), m]));
+    try {
+      const { data, error } = await sb.from('messages').select('*')
+        .or(`and(sender.eq.${chat.owner},recipient.eq.${chat.other}),and(sender.eq.${chat.other},recipient.eq.${chat.owner})`)
+        .order('created_at', { ascending: false }).limit(300);
+      if (error || !data || st.chat !== chat || chat.owner !== uid()) return;
+      const nonces = new Set(data.map((m) => m.client_nonce).filter(Boolean));
+      const merged = new Map(data.map((m) => {
+        const old = chat.msgs.find((x) => String(x.id) === String(m.id));
+        // Potvrzení o přečtení mohlo přijít během dotazu, starší odpověď ho nesmí vrátit zpět.
+        return [String(m.id), old ? { ...m, read_at: m.read_at || old.read_at, delivered_at: m.delivered_at || old.delivered_at } : m];
+      }));
+      chat.msgs.forEach((m) => {
+        if (m._state) { if (m.client_nonce && nonces.has(m.client_nonce)) removeOutbox(m); else merged.set(String(m.id), m); }
+        else if (!before.has(String(m.id))) merged.set(String(m.id), merged.get(String(m.id)) || m);
+      });
+      const next = [...merged.values()].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const shape = (rows) => JSON.stringify(rows.map((m) => [m.id, m._state, m.body, m.read_at || null, m.delivered_at || null, m.image_revoked_at || null, m.reactions || null]));
+      if (shape(next) === shape(chat.msgs)) return;
+      const fresh = next.some((m) => m.sender === chat.other && !before.has(String(m.id)));
+      chat.msgs = next;
+      drawChatBody();
+      if (fresh) await markOpenChatRead();
+    } catch { /* další pokus po obnovení spojení */ } finally { chat.refreshing = false; }
+  }
+  async function flushOutbox() {
+    if (st.flushing || navigator.onLine === false) return;
+    st.flushing = true;
+    try {
+      for (const row of [...st.outbox.values()]) {
+        if (row._state !== 'failed' || !row._net || !row.client_nonce || row.sender !== uid() || !st.outbox.has(row._key)) continue;
+        if (!await transmit(row, st.chat) && row._net) break;
+      }
+    } finally { st.flushing = false; }
+  }
+  async function catchUp() { await flushOutbox(); await refreshOpenChat(); }
+  function drawOffline() {
+    let bar = $('#dOffline');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'dOffline'; bar.className = 'd-offline'; bar.setAttribute('role', 'status');
+      document.body.append(bar);
+    }
+    const off = navigator.onLine === false;
+    bar.classList.toggle('show', off);
+    bar.textContent = off ? 'Jsi offline' : '';
+  }
+  function backOnline() {
+    drawOffline();
+    if (st.loadError && !st.booted) { location.reload(); return; }
+    if (!sb || !uid()) return;
+    if (st.loadError) { loadMe().catch(() => {}); return; }
+    if (!st.me) return;
+    heartbeat(false); loadConvos(); void catchUp();
+    if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; if (st.view === 'grid') loadGrid(); }
+  }
+  window.addEventListener('offline', drawOffline);
+  window.addEventListener('online', backOnline);
+
   function stopLive() {
     window.NexoMobile?.setOwner(null); soundSnapshot=null;
     if (st.live) sb.removeChannel(st.live);
@@ -1043,7 +1113,7 @@
     if (result.error) {
       st.convosError = true;
       if (!st.convos) st.convos = [];
-      toast(esc(errText(result.error)));
+      if (navigator.onLine !== false) toast(esc(errText(result.error)));
     } else {st.convos = result.data || [];detectInboxSound(owner,st.convos);}
     st.unreadMsgs = st.convos.reduce((a, c) => a + (Number(c.unread) || 0), 0);
     if (st.view === 'chats' && !st.chat) { const shown=st.listHtml; if(chatListMarkup()===shown && st.drawnView==='chats' && $('#dChatStage')){drawBadge();drawChatSide();} else {const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true});} }
@@ -2554,7 +2624,7 @@
   }
   function messageStatus(m, lastMine) {
     if (m._state === 'sending') return '<span class="msg-pending">Odesílám…</span>';
-    if (m._state === 'failed') return `<span class="msg-failed">Neodesláno <button type="button" data-d="msg-retry" data-id="${esc(m.id)}">Zkusit znovu</button><button type="button" data-d="msg-dismiss" data-id="${esc(m.id)}" aria-label="Odebrat neodeslanou zprávu">×</button></span>`;
+    if (m._state === 'failed') return `<span class="msg-failed">${m._net && m.client_nonce ? 'Čeká na připojení' : 'Neodesláno'} <button type="button" data-d="msg-retry" data-id="${esc(m.id)}">Zkusit znovu</button><button type="button" data-d="msg-dismiss" data-id="${esc(m.id)}" aria-label="Odebrat neodeslanou zprávu">×</button></span>`;
     if (m !== lastMine) return '';
     const label = m.read_at ? 'Přečteno' : m.delivered_at ? 'Doručeno' : 'Odesláno';
     return `<span class="msg-receipt ${m.read_at ? 'is-read' : ''}" title="${label}">${m.read_at || m.delivered_at ? '✓✓' : '✓'} ${label}</span>`;
@@ -2640,7 +2710,7 @@
     if (row._localUrl) { URL.revokeObjectURL(row._localUrl); row._localUrl = undefined; }
   }
   async function transmit(row, chat) {
-    row._state = 'sending';
+    row._state = 'sending'; row._net = false;
     if (st.chat?.owner === row.sender && st.chat.other === row.recipient) drawChatBody(true);
     try {
       const ephemeral = row._file && row.image_mode && row.image_mode !== 'normal';
@@ -2677,10 +2747,10 @@
       loadConvos();
       return true;
     } catch(error) {
-      row._state = 'failed';
+      row._state = 'failed'; row._net = netError(error);
       if (uid() === row.sender) {
         if (st.chat?.other === row.recipient) drawChatBody();
-        toast(/příjemce|přijímá nové konverzace/i.test(errText(error))?esc(errText(error)):'Zprávu se nepodařilo odeslat. Zkus to znovu.');
+        toast(row._net && row.client_nonce ? 'Zprávu odešleme, jakmile bude spojení.' : /příjemce|přijímá nové konverzace/i.test(errText(error))?esc(errText(error)):'Zprávu se nepodařilo odeslat. Zkus to znovu.');
       } else removeOutbox(row);
       return false;
     }
@@ -3608,7 +3678,7 @@
       if (event === 'PASSWORD_RECOVERY') setTimeout(passwordModal, 300);
     });
     if (st.session) await loadMe(false);
-    st.booted = true;
+    st.booted = true; drawOffline();
     draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);
   }
   async function loadMe(redraw = true) {
@@ -3663,9 +3733,9 @@
     } catch { /* On a transient error, retry on focus instead of showing a duplicate prompt. */ }
   }
   window.addEventListener('focus', () => {
-    if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();void refreshSensitiveConsent();void loadExperience();}
+    if (st.session && sb) {loadAccount();loadConvos();if(st.chat)markOpenChatRead();void catchUp();void refreshSensitiveConsent();void loadExperience();}
   });
-  document.addEventListener('visibilitychange', () => {if (!document.hidden) void refreshSensitiveConsent();});
+  document.addEventListener('visibilitychange', () => {if (!document.hidden) {void refreshSensitiveConsent();if(st.me)void catchUp();}});
   // A second device might already have the dialog open when consent is granted.
   // Refresh only while that dialog is visible, not during normal browsing.
   setInterval(() => {if ($('#dConsent') && !document.hidden) void refreshSensitiveConsent();}, 12000);

@@ -387,7 +387,7 @@ html[data-theme] body.dating-app .d-chat-opening { display:flex; flex-direction:
 html[data-theme] body.dating-app .d-chat-opening .d-loading { flex:1; display:grid; place-items:center; }
 
 html[data-theme] body.dating-app .d-chat-search { display:flex; align-items:center; gap:7px; background:var(--w-input); border:1px solid var(--w-border); border-radius:10px; padding:7px 10px; margin:0 2px 8px; color:var(--w-muted); }
-html[data-theme] body.dating-app .d-chat-search input { width:100%; min-width:0; background:transparent; color:var(--w-text); border:0; outline:0; font:inherit; font-size:12px; }
+html[data-theme] body.dating-app .d-chat-search input { width:100%; min-width:0; background:transparent!important; color:var(--w-text); border:0; outline:0; font:inherit; font-size:12px; }
 html[data-theme] body.dating-app .d-chat-search:focus-within { border-color:var(--w-accent); }
 html[data-theme] body.dating-app .d-side-thread.is-active { background:var(--w-selected); border-radius:10px; box-shadow:inset 3px 0 var(--w-accent); }
 html[data-theme] body.dating-app .d-chat-tone-modal {display:grid;gap:12px;}
@@ -800,3 +800,7 @@ html[data-theme] body.dating-app #dSaveHint.is-dirty {color:var(--w-accent);}
 @media(prefers-reduced-motion:reduce) {
   html[data-theme] body.dating-app .d-choice-trigger .ic {transition:none;}
 }
+
+/* Bez připojení: štítek pod horní lištou, neblokuje dotyk */
+.d-offline { position:fixed; z-index:90; left:50%; top:calc(env(safe-area-inset-top) + 70px); transform:translateX(-50%); padding:6px 14px; border-radius:99px; background:#2b2036; color:#fff; border:1px solid #ffffff2e; font-size:13px; font-weight:600; box-shadow:0 6px 20px #0004; pointer-events:none; visibility:hidden; }
+.d-offline.show { visibility:visible; }

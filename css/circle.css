@@ -11,7 +11,7 @@
 .q-review{display:flex;gap:8px}.q-review img{width:45%;max-height:300px;object-fit:contain}
 /* Okolí: řazení jako jeden přepínač, pod ním menší tlačítka. */
 html[data-theme] body.dating-app .q-sort{flex-wrap:nowrap;gap:4px;padding:4px;margin:8px 0;border:1px solid var(--line2);border-radius:14px;background:rgb(var(--hi)/.04)}
-html[data-theme] body.dating-app .q-sort .chip{flex:1;min-width:0;min-height:36px;padding:6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:13px;white-space:nowrap}
+html[data-theme] body.dating-app .q-sort .chip{flex:1 1 auto;min-width:0;min-height:36px;padding:6px 4px;border:0;border-radius:10px;background:none;color:var(--muted);font-size:13px;white-space:nowrap}
 html[data-theme] body.dating-app .q-sort .chip.on{background:var(--w-selected,var(--sel));color:var(--text);font-weight:700}
 html[data-theme] body.dating-app .q-extra{margin:0 0 10px;gap:6px}
 html[data-theme] body.dating-app .q-extra .chip{min-height:32px;padding:4px 12px;font-size:13px}
