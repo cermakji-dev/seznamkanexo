@@ -129,6 +129,21 @@ def main():
         check('otevření bez připojení: vlastní stránka', 'Jsi offline' in pg.inner_text('body'))
         ctx.close()
 
+        # 3c) Vstupenka: do kalendáře, fokus v okně a zpět; písma jen z vlastního serveru
+        ctx, pg = page(b)
+        outside = []
+        pg.on('request', lambda r: r.url.startswith('http') and not r.url.startswith(B) and outside.append(r.url))
+        go(pg, '/#ucet')
+        pg.focus('[data-act=show-ticket]'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+        ics = pg.evaluate("decodeURIComponent(document.querySelector('.w-ticket-modal a[download]').href.split(',').slice(1).join(','))")
+        check('vstupenka do kalendáře', 'SUMMARY:Speed Dating\\; 25–35' in ics and 'Ječná 12\\, Praha 2' in ics.replace('\r\n ', '') and 'AB3D' not in ics and all(len(x.encode()) <= 75 for x in ics.split('\r\n')), ics)
+        for _ in range(6): pg.keyboard.press('Tab')
+        check('okno: Tab zůstane uvnitř', pg.evaluate("document.querySelector('#modal').contains(document.activeElement)"))
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        check('okno: po zavření fokus zpět', pg.evaluate("document.activeElement.dataset.act") == 'show-ticket')
+        check('písma z vlastního serveru', pg.evaluate("document.fonts.ready.then(() => document.fonts.check('16px \"Hanken Grotesk\"', 'ěšč') && [...document.fonts].some(f => f.status === 'loaded'))") and not any('font' in u for u in outside), str(outside[:2]))
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

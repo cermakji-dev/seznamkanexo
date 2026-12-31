@@ -101,7 +101,7 @@
 .t-plans thead .is-plus { box-shadow: inset 0 2px 0 #b33f8c; }
 .t-plans .is-plus .t-price { color: var(--paper); }
 .t-plans .yes .ic { width: 18px; height: 18px; color: var(--violet); stroke-width: 2.2; vertical-align: middle; }
-.t-plans .no { color: rgb(var(--hi) / .25); }
+.t-plans .no { color: var(--muted); }
 .t-plans tfoot td { border-bottom: 0; padding-top: 20px; }
 .t-plans .t-current { font-size: 13px; color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

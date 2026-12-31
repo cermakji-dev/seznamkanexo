@@ -24,7 +24,7 @@
     my_account: () => [account],
     queero_sensitive_consent: () => me.sensitive_consent_at,
     my_card: () => ({ code: 'QUEERO-M:0123456789ABCDEF0123', member_no: 42, plan: 'plus', name: 'Test' }),
-    event_list: () => events, my_tickets: () => [],
+    event_list: () => events, my_tickets: () => [{ id: 't1', event_id: 'e1', venue: 'pitch', title: 'Speed Dating; 25–35', starts_at: iso(now + 2 * D), qty: 1, total_czk: 152, status: 'reserved', code: 'AB3D-EF4H' }],
     nearby: () => people, profile_cards: () => people,
     conversations: () => people.slice(0, 4).map((p, i) => ({ other: p.id, display_name: p.display_name, photos: [], online: p.online, is_match: i < 3,
       last_body: ['Ahoj, jdeš dneska do Heavenu?', 'To zní dobře 🙂', 'Kde přesně?', 'Díky za fajn večer'][i], last_kind: 'text', last_at: iso(now - (i * 47 + 3) * 60e3),

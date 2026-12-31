@@ -15,18 +15,18 @@ css = lambda s: [f'css/{n}.css' for n in s.split()]
 js = lambda s: [f'js/{n}.js' for n in s.split()]
 # Pořadí souborů je důležité (styly se přebíjejí, skripty na sebe navazují).
 BUNDLES = {
-    'site.css': css('styles site staff-nav brand community circle'),
-    'app.css': css('styles dating dating-refined staff-nav themes motion chat-cozy warmth brand experience age-wheel giphy circle'),
-    'admin.css': css('styles site dating admin staff-back brand admin-workspace circle'),
-    'door.css': css('styles site door staff-back brand'),
+    'site.css': css('fonts styles site staff-nav brand community circle'),
+    'app.css': css('fonts styles dating dating-refined staff-nav themes motion chat-cozy warmth brand experience age-wheel giphy circle'),
+    'admin.css': css('fonts styles site dating admin staff-back brand admin-workspace circle'),
+    'door.css': css('fonts styles site door staff-back brand'),
     'theme.js': js('theme'),
     'supabase.js': [V + 'supabase.js'],
     'qrcode.js': [V + 'qrcode.js'],
     'jsqr.js': [V + 'jsQR.js'],
-    'site.js': js('content portrait icons data staff-nav circle app'),
-    'app.js': js('portrait icons staff-nav mobile choices private-photos giphy-client circle dating experience-install app-mount'),
-    'admin.js': js('content portrait icons private-photos giphy-client circle admin staff-back'),
-    'door.js': js('icons door staff-back'),
+    'site.js': js('content portrait icons data staff-nav modal-focus circle app'),
+    'app.js': js('portrait icons staff-nav modal-focus mobile choices private-photos giphy-client circle dating experience-install app-mount'),
+    'admin.js': js('content portrait icons private-photos giphy-client circle modal-focus admin staff-back'),
+    'door.js': js('icons modal-focus door staff-back'),
 }
 PAGES = ['index.html', 'app/index.html', 'admin/index.html', 'vstup/index.html']
 

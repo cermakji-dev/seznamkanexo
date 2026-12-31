@@ -292,6 +292,28 @@
       </a></li>`).join('')}</ol>`;
   }
 
+  /* Událost do kalendáře (.ics podle RFC 5545: zvláštní znaky se escapují, řádky se lámou po 75 bajtech). */
+  function calendarLink({ id, start, end, title, where, url, note, days }, cls) {
+    const utc = (d) => new Date(d).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const txt = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+    const enc = new TextEncoder();
+    const fold = (line) => {
+      let out = '', size = 0;
+      for (const ch of line) {
+        const n = enc.encode(ch).length;
+        if (size + n > 73) { out += '\r\n '; size = 1; }
+        out += ch; size += n;
+      }
+      return out;
+    };
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Queero//Komunita//CS', 'BEGIN:VEVENT', `UID:${id || utc(start)}@queero.invalid`, 'DTSTAMP:' + utc(Date.now()),
+      ...(days ? ['DTSTART;VALUE=DATE:' + days[0], 'DTEND;VALUE=DATE:' + days[1]] : ['DTSTART:' + utc(start), ...(end && end !== start ? ['DTEND:' + utc(end)] : [])]),
+      'SUMMARY:' + txt(title), 'LOCATION:' + txt(where), ...(note ? ['DESCRIPTION:' + txt(note)] : []), ...(url ? ['URL:' + url] : []), 'END:VEVENT', 'END:VCALENDAR', ''];
+    return `<a class="${cls}" download="Queero-${new Date(start).toLocaleDateString('sv-SE')}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(body.map(fold).join('\r\n'))}">Do kalendáře</a>`;
+  }
+  const venueCalendar = (e, note) => calendarLink({ id: e.id, start: e.starts_at, end: e.ends_at, title: e.title, note,
+    where: [venueName[e.venue], C[e.venue]?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
+
   function community({live,esc,venueName,venueRoute,params,teaser=false,now=Date.now()}) {
  const pride='https://www.praguepride.com/';
  const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)} <span aria-hidden="true">${url.startsWith('#')?'→':'↗'}</span></a>`;
@@ -309,14 +331,8 @@
  const fmt=(d,o)=>new Date(d).toLocaleString('cs-CZ',{timeZone:'Europe/Prague',...o});
  const day=d=>fmt(d,{day:'numeric',month:'short',year:'numeric'});
  const clock=d=>fmt(d,{hour:'2-digit',minute:'2-digit'});
- const calendar=(start,end,title,where,url,festival)=>{
-  if(!url.startsWith('https:'))return '';
-  const utc=d=>new Date(d).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
-  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Queero//Komunita//CS','BEGIN:VEVENT','UID:'+utc(start)+'@queero.invalid','DTSTAMP:'+utc(now),
-   ...(festival?['DTSTART;VALUE=DATE:20270802','DTEND;VALUE=DATE:20270809']:['DTSTART:'+utc(start),'DTEND:'+utc(end)]),
-   'SUMMARY:'+title,'LOCATION:'+where,'URL:'+url.replace(/(.{65})/g,'$1\r\n '),'END:VEVENT','END:VCALENDAR',''];
-  return '<a class="qc-more" download="Queero-'+start.slice(0,10)+'.ics" href="data:text/calendar;charset=utf-8,'+encodeURIComponent(lines.join('\r\n'))+'">Do kalendáře</a>';
- };
+ const calendar=(start,end,title,where,url,festival)=>url.startsWith('https:')
+  ?calendarLink(festival?{start,title,where,url,days:['20270802','20270809']}:{start,end,title,where,url},'qc-more'):'';
  const event=([start,end,title,where,desc,url,festival,club])=>`<article class="qc-row qc-card${club?.image_url?' has-img':''}" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div>${club?eventImage(club):''}<div class="qc-body"><small>${esc(where)}</small><h3><button type="button" class="ev-open" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}>${esc(title)}</button></h3><p class="qc-desc">${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
  const places=[
  ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
@@ -586,7 +602,7 @@
         <tr><td data-label="Údaje">Nahlášení, blokace, záznam zásahů moderátorů</td><td data-label="K čemu">Bezpečnost komunity a ochrana před zneužitím</td><td data-label="Právní základ">Oprávněný zájem (čl. 6 odst. 1 písm. f GDPR) a povinnosti podle nařízení o digitálních službách</td></tr>
       </tbody></table>
       <h2>Komu údaje předáváme</h2>
-      <p>Nikomu k reklamě ani marketingu. Data jsou uložená na našem vlastním serveru v Praze. Webová písma načítáme ze služby Google Fonts a programovou knihovnu ze služby jsDelivr; tyto služby při načtení stránky vidí tvou IP adresu. Orgánům veřejné moci údaje předáme jen, když to ukládá zákon.</p>
+      <p>Nikomu k reklamě ani marketingu. Data jsou uložená na našem vlastním serveru v Praze. Písma i programové knihovny načítáme z vlastního serveru. Orgánům veřejné moci údaje předáme jen, když to ukládá zákon.</p>
       <p>Při hledání GIFů dostává GIPHY hledaný výraz a informace o zobrazení, výběru a odeslání GIFu. Obrázky se načítají přímo z GIPHY, které tak vidí i IP adresu zařízení. Do zprávy ukládáme identifikátor GIFu. Text konverzace GIPHY nepředáváme.</p>
       <p>Účast na akci a členství ve skupině vidí další účastníci. Z účasti můžeš kdykoli odejít. Hodnocení míst zobrazujeme souhrnně. Ověřovací selfie porovnává správce s profilovou fotografií. Po rozhodnutí či odvolání žádosti ji odstraníme. Při zapnutí oznámení ukládáme adresu push služby zařízení, kterou odstraníme po vypnutí nebo po 90 dnech bez obnovení. Zpráva odeslaná push službě neobsahuje text chatu. Po kliknutí na mapu nebo přehrávač načítáš obsah OpenStreetMap nebo Spotify, které obdrží IP adresu zařízení.</p>
       <h2>Jak dlouho je uchováváme</h2>
@@ -659,6 +675,7 @@
       <p class="w-code" aria-label="Kód vstupenky">${esc(t.code)}</p>
       <div class="w-t-meta center-meta"><span>${t.qty}× vstup</span><span>${t.total_czk ? kc(t.total_czk) : 'Zdarma'}</span><span class="w-status ${cls}">${label}</span></div>
       <p class="muted small">${t.status === 'reserved' ? 'U vstupu ukaž QR kód a zaplať na místě. ' : 'U vstupu ukaž QR kód. '}Kód najdeš kdykoli v účtu.</p>
+      ${dt(t.starts_at) > new Date() ? venueCalendar(t, 'Vstupenku s QR kódem máš v účtu na webu Queero.') : ''}
       <a class="btn btn-ghost btn-block" href="#ucet" data-act="close-modal">Moje vstupenky</a>
     </div>`, 'modal-ticket');
   }
@@ -793,6 +810,7 @@
       ${eventMeta(e, x.left)}
       ${desc ? `<p class="ev-text">${esc(desc)}</p>` : ''}
       <div class="ev-buy"><div class="pprice">${x.price}</div>${x.action.replace('<a class="btn btn-sm btn-ghost" href="#', '<a data-act="close-modal" class="btn btn-sm btn-ghost" href="#')}</div>
+      ${d > new Date() ? venueCalendar({ ...e, title: eventTitle(e) }) : ''}
     </div>`, 'modal-event');
   }
 

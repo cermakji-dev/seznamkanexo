@@ -761,3 +761,4 @@ html[data-theme] .dating-app .logo { background-image: none; -webkit-text-fill-c
 .door-empty .spin { animation: spin .8s linear infinite, d-loading-in .2s 1.5s forwards; }
 @keyframes d-loading-in { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .d-loading, .a-loading, .door-empty .spin, .q-boot { animation: d-loading-in .01s 1.5s forwards !important; } }
+.modal[tabindex="-1"]:focus { outline: none; }

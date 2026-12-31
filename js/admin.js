@@ -404,7 +404,7 @@
           return `<tr data-user="${esc(m.user_id)}"><td><div class="a-person"><span class="a-person-avatar">${esc(name[0].toUpperCase())}</span><div class="a-person-info"><b>${esc(name)} <span class="a-member-number">#${esc(m.member_no)}</span></b><small>${esc(m.email||'')}</small><div class="a-member-flags">${m.is_demo?'<span class="a-pill">Ukázkový</span>':''}${m.is_test?'<span class="a-pill">Testovací</span>':''}${m.reports?`<span class="a-pill bad">${num(m.reports)}× nahlášen</span>`:''}</div></div></div></td>
           <td><span class="a-pill ${m.plan==='plus'?'plus':''}">${esc(PLANS[m.plan]||m.plan||'Free')}</span>${m.plan_until?`<small class="a-cell-note">Do ${dmy(m.plan_until)}</small>`:''}</td>
           <td><div class="a-role-chips">${memberRoles||'<span class="muted small">Člen</span>'}</div></td>
-          <td><span class="a-activity ${m.last_active&&Date.now()-dt(m.last_active)<300000?'is-online':''}">${esc(ago(m.last_active))}</span><small class="a-cell-note">${num(m.tickets)} vstupenek</small></td>
+          <td><span class="a-activity ${m.last_active&&Date.now()-dt(m.last_active)<300000?'is-online':''}">${esc(ago(m.last_active))}</span><small class="a-cell-note">${num(m.tickets)} ${m.tickets===1?'vstupenka':m.tickets>1&&m.tickets<5?'vstupenky':'vstupenek'}</small></td>
           <td class="a-actions"><button class="btn btn-ghost btn-sm" data-a="edit-member" data-id="${esc(m.user_id)}">Upravit ${I('arrowRight')}</button></td></tr>`;
         }).join('')}</tbody></table></div>`:`<div class="a-empty a-panel"><h3>Žádní členové</h3><p class="muted">${st.q ? 'Zkus jiné hledání.' : 'Přidej je v kartě Seznamka tlačítkem Přidat do členů.'}</p></div>`}
     </section>`;
