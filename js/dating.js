@@ -953,6 +953,29 @@
     if (st.view === 'grid' && !(previousCount && appendGridCards(previousCount, appended))) paintGridResults();
     if (st.profileId) updateProfileNav();
   }
+  // Obnovení bez bliknutí: staré profily zůstanou, dokud nepřijdou nové.
+  async function refreshGrid(button) {
+    if (!st.grid?.length || st.gridError) { resetGrid(); draw(); return; }
+    if (button.classList.contains('is-loading')) return;
+    button.classList.add('is-loading');
+    const key = gridKey(), seq = ++st.gridSeq, request = st.gridRequest = { seq, key }, started = Date.now();
+    let result;
+    try { result = await sb.rpc('nearby', { p_filters: withExplore(st.filters), p_limit: GRID_BATCH, p_offset: 0 }); }
+    catch (error) { result = { error }; }
+    // Kolečko se ukáže aspoň na chvíli, i když je odpověď hned.
+    await new Promise((done) => setTimeout(done, Math.max(0, 500 - (Date.now() - started))));
+    button.classList.remove('is-loading');
+    if (st.gridRequest !== request || seq !== st.gridSeq || key !== gridKey()) return;
+    st.gridRequest = null;
+    if (result.error) { toast(esc(errText(result.error))); return; }
+    const rows = result.data || [];
+    st.grid = rows.filter((p) => !(isPlus() && st.filters.qShared && !sharedInterests(p).length));
+    st.gridPage = rows.length;
+    st.gridMore = rows.length === GRID_BATCH;
+    rows.forEach((p) => { st.people[p.id] = p; });
+    if (st.grid.length) social.highlights(st.grid);
+    if (st.view === 'grid') paintGridResults();
+  }
   function observeGrid() {
     st.gridObserver?.disconnect();
     const marker = $('#dGridMore');
@@ -2860,7 +2883,7 @@
       case 'grid-more': if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; } loadGrid(); break;
       case 'profile-step': stepProfile(Number(el.dataset.step)); break;
       case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
-      case 'reload': resetGrid(); draw(); heartbeat(false); break;
+      case 'reload': heartbeat(false); await refreshGrid(el); break;
       case 'int-tab': st.interestTab = el.dataset.k; draw(); break;
       case 'int-swipe': {
         el.closest('.d-int')?.classList.add('is-gone');

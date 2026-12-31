@@ -226,10 +226,26 @@
   let pull = null, mark = null;
   const reloadButton = () => document.querySelector('.d-view-head [aria-label^="Obnovit"]');
   const atTop = () => window.scrollY <= 0 && (document.querySelector('.d-main')?.scrollTop || 0) <= 0;
+  // Obsah se posune s prstem a kolečko se ukáže v uvolněném místě.
+  function shift(px, smooth) {
+    const main = document.querySelector('.d-main');
+    if (!main) return;
+    main.style.transition = smooth ? 'transform .2s ease' : 'none';
+    main.style.transform = px ? `translateY(${px}px)` : '';
+  }
   function endPull(run) {
-    const done = run && pull?.ready ? reloadButton() : null;
-    pull = null; mark?.remove(); mark = null;
-    done?.click();
+    const button = run && pull?.ready ? reloadButton() : null, shown = mark;
+    pull = null; mark = null;
+    if (!shown) return;
+    const hide = () => { shown.classList.add('out'); shift(0, true); setTimeout(() => shown.remove(), 250); };
+    if (!button) return hide();
+    // Po puštění kolečko zůstane a točí se, dokud se seznam nenačte.
+    shown.classList.add('spin');
+    shown.style.transform = 'translate(-50%, 8px)';
+    shift(50, true);
+    shown.style.opacity = '1';
+    button.click();
+    const wait = setInterval(() => { if (!button.isConnected || !button.classList.contains('is-loading')) { clearInterval(wait); hide(); } }, 150);
   }
   document.addEventListener('touchstart', e => {
     pull = null;
@@ -241,11 +257,23 @@
     const dy = e.touches[0].clientY - pull.y, dx = Math.abs(e.touches[0].clientX - pull.x);
     if (e.touches.length > 1 || dy < 0 || (dx > 30 && dx > dy) || !atTop()) { endPull(false); return; }
     if (dy < 12) return;
-    if (!mark) { mark = document.createElement('div'); mark.className = 'ptr'; mark.setAttribute('aria-hidden', 'true'); mark.textContent = '↻'; document.body.append(mark); }
+    if (!mark) {
+      document.querySelector('.ptr')?.remove();
+      mark = document.createElement('div'); mark.className = 'ptr'; mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="14" pathLength="100"/></svg>';
+      // Vyjíždí zpod hlavičky, ne přes ni.
+      mark.style.top = `${Math.max(0, document.querySelector('.d-main')?.getBoundingClientRect().top || 0)}px`;
+      document.body.append(mark);
+    }
     if (!pull.ready && dy >= PULL) buzz(8);
     pull.ready = dy >= PULL;
+    const part = Math.min(1, dy / PULL);
     mark.classList.toggle('ready', pull.ready);
-    mark.style.transform = `translate(-50%, ${Math.min(dy, PULL + 20) * .6}px) rotate(${dy * 3}deg)`;
+    mark.style.opacity = String(part);
+    const room = part * 50 + Math.min(16, Math.max(0, dy - PULL) * .2);
+    shift(room, false);
+    mark.style.transform = `translate(-50%, ${(room - 34) / 2}px) rotate(${dy * 2}deg)`;
+    mark.querySelector('circle').style.strokeDashoffset = String(100 - part * 80);
   }, { passive: true });
   document.addEventListener('touchend', () => endPull(true), { passive: true });
   document.addEventListener('touchcancel', () => endPull(false), { passive: true });

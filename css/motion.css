@@ -277,8 +277,6 @@ body.dating-app *::-webkit-scrollbar {
 @media (hover:none){
   .dating-app :is(.btn,.chip,.icon-btn,.round,.d-tabs button,.d-side-thread):active:not([disabled]){opacity:.65;transition-duration:0s}
 }
-.ptr{position:fixed;z-index:60;left:50%;top:calc(env(safe-area-inset-top) + 36px);width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--panel-solid);border:1px solid var(--line2);box-shadow:0 6px 20px #0004;font-size:22px;opacity:.7;pointer-events:none}
-.ptr.ready{opacity:1;color:var(--violet);border-color:var(--violet)}
 html:has(body.dating-app),body.dating-app{overscroll-behavior-y:contain}
 /* Jemný přechod mezi obrazovkami a okna, která na telefonu vyjedou zespodu. */
 @media (prefers-reduced-motion:no-preference){
@@ -290,3 +288,16 @@ html:has(body.dating-app),body.dating-app{overscroll-behavior-y:contain}
   }
   @keyframes nexo-sheet-in{from{opacity:.4;transform:translateY(48px)}to{opacity:1;transform:none}}
 }
+
+/* Obnovení potažením: tenké kolečko, které se plní a po puštění točí. */
+.ptr{position:fixed;z-index:60;left:50%;width:34px;height:34px;padding:5px;box-sizing:border-box;border-radius:50%;background:var(--panel-solid);box-shadow:0 4px 16px #0005;pointer-events:none;transform:translateX(-50%)}
+.ptr svg{display:block;width:24px;height:24px;transform:rotate(-90deg)}
+.ptr circle{fill:none;stroke:var(--muted);stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100}
+.ptr.ready circle,.ptr.spin circle{stroke:var(--violet)}
+.ptr.spin circle{stroke-dashoffset:70!important}
+.ptr.spin svg{animation:nexo-spin .7s linear infinite}
+.ptr.spin,.ptr.out{transition:transform .2s ease,opacity .2s ease}
+.ptr.out{opacity:0!important;transform:translate(-50%,-12px) scale(.6)!important}
+.d-reload.is-loading .ic{animation:nexo-turn .7s linear infinite}
+@keyframes nexo-spin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
+@keyframes nexo-turn{to{transform:rotate(360deg)}}
