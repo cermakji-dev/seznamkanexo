@@ -1956,6 +1956,7 @@
       </header>
       <div class="d-profile-layout">
         <section class="d-profile-media" aria-label="Fotografie">
+          <div class="d-profile-caption" aria-hidden="true"><b>${profileName(p)} ${verBadge(p)}</b><span>${[p.distance_m != null ? `${I('pin')} ${fmtDist(p.distance_m)}` : '', self ? 'Tvůj profil' : p.online ? '<i class="dot"></i> Online' : ago(p.last_active)].filter(Boolean).join(' · ')}</span></div>
           ${ph.length ? `<div class="d-gallery" id="dProfileGallery">${ph.map((x, i) => `<img data-queero-photo="${esc(x)}" alt="Fotografie ${i + 1}" loading="${i > 1 ? 'lazy' : 'eager'}" decoding="async" draggable="false" />`).join('')}</div>
             ${ph.length > 1 ? `<div class="d-gallery-controls"><button class="icon-btn" data-d="gallery-step" data-step="-1" aria-label="Předchozí fotografie" disabled>${I('arrowLeft')}</button><span id="dGalleryCounter" aria-live="polite">1 / ${ph.length}</span><button class="icon-btn" data-d="gallery-step" data-step="1" aria-label="Další fotografie">${I('arrowRight')}</button></div>` : ''}` : `<div class="d-profile-no-photo">${I('user')}<span>Bez profilové fotografie</span></div>`}
         </section>

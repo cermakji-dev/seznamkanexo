@@ -154,3 +154,21 @@ html[data-theme] body.dating-app .d-swipe > .d-seg button { flex:1 0 auto; paddi
   @view-transition{navigation:auto}
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 }
+
+/* Spodní lišta vypadá na webu i v seznamce stejně; pod stavovým řádkem iPhonu nic neprosvítá. */
+@media(max-width:720px){
+  html[data-theme]::after{content:"";position:fixed;z-index:99;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);pointer-events:none}
+  html[data-theme] body .topbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+  html[data-theme] body.site .tabbar,
+  html[data-theme] body.dating-app .d-shell .d-tabs{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;gap:0;padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+  html[data-theme] body.site .tabbar a,
+  html[data-theme] body.dating-app .d-shell .d-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;min-width:0;padding:0;background:none;border-radius:0;color:var(--muted);font-size:11px;font-weight:500}
+  html[data-theme] body.site .tabbar a.active,
+  html[data-theme] body.dating-app .d-shell .d-tabs button.on{background:none;color:var(--fg);font-weight:600}
+  html[data-theme] body.site .tabbar a .ic,
+  html[data-theme] body.dating-app .d-shell .d-tabs button .ic{width:22px;height:22px}
+  html[data-theme] body.site .tabbar a.active .ic,
+  html[data-theme] body.dating-app .d-shell .d-tabs button.on .ic{color:var(--violet)}
+  html[data-theme] body.dating-app .d-shell .d-tabs button span{font-size:11px}
+  html[data-theme] body.dating-app .d-shell .d-tabs button.on::after{display:none}
+}

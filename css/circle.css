@@ -64,3 +64,44 @@ html[data-theme] body.dating-app .d-mood-now .d-mood-option .d-mood-icon{width:a
 html[data-theme] body.dating-app .d-mood-current{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--w-soft,var(--sel))}
 html[data-theme] body.dating-app .d-mood-current small{display:block;color:var(--muted)}
 html[data-theme] body.dating-app .d-head-actions .d-mood-select.on{border-color:var(--w-accent,var(--violet));background:var(--w-soft,var(--sel))}
+
+/* Profil na telefonu: velká fotka přes celou šířku, jméno v ní, ovládání plave nahoře. */
+.d-profile-caption{display:none}
+@media(max-width:720px){
+  html[data-theme] body.dating-app .modal-profile .d-profile-detail{position:relative}
+  html[data-theme] body.dating-app .modal-profile .d-profile-top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;min-height:0;padding:calc(env(safe-area-inset-top) + 10px) 62px 0 10px;background:none;border:0;box-shadow:none;pointer-events:none}
+  html[data-theme] body.dating-app .modal-profile .d-profile-identity{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  html[data-theme] body.dating-app .modal-profile .d-profile-controls{display:flex;align-items:center;gap:8px;width:100%}
+  html[data-theme] body.dating-app .modal-profile .d-profile-nav{margin:0 auto 0 0;pointer-events:auto;background:#0009;color:#fff;border:0;border-radius:99px}
+  html[data-theme] body.dating-app .modal-profile .d-profile-nav .icon-btn{width:38px;height:38px;color:#fff}
+  html[data-theme] body.dating-app .modal-profile .d-profile-controls .d-fav{margin-left:auto;pointer-events:auto;width:42px;height:42px;border-radius:50%;background:#0009;border:0!important;color:#fff}
+  html[data-theme] body.dating-app .modal-profile .d-profile-controls .d-fav.on{color:#f3a6d8!important}
+  html[data-theme] body.dating-app .modal-profile .modal-x{top:calc(env(safe-area-inset-top) + 10px);right:10px;border-radius:50%;background:#0009;color:#fff}
+  html[data-theme] body.dating-app .d-profile-media{position:relative;margin-top:env(safe-area-inset-top);border:0}
+  html[data-theme] body.dating-app .d-profile-media .d-gallery{height:min(128vw,66dvh)}
+  html[data-theme] body.dating-app .d-profile-media .d-gallery img{object-fit:cover}
+  html[data-theme] body.dating-app .d-profile-media:not(:has(.d-gallery)){min-height:56vw}
+  html[data-theme] body.dating-app .d-profile-caption{display:grid;gap:2px;position:absolute;z-index:2;left:0;right:0;bottom:0;padding:44px 16px 12px;color:#fff;background:linear-gradient(transparent,#000c);pointer-events:none}
+  html[data-theme] body.dating-app .d-profile-caption b{font-size:27px;font-weight:650;display:flex;align-items:center;gap:7px;overflow-wrap:anywhere}
+  html[data-theme] body.dating-app .d-profile-caption span{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:13px}
+  html[data-theme] body.dating-app .d-profile-caption .ic{width:14px;height:14px}
+  html[data-theme] body.dating-app .d-gallery-controls{position:absolute;z-index:3;right:10px;bottom:10px;padding:2px;gap:6px;background:#0009;color:#fff;border-radius:99px}
+  html[data-theme] body.dating-app .d-gallery-controls .icon-btn{width:34px;height:34px;color:#fff;background:none;border:0}
+  html[data-theme] body.dating-app .d-profile-media:has(.d-gallery-controls) .d-profile-caption{padding-right:140px}
+  html[data-theme] body.dating-app .d-profile-footer{gap:7px;padding-top:8px}
+}
+
+/* Okolí na telefonu: tři lidé v řadě, klepnutí otevře profil (tam je i Napsat). */
+@media(max-width:720px){
+  html[data-theme] body.dating-app .d-grid-browse{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card{border-radius:10px}
+  html[data-theme] body.dating-app .d-grid-browse .d-card-actions{display:none}
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile-info{padding:6px 7px 8px;min-height:0}
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile-info b{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile-info small{font-size:11px}
+  html[data-theme] body.dating-app .d-grid-browse .d-ver{width:13px;height:13px;flex:none}
+  html[data-theme] body.dating-app .d-grid-browse .d-ver .ic{width:9px;height:9px}
+  html[data-theme] body.dating-app .d-grid-browse .d-shared-hint{display:none}
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile>.d-mood-chip{top:calc((100cqw) * 9 / 8 - 29px);left:4px;max-width:calc(100% - 8px);padding:2px 5px;font-size:10px}
+}
+@media(min-width:721px){html[data-theme] body.dating-app .d-grid-browse{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
