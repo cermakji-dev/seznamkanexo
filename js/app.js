@@ -287,7 +287,7 @@
     return `<ol class="program">${events.map((e) => `<li><a href="#${venueRoute(e)}">
         <span class="p-day">${dayShort(e.starts_at)}</span>
         <span class="p-date">${dmy(e.starts_at)}</span>
-        <span class="p-what"><b>${esc(e.title)}</b><small>${venueName[e.venue]}, ${hm(e.starts_at)}${e.members_only ? ', jen pro členy' : ''}</small></span>
+        <span class="p-what"><b>${esc(eventTitle(e))}</b><small>${venueName[e.venue]}, ${hm(e.starts_at)}${e.members_only ? ', jen pro členy' : ''}</small></span>
         ${withPrice ? `<span class="p-price">${e.my_price ? kc(e.my_price) : 'Zdarma'}</span>` : ''}
       </a></li>`).join('')}</ol>`;
   }
@@ -303,7 +303,7 @@
  ];
  for(const e of live.events||[]){
   if(!['heaven','pitch','friends','nexo'].includes(e.venue)) continue;
-  dates.push([e.starts_at,e.ends_at||e.starts_at,e.title,venueName[e.venue],(e.members_only?'Jen pro členy. ':'')+(e.description||'Program a vstup najdeš u pořadatele.').slice(0,240),'#'+venueRoute(e)]);
+  dates.push([e.starts_at,e.ends_at||e.starts_at,eventTitle(e),venueName[e.venue],(e.members_only?'Jen pro členy. ':'')+(withoutDate(e.description,e)||'Program a vstup najdeš u pořadatele.'),'#'+venueRoute(e),false,e]);
  }
  const events=dates.filter(e=>Date.parse(e[1])>now&&Number.isFinite(Date.parse(e[0]))).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
  const fmt=(d,o)=>new Date(d).toLocaleString('cs-CZ',{timeZone:'Europe/Prague',...o});
@@ -317,7 +317,7 @@
    'SUMMARY:'+title,'LOCATION:'+where,'URL:'+url.replace(/(.{65})/g,'$1\r\n '),'END:VEVENT','END:VCALENDAR',''];
   return '<a class="qc-more" download="Queero-'+start.slice(0,10)+'.ics" href="data:text/calendar;charset=utf-8,'+encodeURIComponent(lines.join('\r\n'))+'">Do kalendáře</a>';
  };
- const event=([start,end,title,where,desc,url,festival])=>`<article class="qc-row"><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div><div><small>${esc(where)}</small><h3>${esc(title)}</h3><p>${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
+ const event=([start,end,title,where,desc,url,festival,club])=>`<article class="qc-row qc-card${club?.image_url?' has-img':''}" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div>${club?eventImage(club):''}<div class="qc-body"><small>${esc(where)}</small><h3><button type="button" class="ev-open" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}>${esc(title)}</button></h3><p class="qc-desc">${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
  const places=[
  ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
  ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
@@ -915,6 +915,16 @@
     const id = el.dataset.id;
     switch (act) {
       case 'close-modal': closeModal(); break;
+      case 'qc-open': {
+        const inner = ev.target.closest('a,button');
+        if (inner && !inner.classList.contains('ev-open')) break;
+        const row = el.closest('.qc-card');
+        if (!row) break;
+        const body = row.querySelector('.qc-body').cloneNode(true);
+        body.querySelector('h3').textContent = body.querySelector('h3').textContent;
+        modal(`<div class="ev-detail"><p class="ev-when">${row.querySelector('.qc-when').innerHTML}</p>${body.innerHTML}</div>`, 'modal-event');
+        break;
+      }
       case 'event': {
         // Tlačítka a odkazy uvnitř karty mají vlastní akci.
         const inner = ev.target.closest('a,button');

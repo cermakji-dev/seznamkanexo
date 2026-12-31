@@ -384,3 +384,7 @@
   .site .acc-side .btn-row>*{width:100%;min-height:44px;justify-content:center;margin:0}
   .site .acc-side .btn-row>:last-child:nth-child(odd){grid-column:1/-1}
 }
+
+/* Jednotné nadpisy na webu i v seznamce. */
+.site .v-head .v-name,.site .qc-page>h1,.site .page h1.v-name,.site h1.v-name{font-size:clamp(32px,5vw,44px);font-weight:400;letter-spacing:-.02em;line-height:1.15}
+.site .sec-title,.site .h-week-title,.site .h-dating-txt h2,.site .h-plans h2,.site .qc-cover h2,.site .qc-page>h2{font-size:clamp(22px,3vw,28px);font-weight:400;letter-spacing:-.01em;line-height:1.25}

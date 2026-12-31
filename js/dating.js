@@ -1254,8 +1254,7 @@
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
-        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button>` : st.view==='community'?hubActions():''}</header>
-        ${st.view === 'grid' ? `<button class="d-mood-select" data-d="mood-open" ${st.socialReady?'':'hidden'}>${I('sparkle')} <span data-own-mood>Moje nálada</span><span class="d-mood-edit">· upravit</span></button>` : ''}
+        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<div class="d-head-actions"><button type="button" class="d-mood-select" data-d="mood-open" ${st.socialReady?'':'hidden'}>${I('sparkle')} <span data-own-mood>Moje nálada</span></button><button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button></div>` : st.view==='community'?hubActions():''}</header>
         ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
         ${body}
@@ -1287,19 +1286,22 @@
     const tribes = Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}" aria-pressed="${f.tribes.includes(k)}">${l}</button>`).join('');
     const reset=`<button class="link small" data-d="f-reset" data-filter-reset ${n?'':'hidden'}>Zrušit vše</button>`;
     if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
-    // Mobil: rychlé filtry v jednom řádku, věk a vzdálenost až po rozbalení, ať jsou lidi vidět hned.
-    const km = st.explore?.nationwide || f.max_km == null ? 'bez limitu' : `do ${f.max_km} km`;
+    // Mobil: všechno pod tlačítkem Filtry vedle řazení, ať jsou lidi vidět hned.
     const open = !!st.filterPanelOpen;
-    return `<section class="d-inline-filter-panel ${open ? 'is-open' : ''}" aria-label="Filtry">
+    return `<section class="d-inline-filter-panel ${open ? 'is-open' : ''}" id="dFilterMore" aria-label="Filtry" ${open ? '' : 'hidden'}>
       <div class="d-filter-row">
-        <button class="chip d-filter-toggle ${n ? 'on' : ''}" data-d="f-panel" aria-expanded="${open}" aria-controls="dFilterMore">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}<small>${f.min_age}–${f.max_age} let, ${km}</small></button>
         <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
         ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}
+        <button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button>
+        <a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a>
       </div>
-      <div class="d-filter-more" id="dFilterMore" ${open ? '' : 'hidden'}>
-        <div class="d-side-filter-head"><h2>Věk a vzdálenost</h2>${reset}</div>${quickRangeFilters()}
-        <button class="btn btn-ghost btn-sm d-fbtn" data-d="filters" data-filter-count>${I('filter')} Všechny filtry a kategorie${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
-      </div></section>`;
+      <div class="d-side-filter-head"><h2>Věk a vzdálenost</h2>${reset}</div>${quickRangeFilters()}
+      <button class="btn btn-ghost btn-sm d-fbtn" data-d="filters" data-filter-count>${I('filter')} Všechny filtry a kategorie${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+    </section>`;
+  }
+  function filterToggle() {
+    const n = activeFilters(st.filters) + (st.explore ? 1 : 0) + (social.friends() ? 1 : 0);
+    return `<button type="button" class="chip d-filter-toggle ${n ? 'on' : ''}" data-d="f-panel" aria-expanded="${!!st.filterPanelOpen}" aria-controls="dFilterMore">${I('filter')} Filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>`;
   }
   function tile(p, note = '', discover = false) {
     return `<button class="d-tile ${social.boosted.has(p.id)?'q-featured':''}" data-d="open-profile" data-id="${p.id}" aria-label="Profil: ${esc(p.display_name)}">
@@ -1352,7 +1354,7 @@
   }
   function gridView() {
     if(!st.grid)loadGrid();
-    return filterBar()+sortBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return `<div class="d-toolbar">${sortBar()}${filterToggle()}</div>`+filterBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function sortBar() {
     const current = st.filters.sort || 'distance';
@@ -3024,8 +3026,8 @@
       case 'appearance': changeAppearance(el.dataset.theme); break;
       case 'f-panel': {
         st.filterPanelOpen = !st.filterPanelOpen;
-        const panel = el.closest('.d-inline-filter-panel'), more = panel?.querySelector('.d-filter-more');
-        if (more) { more.hidden = !st.filterPanelOpen; panel.classList.toggle('is-open', st.filterPanelOpen); el.setAttribute('aria-expanded', String(st.filterPanelOpen)); }
+        const panel = document.getElementById('dFilterMore');
+        if (panel) { panel.hidden = !st.filterPanelOpen; panel.classList.toggle('is-open', st.filterPanelOpen); el.setAttribute('aria-expanded', String(st.filterPanelOpen)); }
         break;
       }
       case 'member-card': memberCard(); break;

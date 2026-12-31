@@ -23,3 +23,12 @@
 .qc-end{margin-top:24px;border-top:1px solid var(--line2);padding:16px 0}
 @media(max-width:620px){.qc-row{grid-template-columns:1fr;gap:6px}.qc-when br{display:none}.qc-when b{margin-left:10px}.qc nav a{font-size:14px;padding:9px 12px}.qc-cover:after{opacity:.42}}
 @media(min-width:900px) and (max-width:1280px){.site .nav a{padding-inline:7px}}
+
+/* Akce v Komunitě: stejné karty jako Program, plakát bez ořezu, detail po klepnutí. */
+.qc-page .qc-card,.qc .qc-card{cursor:pointer}
+.qc-card:hover h3{color:var(--violet)}
+.qc-card .ev-open{font:inherit;color:inherit;letter-spacing:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.qc-card .qc-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.qc-card.has-img{grid-template-columns:150px 140px minmax(0,1fr)}
+.qc-card .ev-img{width:100%;height:auto;align-self:start;border-radius:10px}
+@media(max-width:620px){.qc-card.has-img{grid-template-columns:1fr}}
