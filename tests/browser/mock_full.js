@@ -70,6 +70,13 @@
       signInWithPassword: async () => { session = { user: { id: ME, email: 'jakub@queero.test' } }; localStorage.removeItem('mock-logged-out'); listeners.forEach((f) => f('SIGNED_IN', session)); return { data: { session }, error: null }; },
       signOut: async () => { session = null; localStorage.setItem('mock-logged-out', '1'); listeners.forEach((f) => f('SIGNED_OUT', null)); return {}; },
       updateUser: async () => ({ error: null }),
+      signUp: async (p) => { window.mockSignup = p; return { data: { user: { id: 'x' }, session: null }, error: null }; },
+      resend: async (p) => { window.mockResend = p; return { error: null }; },
+      verifyOtp: async (p) => {
+        window.mockOtp = p;
+        if (p.token_hash === 'stary') return { data: {}, error: { message: 'Email link is invalid or has expired' } };
+        session = { user: { id: ME, email: 'jakub@queero.test' } }; return { data: { session }, error: null };
+      },
     },
     rpc: async (n) => ({ data: n in rpcs ? JSON.parse(JSON.stringify(rpcs[n]())) : [], error: null }),
     from, channel, removeChannel: async () => ({}), removeAllChannels: async () => ({}),

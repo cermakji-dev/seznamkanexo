@@ -187,7 +187,7 @@
   }
   const st = {
     root: null, mounted: false, booted: false, session: null, me: null,
-    view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', closed: true, busy: false,
+    view: viewFromHash() || 'grid', drawnView: null, drawnOwner: null, authMode: 'login', closed: true, emailReady: false, busy: false,
     grid: null, deck: null, convos: null, convosLoading: false, convosError: false, convoSeq: 0, convoTimer: null, taps: [], people: {},
     filters: null, gridPage: 0, gridMore: true, gridRequest: null, gridObserver: null, gridError: false, gridSeq: 0, profileId: null, profileSeq: 0, profilePending: null, chatSeq: 0, chatFeatures: false, photoModes: false, likedProfiles: new Set(), outbox: new Map(),
     deckMode: null, coords: null, geo: 'unknown',
@@ -267,6 +267,8 @@
     if (/Neplatný e-mail/i.test(m)) return 'Neplatný e-mail.';
     if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
     if (/not confirmed/i.test(m)) return 'E-mail ještě není potvrzený — klikni na odkaz v e-mailu.';
+    if (/expired|otp|token.*invalid|invalid.*token/i.test(m)) return 'Odkaz už neplatí. Nech si poslat nový.';
+    if (/security purposes/i.test(m)) return 'Další e-mail můžeš poslat až za minutu.';
     if (/already registered/i.test(m)) return 'Tento e-mail už je registrovaný. Zkus se přihlásit.';
     if (/rate limit/i.test(m)) return 'Příliš mnoho pokusů, zkus to za chvíli.';
     if (/Password should/i.test(m)) return 'Heslo musí mít aspoň 8 znaků.';
@@ -1264,6 +1266,7 @@
           <p class="muted small">Registrací souhlasíš s ${legalLink('rules', 'Pravidly komunity')}. Jak chráníme tvoje údaje, najdeš v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}.</p>` : ''}
           <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
+        ${st.emailReady && !signup && !reset ? '<p><button type="button" class="link" data-d="auth-mode" data-m="reset">Zapomenuté heslo?</button></p>' : ''}
         ${legalLink('operator', 'Kontaktovat podporu')}
         <div class="d-auth-links">
           ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : st.closed ? '' : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
@@ -2905,6 +2908,7 @@
         if(status.isConnected)status.textContent=ok?'Zvuk byl spuštěn. Pokud ho neslyšíš, zkontroluj hlasitost médií a tichý režim.':'Prohlížeč zvuk zablokoval nebo nepodporuje. Zkontroluj povolení zvuku a zkus tlačítko znovu.';
         break;
       }
+      case 'auth-resend': await resendConfirmation(el); break;
       case 'auth-mode': if (!st.busy && (!st.closed || el.dataset.m !== 'signup')) { st.authMode = el.dataset.m; draw(); } break;
       case 'auth-password': {
         const input = el.closest('.d-input-wrap')?.querySelector('input');
@@ -3333,16 +3337,18 @@
       const redirect = location.origin + location.pathname;
       try {
       if (st.authMode === 'signup' && !st.closed) {
-        // Testovací provoz: účet se založí rovnou potvrzený, bez e-mailu
-        res = await sb.rpc('test_signup', { p_email: email, p_password: password });
-        if (!res.error) res = await sb.auth.signInWithPassword({ email: email.toLowerCase(), password });
+        if (st.emailReady) res = await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } });
+        // Testovací provoz (než se zapne deploy/setup-email.sh): účet je rovnou potvrzený, bez e-mailu
+        else res = await sb.rpc('test_signup', { p_email: email, p_password: password });
+        if (!res.error && !st.emailReady) res = await sb.auth.signInWithPassword({ email: email.toLowerCase(), password });
       }
       else if (st.authMode === 'reset') res = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirect });
       else res = await sb.auth.signInWithPassword({ email, password });
       } catch (error) { res = { error }; }
       finally { st.busy = false; submit.disabled = false; submit.textContent = submitText; }
+      if (res.error && st.emailReady && /not confirmed/i.test(res.error.message || '')) { confirmModal(email, true); return; }
       if (res.error) { toast(esc(errText(res.error))); return; }
-      if (st.authMode === 'signup' && !res.data.session) { st.authMode = 'login'; draw(); modal(`<div class="center"><h2>Zkontroluj e-mail 📬</h2><p class="muted">Poslali jsme ti odkaz na <b>${esc(email)}</b>. Po kliknutí se můžeš přihlásit.</p></div>`); }
+      if (st.authMode === 'signup' && !res.data.session) { st.authMode = 'login'; draw(); confirmModal(email); }
       if (st.authMode === 'reset') { modal(`<div class="center"><h2>Odkaz odeslán</h2><p class="muted">Pokud účet existuje, přijde ti e-mail s odkazem pro nastavení nového hesla.</p></div>`); }
       return;
     }
@@ -3646,9 +3652,12 @@
   async function refreshAccessMode(redraw=true) {
     if(!sb || st.session)return;
     let closed=true;
-    try{const {data,error}=await sb.rpc('queero_access_closed');closed=!!error||data!==false;}catch{}
+    let mail=false;
+    const [access,ready]=await Promise.allSettled([sb.rpc('queero_access_closed'),sb.rpc('queero_email_ready')]);
+    if(access.status==='fulfilled')closed=!!access.value.error||access.value.data!==false;
+    if(ready.status==='fulfilled')mail=!ready.value.error&&ready.value.data===true;
     if(st.session)return;
-    const changed=st.closed!==closed;st.closed=closed;
+    const changed=st.closed!==closed||st.emailReady!==mail;st.closed=closed;st.emailReady=mail;
     if(closed&&st.authMode==='signup')st.authMode='login';
     if(redraw&&changed)draw();
   }
@@ -3658,6 +3667,7 @@
     st.filters = emptyFilters();
     st.explore = lsGet(EXPLORE_KEY, null);
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    const mailLink = await openMailLink();
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
     st.session = data.session;
@@ -3680,6 +3690,9 @@
     if (st.session) await loadMe(false);
     st.booted = true; drawOffline();
     draw(); if(st.me&&chatRoute())openChat(chatRoute(),false);
+    if (mailLink?.error) toast(esc(errText(mailLink.error)));
+    else if (mailLink?.type === 'recovery') passwordModal();
+    else if (mailLink) toast('E-mail je potvrzený. Vítej v Queero.');
   }
   async function loadMe(redraw = true) {
     const owner = uid();
@@ -3764,6 +3777,31 @@
         if (uid() === owner && form.isConnected) toast(esc(errText(error)));
       } finally {btn.disabled = false;}
     });
+  }
+  function confirmModal(email, waiting = false) {
+    modal(`<div class="center"><h2>${waiting ? 'E-mail ještě není potvrzený' : 'Zkontroluj e-mail'}</h2>
+      <p class="muted">${waiting ? 'Klikni na odkaz, který přišel na' : 'Poslali jsme odkaz na'} <b>${esc(email)}</b>. Otevřením odkazu se rovnou přihlásíš.</p>
+      <p class="muted small">Nic nepřišlo? Podívej se do spamu. Pokud už účet máš, přihlas se nebo si obnov heslo.</p>
+      <button type="button" class="btn btn-ghost btn-block" data-d="auth-resend" data-email="${esc(email)}">Poslat znovu</button></div>`);
+  }
+  async function resendConfirmation(el) {
+    el.disabled = true;
+    let error = null;
+    try { ({ error } = await sb.auth.resend({ type: 'signup', email: el.dataset.email, options: { emailRedirectTo: location.origin + location.pathname } })); }
+    catch (e) { error = e; }
+    toast(error ? esc(errText(error)) : 'E-mail je znovu na cestě.');
+    setTimeout(() => { el.disabled = false; }, error ? 3000 : 60000);
+  }
+  /* Odkaz z e-mailu nese jednorázový kód (šablony v assets/mail). Ověří ho až appka, takže funguje
+     i v jiném prohlížeči, než kde se člověk registroval, a nespotřebují ho roboti kontrolující poštu. */
+  async function openMailLink() {
+    const q = new URLSearchParams(location.search), token_hash = q.get('token_hash'), type = q.get('type');
+    if (!token_hash || !['email', 'recovery'].includes(type)) return null;
+    history.replaceState(null, '', location.pathname + location.hash);
+    try {
+      const { error } = await sb.auth.verifyOtp({ token_hash, type });
+      return error ? { error } : { type };
+    } catch (error) { return { error }; }
   }
   function passwordModal() {
     modal(`<form id="dNewPass" class="d-form"><h2>Nové heslo</h2><label class="field"><span>Heslo</span><input name="p" type="password" minlength="8" required autocomplete="new-password" /></label><button class="btn btn-grad btn-block">Uložit</button></form>`);

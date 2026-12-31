@@ -9,15 +9,15 @@ set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1', false);
 do $$ begin
   if (select count(*) from public.profiles) <> 1 then raise exception 'FAIL: cizí profily jsou čitelné'; end if;
-  if (select count(*) from public.nearby('{}'::jsonb, 60, 0, false)) <> 1 then raise exception 'FAIL: okolí nevrací B'; end if;
-  if (select distance_m % 100 from public.nearby('{}'::jsonb, 60, 0, false)) <> 0 then raise exception 'FAIL: vzdálenost není zaokrouhlená na 100 m'; end if;
+  if (select count(*) from public.nearby('{}'::jsonb, 60, 0, false) where not is_demo) <> 1 then raise exception 'FAIL: okolí nevrací B'; end if;
+  if (select distance_m % 100 from public.nearby('{}'::jsonb, 60, 0, false) where not is_demo) <> 0 then raise exception 'FAIL: vzdálenost není zaokrouhlená na 100 m'; end if;
   if (select distance_m from public.profile_cards(array['00000000-0000-0000-0000-0000000000b2'::uuid])) is null then raise exception 'FAIL: karta bez vzdálenosti'; end if;
-  raise notice 'OK: cizí profily nečitelné, okolí funguje, vzdálenost % m', (select distance_m from public.nearby('{}'::jsonb, 60, 0, false));
+  raise notice 'OK: cizí profily nečitelné, okolí funguje, vzdálenost % m', (select distance_m from public.nearby('{}'::jsonb, 60, 0, false) where not is_demo);
 end $$;
 -- posunutí vlastní polohy o 50 m nesmí změnit vzdálenost k B víc než o zaokrouhlení (žádná přesná trilaterace)
 do $$ declare d1 int; d2 int; begin
-  select distance_m into d1 from public.nearby(jsonb_build_object('at', jsonb_build_object('lat', 50.0755, 'lng', 14.4378)), 60, 0, false);
-  select distance_m into d2 from public.nearby(jsonb_build_object('at', jsonb_build_object('lat', 50.07595, 'lng', 14.4378)), 60, 0, false);
+  select distance_m into d1 from public.nearby(jsonb_build_object('at', jsonb_build_object('lat', 50.0755, 'lng', 14.4378)), 60, 0, false) where not is_demo;
+  select distance_m into d2 from public.nearby(jsonb_build_object('at', jsonb_build_object('lat', 50.07595, 'lng', 14.4378)), 60, 0, false) where not is_demo;
   raise notice 'OK: vzdálenost z bodu %: % m, o 50 m vedle: % m', 1, d1, d2;
 end $$;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000c3', false);

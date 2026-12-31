@@ -53,6 +53,7 @@
   const errText = (e) => {
     const m = e?.message || String(e);
     if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
+    if (/not confirmed/i.test(m)) return 'E-mail ještě není potvrzený. Klikni na odkaz, který jsme ti poslali.';
     if (/already registered/i.test(m)) return 'Tento e-mail už je registrovaný. Přihlas se.';
     if (/Password should|at least 8/i.test(m)) return 'Heslo musí mít aspoň 8 znaků.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Nepodařilo se spojit se serverem. Zkus to znovu.';
@@ -1069,8 +1070,17 @@
       btn.disabled = true;
       let res;
       if (f.dataset.mode === 'signup' && !live.closed) {
-        res = await sb.rpc('test_signup', { p_email: email, p_password: password });
-        if (!res.error) res = await sb.auth.signInWithPassword({ email, password });
+        const ready = await sb.rpc('queero_email_ready');
+        if (!ready.error && ready.data === true) {
+          res = await sb.auth.signUp({ email, password, options: { emailRedirectTo: new URL('app/', location.href).href } });
+          if (!res.error && !res.data.session) {
+            modal(`<div class="center"><h2>Zkontroluj e-mail</h2><p class="muted">Poslali jsme odkaz na <b>${esc(email)}</b>. Otevřením odkazu se rovnou přihlásíš.</p><p class="muted small">Nic nepřišlo? Podívej se do spamu. Pokud už účet máš, přihlas se.</p></div>`);
+            return;
+          }
+        } else {
+          res = await sb.rpc('test_signup', { p_email: email, p_password: password });
+          if (!res.error) res = await sb.auth.signInWithPassword({ email, password });
+        }
       } else {
         res = await sb.auth.signInWithPassword({ email, password });
       }

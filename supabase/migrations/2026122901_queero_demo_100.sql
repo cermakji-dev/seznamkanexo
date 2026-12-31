@@ -1,5 +1,7 @@
 -- Queero: 100 visible demo profiles, no passwords or login identities.
 -- The deployment runner wraps this file in one transaction.
+-- Pojistka uzavřené registrace platí pro lidi, ne pro tuhle migraci (jinak by spadla čistá instalace).
+alter table auth.users disable trigger queero_signup_guard;
 do $batch$
 declare
   r record;
@@ -131,3 +133,4 @@ begin
   end if;
 end
 $batch$;
+alter table auth.users enable trigger queero_signup_guard;

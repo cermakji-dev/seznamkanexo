@@ -18,6 +18,10 @@ if [ -f "$SITE" ]; then
   if grep -q 'camera=()' "$SITE"; then
     sed -i 's/camera=()/camera=(self)/g' "$SITE"; changed=1
   fi
+  # Hlasové zprávy: mikrofon jen pro vlastní web
+  if grep -q 'microphone=()' "$SITE"; then
+    sed -i 's/microphone=()/microphone=(self)/g' "$SITE"; changed=1
+  fi
   if ! grep -q 'location = /vstup' "$SITE" && grep -q 'location = /app { return 301 /app/; }' "$SITE"; then
     sed -i 's#^\(\s*\)location = /app { return 301 /app/; }#&\n\1location = /vstup { return 301 /vstup/; }#' "$SITE"; changed=1
   fi
