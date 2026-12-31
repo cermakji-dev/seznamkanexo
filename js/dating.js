@@ -269,8 +269,9 @@
     return m;
   };
 
-  const MOODS = Object.freeze({chat: ['💬','Chuť si popovídat'], coffee: ['☕','Zajít na kávu'], date: ['♡','Chuť na rande'], walk: ['🌿','Jít na procházku'], night: ['🌙','Něco podniknout večer'], friends: ['👋','Poznat nové přátele']});
+  const MOODS = Object.freeze({chat: ['💬','Chuť si popovídat'], coffee: ['☕','Zajít na kávu'], date: ['❤️','Chuť na rande'], walk: ['🌿','Jít na procházku'], night: ['🌙','Něco podniknout večer'], friends: ['👋','Poznat nové přátele']});
   const moodLabel = (record) => record && Object.hasOwn(MOODS, record.mood) && Date.parse(record.expires_at) > Date.now() ? MOODS[record.mood].join(' ') : '';
+  const moodLeft = (record) => `ještě ${Math.min(60*24, Math.max(1, Math.ceil((Date.parse(record.expires_at)-Date.now())/60000)))} min`;
   const normalizeInterest = (v) => String(v).trim().toLocaleLowerCase('cs-CZ');
   const social=(function datingPlus(){
  const api=(op,args)=>QCircle.call(sb,op,args);
@@ -412,15 +413,22 @@
   function paintMoods() {
     document.querySelectorAll('[data-mood-user]').forEach(node => {
       const id = node.dataset.moodUser;
-      const label = moodLabel(id === uid() ? st.ownMood : st.moods.get(id));
-      node.textContent = label;
+      const record = id === uid() ? st.ownMood : st.moods.get(id);
+      const label = moodLabel(record);
+      // V detailu profilu je vidět i zbývající čas, na kartičce jen nálada.
+      node.textContent = label && node.closest('.d-profile-body') ? `${label} · ${moodLeft(record)}` : label;
       node.hidden = !label || (id === uid() && !!st.me?.incognito);
     });
     document.querySelectorAll('[data-own-mood]').forEach(node => {
-      node.textContent = st.me?.incognito ? 'Moje nálada' : moodLabel(st.ownMood) || 'Moje nálada';
-      node.closest('button').hidden = !st.socialReady;
+      const active = !st.me?.incognito && !!moodLabel(st.ownMood);
+      node.textContent = active ? `${MOODS[st.ownMood.mood][0]} ${moodLeft(st.ownMood)}` : 'Moje nálada';
+      const button = node.closest('button');
+      button.hidden = !st.socialReady;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-label', active ? `Moje nálada: ${MOODS[st.ownMood.mood][1]}, ${moodLeft(st.ownMood)}. Upravit` : 'Nastavit náladu');
     });
   }
+  setInterval(() => { if (!document.hidden && document.querySelector('[data-own-mood],[data-mood-user]')) paintMoods(); }, 30000);
   async function refreshVisibleMoods() {
     paintMoods();
     if (!st.socialReady || !uid()) return;
@@ -452,13 +460,13 @@
       refreshVisibleMoods();
     } catch {}
   }
-  const MOOD_ICONS={chat:'chat',coffee:'coffee',date:'heart',walk:'walk',night:'moon',friends:'users'};
   function moodModal() {
     if(!st.socialReady) return;
     const selected=moodLabel(st.ownMood)?st.ownMood.mood:null;
-    modal('<div class="d-mood-dialog"><h2>Na co máš dnes náladu?</h2><p class="muted">Dej ostatním vědět, na co máš chuť. Platí 24 hodin.</p>' +
+    modal('<div class="d-mood-dialog d-mood-now"><h2>Na co máš teď náladu?</h2><p class="muted">Ostatní to uvidí na tvém profilu. Po hodině zmizí sama.</p>' +
       (st.me?.incognito ? '<p class="notice">V inkognitu není tvoje nálada viditelná.</p>' : '') +
-      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span class="d-mood-icon">'+I(MOOD_ICONS[k])+'</span><span class="d-mood-label">'+label+'</span><span class="d-mood-state">'+I('check')+'</span></button>').join('')+'</div>'+(selected?'<button class="link d-mood-clear" data-d="mood-set" data-k="">'+I('eyeOff')+' Skrýt moji náladu</button>':'')+'</div>', 'modal-mood');
+      (selected ? '<p class="d-mood-current"><span>'+MOODS[selected][0]+' <b>'+MOODS[selected][1]+'</b><small>'+moodLeft(st.ownMood)+'</small></span><button class="btn btn-grad btn-sm" data-d="mood-set" data-k="'+selected+'" '+(st.me?.incognito?'disabled':'')+'>Další hodinu</button></p>' : '') +
+      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[emoji,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span class="d-mood-icon" aria-hidden="true">'+emoji+'</span><span class="d-mood-label">'+label+'</span></button>').join('')+'</div>'+(selected?'<button class="link d-mood-clear" data-d="mood-set" data-k="">'+I('eyeOff')+' Skrýt moji náladu</button>':'')+'</div>', 'modal-mood');
   }
   async function setMood(el) {
     const owner=uid(),seq=st.accountSeq,dialog=el.closest('.modal');
@@ -469,7 +477,7 @@
       if(owner!==uid()||seq!==st.accountSeq) return;
       if(error) throw error;
       st.ownMood=data; if(dialog.isConnected) closeModal(); paintMoods();
-      toast(data?'Nálada je nastavena na 24 hodin.':'Tvoje nálada je skrytá.');
+      toast(data?'Nálada je nastavená na hodinu.':'Tvoje nálada je skrytá.');
     } catch(error) { if(owner===uid()&&seq===st.accountSeq) toast(esc(errText(error))); }
     finally { if(dialog.isConnected) { delete dialog.dataset.busy; dialog.querySelectorAll('button[data-d="mood-set"]').forEach(b=>b.disabled=!!st.me?.incognito&&!!b.dataset.k); } }
   }
