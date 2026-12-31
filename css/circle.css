@@ -40,3 +40,5 @@ html[data-theme] body.dating-app .d-pro-head .d-pro-card{grid-column:1/-1;width:
 .q-song-art{width:56px;height:56px;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:#985bff29;font-size:22px}
 .q-song-art img{width:100%;height:100%;object-fit:cover}
 .q-song-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-theme] body.dating-app .d-notify{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+html[data-theme] body.dating-app .d-notify>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}

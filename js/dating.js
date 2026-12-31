@@ -1512,7 +1512,7 @@
       ${ph.length ? `<img class="pcard-img" data-queero-photo="${esc(ph[0])}" alt="" decoding="async" fetchpriority="${isTop ? 'high' : 'low'}" draggable="false" />${ph.length > 1 ? `<div class="pcard-dots">${ph.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}` : avatar(p, 'd-av-card')}
       <div class="stamp stamp-like" aria-hidden="true">Líbí</div><div class="stamp stamp-nope" aria-hidden="true">Další</div>
       <div class="pcard-info">
-        <h2>${esc(p.display_name)}, ${p.age} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
+        <h2>${esc(p.display_name)}${p.age ? `, ${p.age}` : ''} ${verBadge(p)} ${p.online ? '<i class="dot"></i>' : ''}</h2>
         <div class="pcard-meta">${p.distance_m != null ? `${I('pin')} ${fmtDist(p.distance_m)}` : ''} ${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</div>
         ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
         <div class="tags">${p.position ? `<span class="pos">${esc(label('position', p.position))}</span>` : ''}${(p.tribes || []).slice(0, 3).map((t) => `<span class="tr">${esc(label('tribes', t))}</span>`).join('')}${(p.looking_for || []).map((k) => `<span class="lf">${LOOKING[k]}</span>`).join('')}</div>
@@ -1608,7 +1608,7 @@
   function notifyOffer() {
     let off = true;
     try { off = !window.PushManager || window.Notification?.permission !== 'default' || localStorage.getItem('queero-notify-later') || localStorage.getItem('queero-notify:' + uid()); } catch {}
-    return off ? '' : `<div class="notice">${I('chat')}<span>Ať ti neuteče zpráva. <button class="link" data-d="notify-device">Zapnout oznámení</button> · <button class="link" data-d="notify-later">Teď ne</button></span></div>`;
+    return off ? '' : `<div class="notice d-notify">${I('chat')}<span>Ať ti neuteče zpráva.</span><div><button class="btn btn-grad btn-sm" data-d="notify-device">Zapnout oznámení</button><button class="btn btn-ghost btn-sm" data-d="notify-later">Teď ne</button></div></div>`;
   }
   function chatsView() {
     if (!st.convos) return `<div class="d-loading" role="status"><span class="spin"></span></div>`;
@@ -1674,7 +1674,7 @@
       <header class="d-pro-head">
         <button class="d-pro-av" data-d="open-profile" data-id="${uid()}" aria-label="Náhled profilu">${avatar({ ...m, id: uid() })}</button>
         <div class="d-pro-who">
-          <h2>${esc(m.display_name)}, ${m.age_years} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
+          <h2>${esc(m.display_name)}${m.age_years ? `, ${m.age_years}` : ''} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
           <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
           ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Profil můžeš průběžně doplnit vlastním tempem.</p>` : ''}
         </div>
