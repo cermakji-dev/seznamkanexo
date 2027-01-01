@@ -2415,12 +2415,21 @@
       ${counts.length ? `<div class="msg-reactions">${counts.map(([emoji,n]) => reactionButton(emoji,id,own,n)).join('')}</div>` : ''}
       ${String(st.chat.reactionOpen) === String(m.id) ? `<div class="msg-reaction-picker" role="group" aria-label="Vyber reakci">${REACTIONS.map(emoji => reactionButton(emoji,id,own)).join('')}</div>` : ''}`;
   }
+  // Fajfky jako ve známých chatech: jedna = odesláno, dvě = doručeno, dvě modré = přečteno.
+  const receiptState = (m) => m.read_at ? ['read', 'Přečteno'] : m.delivered_at ? ['delivered', 'Doručeno'] : ['sent', 'Odesláno'];
+  const ticks = (state) => `<svg class="msg-ticks" viewBox="0 0 18 11" aria-hidden="true">${state === 'sent' ? '<path d="M4 6l3 3 7-8"/>' : '<path d="M1 6l3 3 7-8"/><path d="M8.5 8l1 1 7-8"/>'}</svg>`;
+  // Čas a stav přímo v bublině vlastní zprávy.
+  function messageMeta(m) {
+    const [state, label] = m._state ? ['pending', 'Čeká na odeslání'] : receiptState(m);
+    const mark = state === 'pending' ? '<svg class="msg-ticks" viewBox="0 0 18 11" aria-hidden="true"><circle cx="9" cy="5.5" r="4.5"/><path d="M9 3v3h2"/></svg>' : ticks(state);
+    return `<span class="msg-meta is-${state}" title="${label}">${time(m.created_at)} ${mark}<span class="msg-sr">${label}</span></span>`;
+  }
   function messageStatus(m, lastMine) {
     if (m._state === 'sending') return '<span class="msg-pending">Odesílám…</span>';
     if (m._state === 'failed') return `<span class="msg-failed">${m._net && m.client_nonce ? 'Čeká na připojení' : 'Neodesláno'} <button type="button" data-d="msg-retry" data-id="${esc(m.id)}">Zkusit znovu</button><button type="button" data-d="msg-dismiss" data-id="${esc(m.id)}" aria-label="Odebrat neodeslanou zprávu">×</button></span>`;
     if (m !== lastMine) return '';
-    const label = m.read_at ? 'Přečteno' : m.delivered_at ? 'Doručeno' : 'Odesláno';
-    return `<span class="msg-receipt ${m.read_at ? 'is-read' : ''}" title="${label}">${m.read_at || m.delivered_at ? '✓✓' : '✓'} ${label}</span>`;
+    const [state, label] = receiptState(m);
+    return `<span class="msg-receipt is-${state}">${label}</span>`;
   }
   async function reactToMessage(id, emoji) {
     const chat = st.chat, m = chat && chatMessage(chat,id);
@@ -2489,8 +2498,8 @@
       const mine = m.sender === me, sticker = messageSticker(m), first = !grouped(msgs[i-1], m), last = !grouped(m, msgs[i+1]);
       rows.push({ key: 'm:' + (m.client_nonce || m._key || m.id), html: `<div data-msg-id="${esc(m.id)}" class="msg-line ${mine ? 'is-mine' : ''} ${first ? 'is-first' : ''} ${last ? 'is-last' : ''}">
         ${mine ? '' : `<div class="msg-face">${first ? avatar(st.chat.p, 'd-av-round') : ''}</div>`}
-        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${gifs.idOf(m.body) && !m.image_path && !messageQuote(m) ? 'msg-gif' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${messageQuote(m)}${msgBody(m, mine)}</div></div>${messageActions(m)}
-        ${last || m === lastMine || m._state ? `<small class="msg-time">${time(m.created_at)} ${messageStatus(m,lastMine)}</small>` : ''}</div></div>` });
+        <div class="msg-wrap"><div class="msg ${mine ? 'me' : ''} ${sticker ? 'msg-sticker' : ''} ${gifs.idOf(m.body) && !m.image_path && !messageQuote(m) ? 'msg-gif' : ''} ${m.kind && m.kind !== 'text' && m.kind !== 'image' ? 'msg-card' : ''}"><div class="msg-content">${messageQuote(m)}${msgBody(m, mine)}</div>${mine ? messageMeta(m) : ''}</div>${messageActions(m)}
+        ${(mine ? m === lastMine || m._state : last) ? `<small class="msg-time">${mine ? messageStatus(m,lastMine) : time(m.created_at)}</small>` : ''}</div></div>` });
     });
     if (!msgs.length) rows.push({ key: 'empty', html: st.chat.historyError ? `<div class="chat-empty"><h3>Zprávy se nepodařilo načíst</h3><button class="btn btn-ghost" data-d="chat" data-id="${esc(st.chat.other)}">Zkusit znovu</button></div>`
       : `<div class="chat-empty"><div class="d-chat-empty-avatar">${avatar(st.chat.p, 'd-av-round')}</div>

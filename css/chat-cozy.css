@@ -224,3 +224,11 @@ button.d-photo-card {cursor:pointer;}
 
 /* Místo pro fotku, než se stáhne, aby zprávy neposkakovaly. */
 html[data-theme] body.dating-app #chatBody [data-d="chat-image-retry"]{width:220px;height:220px;max-width:100%}
+
+/* Čas a fajfky v bublině vlastní zprávy. */
+html[data-theme] body.dating-app #chatBody .msg-meta{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin:2px -2px -2px 12px;font-size:11px;line-height:1;opacity:.85;white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-theme] body.dating-app #chatBody .msg-ticks{width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+html[data-theme] body.dating-app #chatBody .msg-meta.is-read .msg-ticks{stroke:#6fd3ff;stroke-width:2}
+html[data-theme] body.dating-app #chatBody .msg-receipt.is-read{color:#53bdeb;font-weight:600}
+html[data-theme="light"] body.dating-app #chatBody .msg-receipt.is-read{color:#0a6fd6}
+html[data-theme] body.dating-app #chatBody .msg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
