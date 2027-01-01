@@ -1165,14 +1165,13 @@
     const reset = st.authMode === 'reset';
     return `<div class="d-auth d-auth-entry">
       <section class="d-auth-intro" ${st.closed ? 'hidden' : ''}>
-        <h1>Místo, kam<br> patříš.</h1>
-        <p>Seznamka pro LGBTQ+ komunitu. Poznej někoho, s kým si budeš rozumět — na rande, přátelství nebo příjemný chat.</p>
-        <span class="d-auth-location">${I('pin')} Celá Česká republika</span>
+        <h1>LGBTQ+ seznamka pro celé Česko</h1>
+        <p>Lidé od nejbližšího, swipe a chat. Základ je zdarma.</p>
       </section>
       <section class="d-auth-card glass">
         ${st.closed ? '<a href="../" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>' : ''}
         <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
-          <p class="muted">${signup ? 'Začni vytvořením svého účtu.' : reset ? 'Zadej e-mail svého účtu.' : 'Vítej zpět v Queero.'}</p></div>
+          ${reset ? '<p class="muted">Pošleme ti odkaz na nové heslo.</p>' : ''}</div>
         <form id="dAuth" class="d-form">
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="tvuj@email.cz" /></label>
           ${!reset ? `<label class="field"><span>Heslo</span><div class="d-input-wrap"><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Minimálně 8 znaků" /><button type="button" class="d-pass" data-d="auth-password" aria-label="Zobrazit heslo" aria-pressed="false">${I('eye')}</button></div></label>` : ''}
@@ -1974,7 +1973,7 @@
   function chatWelcomeMarkup(){
     const content=st.convos===null?'<div class="d-loading" role="status" aria-label="Načítám konverzace"><span class="spin"></span></div>':
       st.convosError&&!st.convos.length?'<h2>Zprávy se nepodařilo načíst</h2><button class="btn btn-ghost" data-d="reload-chats">Zkusit znovu</button>':
-      !st.convos.length?'<h2>Zatím žádné konverzace</h2><p class="muted">Poznej někoho nového a napiš mu.</p><button class="btn btn-grad" data-d="view" data-v="grid">Prohlédnout okolí</button>':
+      !st.convos.length?'<h2>Zatím žádné konverzace</h2><p class="muted">Napiš někomu z Okolí, nebo počkej na match.</p><button class="btn btn-grad" data-d="view" data-v="grid">Prohlédnout okolí</button>':
       '<h2>Tvoje konverzace</h2><p class="muted">Vyber si někoho vlevo.</p>';
     return '<div class="d-messenger-welcome"><div class="d-messenger-welcome-copy">'+I('chat')+content+'</div></div>';
   }

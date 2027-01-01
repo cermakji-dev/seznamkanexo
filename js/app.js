@@ -4,23 +4,9 @@
   const D = window.NEXO_DATA;
   const I = window.ICONS;
   const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const app = $('#app');
 
   /* ---------- Stav (localStorage) ---------- */
-  const KEY = 'nexo-state-v1';
-  const today = () => new Date().toISOString().slice(0, 10);
-  const defaults = () => ({
-    plan: 'free', name: '', memberSince: today(),
-    cart: {}, liked: [], passed: [], history: [], matches: [], superLikes: 0,
-    likes: { date: today(), n: 0 }, mode: 'date',
-    filters: { ageMin: 18, ageMax: 45, km: 10, verified: false },
-    tickets: [], groups: [], points: 120, redeemed: [],
-  });
-  let S;
-  try { S = { ...defaults(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = defaults(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* storage nedostupné */ } };
-  if (S.likes.date !== today()) S.likes = { date: today(), n: 0 };
 
   /* ---------- Pomocné ---------- */
   /* ---------- Živá data: stejný účet jako seznamka (Supabase) ---------- */
@@ -49,7 +35,6 @@
   }
   const curPlan = () => live.account?.plan || 'free';
   const isPlus = () => curPlan() === 'plus';
-  const noAds = () => curPlan() !== 'free';
   const errText = (e) => {
     const m = e?.message || String(e);
     if (/Invalid login/i.test(m)) return 'Špatný e-mail nebo heslo.';
@@ -99,24 +84,12 @@
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
     return `<svg class="qr real-qr" viewBox="-3 -3 ${n + 6} ${n + 6}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR kód ${esc(text)}"><rect x="-3" y="-3" width="${n + 6}" height="${n + 6}" fill="#fff"/><path d="${d}" fill="#0a0710"/></svg>`;
   }
-  const FREE_LIKES = 15;
   const kc = (n) => `${Math.round(n).toLocaleString('cs-CZ')} Kč`;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const planName = (id = curPlan()) => D.plans.find((p) => p.id === id).name;
   const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const memberId = () => 'NX-' + String(hash(S.memberSince + (S.name || 'nexo')) % 1e6).padStart(6, '0');
-  const fmtDate = (iso) => {
-    const d = new Date(iso + 'T12:00:00');
-    const dn = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][d.getDay()];
-    return `${dn} ${d.getDate()}. ${d.getMonth() + 1}.`;
-  };
   const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
 
-  const shopDiscount = (p) => (isPlus() ? (p.exclusive ? 0.1 : 0.05) : 0);
-  const shopPrice = (p) => Math.round(p.price * (1 - shopDiscount(p)));
-  const eventDiscount = (e) => (isPlus() && e.price > 0 ? (e.venue === 'nexo' ? 0.1 : 0.2) : 0);
-  const eventPrice = (e) => Math.round(e.price * (1 - eventDiscount(e)));
-  const cartCount = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
 
   function toast(msg) {
     const t = $('#toast');
@@ -159,35 +132,14 @@
   }
 
   /* ---------- Ilustrace (bez fotek, čisté SVG/CSS) ---------- */
-  const skyline = `<svg class="skyline" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="currentColor" d="M0 120V92h18v-8h10v8h14V78h8l4-14 4 14h8v14h20V70h6V52l5-18 5 18v18h6v22h18V60l7-26 7 26v32h10V80h12v-6h6l3-10 3 10h6v18h14V66l4-6V40l4-22 4 22v20l4 6v26h16V74h8l6-18 6 18h8v18h20V84h12V62l5-14 5 14v30h22V78h14v14h18V86h14v34Z"/></svg>`;
 
-  function avatar(p, big = false) {
-    return `<div class="avatar ${big ? 'avatar-big' : ''}">${window.NexoPortrait ? window.NexoPortrait(p.id + (p.name || '')) : ''}</div>`;
-  }
 
-  function art(kind) {
-    switch (kind) {
-      case 'seznamka':
-        return `<div class="art art-date"><div class="orb o1"></div><div class="orb o2"></div>${I('heart', 'art-heart')}</div>`;
-      case 'shop':
-        return `<div class="art art-shop"><span class="bottle b1"><i>Queero</i></span><span class="bottle b2"><i>Queero</i></span><span class="bottle b3"></span><span class="bottle b4"><i>Queero</i></span></div>`;
-      case 'heaven':
-        return `<div class="art art-club"><div class="beams"></div><div class="neon">HEAVEN<small>CLUB</small></div><div class="crowd"></div></div>`;
-      case 'pitch':
-        return `<div class="art art-pitch"><div class="neon neon-red">THE PITCH</div><div class="lamps"><i></i><i></i><i></i><i></i></div></div>`;
-      case 'friends':
-        return `<div class="art art-friends">${skyline}<div class="people"><i></i><i></i><i></i><i></i><i></i></div></div>`;
-    }
-    return '';
-  }
 
-  const adBanner = () => noAds() ? '' : `<div class="ad"><span class="ad-label">Reklama</span><span>Partner nabídka: 2+1 drink zdarma v baru U Sousedů.</span><a href="#clenstvi" class="link">Bez reklam od 99 Kč</a></div>`;
 
   /* ---------- Navigace ---------- */
   const NAV = [
     ['seznamka', 'Seznamka', 'heart'],
     ['komunita', 'Komunita', 'compass'],
-    ['shop', 'E-shop', 'bag'],
     ['heaven', 'Heaven', 'cocktail'],
     ['pitch', 'The Pitch', 'ticket'],
     ['friends', 'Friends', 'users'],
@@ -205,10 +157,8 @@
   function renderChrome(route) {
     const href = (r) => (r === 'seznamka' ? 'app/' : `#${r}`);
     $('#nav').innerHTML = NAV.map(([r, l]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${l}</a>`).join('');
-    const tabs = [['', 'Domů', 'home'], ...NAV.slice(0, 3), ['ucet', 'Účet', 'user']];
+    const tabs = [['', 'Domů', 'home'], ...NAV.slice(0, 2), NAV.at(-1), ['ucet', 'Účet', 'user']];
  $('#tabbar').innerHTML = tabs.map(([r, l, ic]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${I(ic)}<span>${l}</span></a>`).join('');
-    const c = cartCount();
-    $('#cartBtn').innerHTML = `${I('bag')}${c ? `<span class="badge">${c}</span>` : ''}`;
     const chip = $('#planChip');
     const early = !live.booted && !live.session && readChip();
     if (early) {
@@ -229,38 +179,38 @@
   }
 
   /* ---------- Stránky ---------- */
-  const places = () => [
-    { href: 'app/', t: 'Seznamka', lead: C.places.seznamka, go: 'Otevřít' },
-    { href: '#heaven', t: 'Heaven', lead: C.places.heaven, go: 'Program' },
-    { href: '#pitch', t: 'The Pitch', lead: C.places.pitch, go: 'Program' },
-    { href: '#friends', t: 'Friends', lead: C.places.friends, go: 'Program' },
-    { href: '#shop', t: 'E-shop', lead: C.places.shop, go: 'Nakoupit' },
-  ];
+  // Otevírací doba na dnešek z řádků jako „Bar: Po–Čt 17:00–02:00, Pá a So 18:00–03:00“. Do šesti ráno platí
+  // ještě předchozí den. Co se nepodaří přečíst, to se neukáže.
+  const DAYS = ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'];
+  function hoursToday(text, now = new Date()) {
+    const day = new Date(now.getTime() - 6 * 3600e3).getDay();
+    const covers = (spec) => /každý den|denně/i.test(spec) || spec.split(/\s+a\s+/).some((part) => {
+      const [from, to = from] = part.trim().split('–').map((d) => DAYS.indexOf(d.trim()));
+      if (from < 0 || to < 0) return false;
+      return from <= to ? day >= from && day <= to : day >= from || day <= to;
+    });
+    const rows = lines(text).filter((l) => /\d/.test(l)).map((l) => {
+      const [, label = '', rest] = /^(?:([^:\d]+):\s+)?(.*)$/.exec(l);
+      const hit = rest.split(/,\s*/).map((x) => /^(.*?)\s+(\d{1,2}:\d{2}–\d{1,2}:\d{2})$/.exec(x)).find((m) => m && covers(m[1]));
+      return hit && { label, time: hit[2] };
+    });
+    const open = rows.filter(Boolean);
+    if (!rows.length) return '';
+    return open.length ? open.map((o) => `${o.label ? o.label[0].toLowerCase() + o.label.slice(1) + ' ' : ''}${o.time}`).join(', ') : 'zavřeno';
+  }
+  const clubs = () => ['heaven', 'pitch', 'friends'].map((v) => ({ v, t: VENUE_TITLE[v], where: C[v].where, lead: C.places[v], today: hoursToday(C[v].hours) }));
 
   const PLAN_ROWS = [
     ['Seznamka: lajky', '15 denně', 'Neomezeně', 'Neomezeně'],
     ['Reklamy', 'Ano', 'Ne', 'Ne'],
     ['Filtry a vrácení swipu', '', 'ano', 'ano'],
-    ['Sleva v e-shopu', '', '', '5–10 %'],
+    ['Sleva v e-shopu, až ho spustíme', '', '', '5–10 %'],
     ['Vstup do Heaven a na akce v The Pitch', '', '', '−20 %'],
     ['Akce jen pro členy', '', '', 'ano'],
     ['Přednostní registrace na akce', '', '', 'ano'],
     ['Body Queero Rewards', '', '', '1 bod za 10 Kč'],
   ];
   // Úvod: tři tarify jako přehledné karty (celé srovnání je na stránce Členství).
-  function planCards() {
-    const mine = live.session ? curPlan() : null;
-    return `<div class="h-plan-cards">${D.plans.map((p) => {
-      const price = planPrice(p.id);
-      return `<a class="h-plan ${p.popular ? 'is-plus' : ''} ${mine === p.id ? 'is-mine' : ''}" href="#clenstvi">
-        <span class="h-plan-name">${esc(p.name)}</span>
-        <span class="h-plan-price">${price ? `<b>${kc(price)}</b> měsíčně` : '<b>Zdarma</b>'}</span>
-        <span class="h-plan-lead">${esc(p.lead)}</span>
-        <ul>${p.features.slice(p.id === 'free' ? 0 : 1, p.id === 'free' ? 3 : 4).map((f) => `<li>${I('check')}<span>${esc(f)}</span></li>`).join('')}</ul>
-        <span class="h-plan-go">${mine === p.id ? 'Tvůj tarif' : p.id === 'free' ? 'Začít zdarma' : 'Zobrazit výhody'}</span>
-      </a>`;
-    }).join('')}</div>`;
-  }
   function plansTable() {
     const cell = (v) => (v === 'ano' ? `<span class="yes" aria-label="ano">${I('check')}</span>` : v ? esc(v) : '<span class="no" aria-label="ne">–</span>');
     return `<div class="t-wrap"><table class="t-plans">
@@ -315,9 +265,9 @@
   const venueCalendar = (e, note) => calendarLink({ id: e.id, start: e.starts_at, end: e.ends_at, title: e.title, note,
     where: [venueName[e.venue], C[e.venue]?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
 
-  function community({live,esc,venueName,venueRoute,params,teaser=false,now=Date.now()}) {
+  function community({live,esc,venueName,venueRoute,params,now=Date.now()}) {
  const pride='https://www.praguepride.com/';
- const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)} <span aria-hidden="true">${url.startsWith('#')?'→':'↗'}</span></a>`;
+ const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)}</a>`;
  const dates=[
  ['2026-12-31T20:00+01:00','2027-01-01T04:00+01:00','Happy New Queer','Empire Hall · Praha','Silvestr ve stylu Studia 54. Na programu je disco až do čtyř do rána. Dostupnost vstupenek ověř před cestou.',pride+'silvestr/'],
  ['2027-01-07T15:00+01:00','2027-01-07T21:00+01:00','Otevřený čtvrtek','KáCéčko · Praha','Chceš poznat komunitní centrum bez velké party? Zastav se během odpoledne nebo večer. Česky i anglicky.',pride+'kc-program/otevreny-ctvrtek-cz-en/2027-01-07/'],
@@ -352,7 +302,6 @@
  const tab=Object.hasOwn(tabs,params?.get('sekce'))?params.get('sekce'):'akce';
  const route=k=>'#komunita?sekce='+k;
  const next=events[0];
- if(teaser)return `<section class="container qc"><div class="qc-cover"><small>Komunita · ${next?day(next[0]):'Queero'}</small><h2>${next?esc(next[2]):'Kam na kafe?'}</h2><p>${next?esc(next[3]):'Objev queer friendly místa.'}</p>${link(route('akce'),'Program')}${link(route('mista'),'Kam zajít')}${link(route('zdravi'),'Zdraví')}${link(route('novinky'),'Newsletter')}</div></section>`;
  const city=places.some(p=>p[0]===params.get('mesto'))?params.get('mesto'):'Vše';
  const localDate=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
  const monday=new Date(localDate(now)+'T12:00Z');
@@ -361,13 +310,13 @@
  const place=([city,title,address,copy,url])=>`<article class="qc-box"><small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
  const article=([tag,title,intro,body,label,url])=>`<details class="qc-box"><summary><small>${tag}</small><h3>${title}</h3></summary><p>${intro}</p><p>${body}</p>${link(url,label)}</details>`;
  let html='';
- if(tab==='akce')html=`<div class="qc-cover"><small>Kalendář · český čas</small><h2>Kam vyrazit?</h2><p>Od prvního setkání u kávy po festival v ulicích. Aktuální vstupné a případné změny ověř u pořadatele.</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
+ if(tab==='akce')html=`<div class="qc-cover"><p>Akce klubů a Prague Pride. Vstupné a změny si ověř u pořadatele. Další kalendáře:</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
  if(tab==='lide')html='<h2>Setkání od členů</h2><div id="qLocal"></div>';
  if(tab==='skupiny')html='<h2>Najdi lidi podle zájmů</h2><div class="qc-grid">'+QCircle.groups()+'</div>';
- if(tab==='vyhody')html=`<h2>Partnerské výhody Queero+</h2><div id="qOffers"></div><article class="q-box"><small>DEMO · fiktivní podnik · nelze uplatnit</small><h3>${['Kavárna Iris · 10 % na brunch','Studio Měsíc · druhý vstup zdarma','Klub Jiskra · 15 % na vstupné'][Math.floor(Math.random()*3)]}</h3></article>`;
+ if(tab==='vyhody')html=`<h2>Partnerské výhody Queero+</h2><div id="qOffers"></div>`;
  if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav>${QCircle.map(city)}<div class="qc-grid">${places.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${['Vše','Praha'].includes(city)?['Heaven Club','Friends','The Pitch'].map((name,i)=>`<article class="q-box">${link('#'+['heaven','friends','pitch'][i],name)}${QCircle.marker('rating',name,name)}</article>`).join(''):''}${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
- if(tab==='zdravi')html=`<h2>Sexuální zdraví bez studu</h2><p>Krátké čtení o STI, prevenci a testování. Individuální doporučení ti dá zdravotník.</p>${link('https://www.hiv-testovani.cz/','Najít testování v ČR')}<div>${tips.map(article).join('')}</div>`;
- if(tab==='novinky')html=`<div class="qc-cover"><small>Webový newsletter · týden od ${day(monday)}</small><h2>Týden s Queero</h2><p>Co je na programu, kam na kafe a co si přečíst. Nový výběr každé pondělí.</p></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(places[index%places.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
+ if(tab==='zdravi')html=`<h2>Sexuální zdraví</h2><p>Krátké čtení o STI, prevenci a testování. Individuální doporučení ti dá zdravotník.</p>${link('https://www.hiv-testovani.cz/','Najít testování v ČR')}<div>${tips.map(article).join('')}</div>`;
+ if(tab==='novinky')html=`<div class="qc-cover"><h2>Týden od ${day(monday)}</h2></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(places[index%places.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
  return `<section class="container qc qc-page"><h1>Komunita</h1><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
 }
   const views = {
@@ -376,95 +325,46 @@
       return `
       <section class="container h-hero">
         <div class="h-brand">
-          <h1 class="h-mark"><a href="./" class="queero-logo queero-logo-hero" aria-label="Queero domů">Queero</a></h1>
-          <p class="h-claim">${esc(C.home.claim)}</p>
+          <h1 class="h-claim">${esc(C.home.claim)}</h1>
           <p class="h-lead">${esc(C.home.lead)}</p>
-          <div class="hero-cta">
-            <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
-            <a class="btn btn-ghost" href="#clenstvi">Členství Queero+</a>
-          </div>
+          <div class="hero-cta"><a class="btn btn-grad" href="app/">Otevřít seznamku</a></div>
         </div>
         <div class="h-week">
-          <h2 class="h-week-title">Tento týden</h2>
+          <h2>Nejbližší akce</h2>
           ${programList(upcoming(5))}
           <a class="link" href="#komunita">Celý program</a>
         </div>
       </section>
 
-      ${community({live,esc,venueName,venueRoute,teaser:true})}
-      <section class="container h-places" aria-label="Místa a služby Queero">
-        ${places().map((p) => `<a class="h-place" href="${p.href}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-go">${p.go}</span></a>`).join('')}
-      </section>
-
-      <section class="container h-dating">
-        <div class="h-mosaic" aria-hidden="true">${['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((k) => `<div class="avatar">${window.NexoPortrait ? window.NexoPortrait('web-' + k) : ''}</div>`).join('')}</div>
-        <div class="h-dating-txt">
-          <h2>${esc(C.home.dating_title)}</h2>
-          <p>${esc(C.home.dating_text)}</p>
-          <a class="btn btn-grad" href="app/">Otevřít seznamku</a>
+      <section class="container h-sec">
+        <h2>Kluby dnes</h2>
+        <div class="h-places">
+          ${clubs().map((p) => `<a class="h-place is-${p.v}" href="#${p.v}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span></a>`).join('')}
         </div>
+        <p class="h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
       </section>
 
-      <section class="container h-plans" id="tarify">
+      <section class="container h-sec h-split">
+        <h2>${esc(C.home.dating_title)}</h2>
+        <p>${esc(C.home.dating_text)}</p>
+      </section>
+
+      <section class="container h-sec h-split" id="tarify">
         <h2>Členství</h2>
-        <p class="h-sub">${esc(C.home.plans_text)}</p>
-        ${planCards()}
-        <p class="h-plans-more"><a class="link" href="#clenstvi">Porovnat všechny výhody</a></p>
-      </section>`;
-    },
-
-    /* ----- E-shop ----- */
-    shop(params) {
-      const cat = shopCat;
-      const items = D.products.filter((p) => cat === 'all' || p.cat === cat);
-      return `
-      <section class="container page">
-        <div class="page-head">
-          <div><h1 class="v-name">E-shop</h1><p class="v-lead">Péče, intimní zboží a merch. Posíláme po celé ČR v krabici bez loga.</p></div>
-          <div class="perks">
-            <span>${I('truck')} Doprava zdarma od 1 500 Kč</span>
-            <span>${I('eyeOff')} Neutrální balení</span>
-            <span>${I('percent')} ${isPlus() ? '<b>Tvá Queero+ sleva je aktivní</b>' : '5–10 % s Queero+'}</span>
-          </div>
+        <div>
+          <p>${esc(C.home.plans_text)}</p>
+          <dl class="h-prices">${D.plans.map((p) => `<div><dt>${esc(p.name)}</dt><dd>${esc(p.lead)}</dd><dd class="h-price">${planPrice(p.id) ? `${kc(planPrice(p.id))} měsíčně` : 'zdarma'}</dd></div>`).join('')}</dl>
+          <a class="link" href="#clenstvi">Srovnání tarifů</a>
         </div>
-        <p class="notice shop-soon">${I('bag')} <span><b>E-shop připravujeme.</b> Nabídku si můžeš prohlédnout a dát do košíku, objednávky ale zatím nepřijímáme.</span></p>
-        <div class="chips">${D.productCats.map((c) => `<button class="chip ${cat === c.id ? 'on' : ''}" data-act="cat" data-cat="${c.id}">${c.name}</button>`).join('')}</div>
-        <div class="products">${items.map(productCard).join('')}</div>
-        ${adBanner()}
       </section>`;
     },
 
-    kosik() {
-      const lines = Object.entries(S.cart).map(([id, q]) => ({ p: D.products.find((x) => x.id === id), q })).filter((l) => l.p);
-      const full = lines.reduce((a, l) => a + l.p.price * l.q, 0);
-      const sub = lines.reduce((a, l) => a + shopPrice(l.p) * l.q, 0);
-      const ship = sub >= 1500 || sub === 0 ? 0 : 89;
-      return `
-      <section class="container page narrow">
-        <div class="page-head"><div><h1 class="v-name">Košík</h1></div></div>
-        ${lines.length ? `
-        <div class="cart glass">
-          ${lines.map(({ p, q }) => `
-            <div class="cart-line">
-              <div class="thumb" style="--h:${p.hue}" aria-hidden="true">${esc(p.name[0])}</div>
-              <div class="grow"><b>${esc(p.name)}</b><div class="muted small">${kc(shopPrice(p))} / ks</div></div>
-              <div class="qty">
-                <button data-act="qty" data-id="${p.id}" data-d="-1" aria-label="Méně">${I('minus')}</button><span>${q}</span><button data-act="qty" data-id="${p.id}" data-d="1" aria-label="Více">${I('plus')}</button>
-              </div>
-              <b class="line-total">${kc(shopPrice(p) * q)}</b>
-            </div>`).join('')}
-          <div class="cart-sum">
-            <div><span>Mezisoučet</span><span>${kc(full)}</span></div>
-            ${full !== sub ? `<div class="accent"><span>Sleva Queero+</span><span>−${kc(full - sub)}</span></div>` : ''}
-            <div><span>Doprava (diskrétní balení)</span><span>${ship ? kc(ship) : 'Zdarma'}</span></div>
-            <div class="total"><span>Celkem</span><span>${kc(sub + ship)}</span></div>
-            ${isPlus() ? `<div class="muted small">Za objednávku získáš <b>${Math.floor(sub / 10)} Queero bodů</b>.</div>` : `<div class="muted small">S Queero+ bys ušetřil ${kc(lines.reduce((a, l) => a + Math.round(l.p.price * (l.p.exclusive ? 0.1 : 0.05)) * l.q, 0))} a sbíral body. <a class="link" href="#clenstvi">Více</a></div>`}
-          </div>
-          <button class="btn btn-grad btn-block" disabled aria-describedby="shopSoon">Objednávky spustíme brzy</button>
-          <p class="muted small" id="shopSoon">E-shop připravujeme, platby a doručení zatím nefungují. Košík ti zůstane uložený.</p>
-        </div>` : `<div class="empty glass">${I('bag')}<h3>Košík je prázdný</h3><a class="btn btn-ghost" href="#shop">Do e-shopu</a></div>`}
-      </section>`;
+    /* ----- E-shop: dokud neprodáváme, žádná nabídka ani košík ----- */
+    shop() {
+      return `<section class="container page narrow"><header class="v-head"><h1 class="v-name">E-shop</h1>
+        <p class="v-lead">Zatím nic neprodáváme. Chystáme péči, intimní zboží a merch, posílat budeme v krabici bez loga. Až otevřeme, najdeš nabídku tady.</p></header></section>`;
     },
+    kosik() { return views.shop(); },
 
     /* ----- Heaven ----- */
     heaven() { return venuePage('heaven'); },
@@ -527,7 +427,6 @@
               <div><div class="mc-name">${esc(name)}</div><div class="mc-id">Člen č. ${no}</div><div class="mc-since">Členem od ${a.created_at ? dt(a.created_at).toLocaleDateString('cs-CZ') : ''}</div></div>
               <div id="qMemberQr" class="mc-qr"></div>
             </div>
-            <div class="mc-foot">Lidé, místa a společné noci</div>
           </div>
           <div class="acc-side">${isPlus()?'<div id="qWallet"></div><div id="qGoogleWallet"></div>':''}
             <div class="row-between"><span class="muted">E-mail</span><b>${esc(a.email || '')}</b></div>
@@ -681,59 +580,10 @@
     </div>`, 'modal-ticket');
   }
 
-  function currentDeck() {
-    const f = S.filters;
-    const useFilters = noAds();
-    return D.profiles.filter((p) => p.modes.includes(S.mode)
-      && !S.liked.includes(p.id) && !S.passed.includes(p.id)
-      && (!useFilters || (p.age >= f.ageMin && p.age <= f.ageMax && p.km <= f.km && (!f.verified || p.verified))));
-  }
 
-  function profileCard(p, isTop) {
-    return `<article class="pcard ${isTop ? 'top' : ''}" data-id="${p.id}">
-      ${avatar(p, true)}
-      <div class="stamp stamp-like">LIKE</div><div class="stamp stamp-nope">NOPE</div>
-      <div class="pcard-info">
-        <h2>${p.name}, ${p.age} ${p.verified ? `<span class="verified" title="Ověřený profil">${I('check')}</span>` : ''}</h2>
-        <div class="pcard-meta">${I('pin')} ${p.area} • ${p.km} km</div>
-        <p>${esc(p.bio)}</p>
-        <div class="tags">${p.tags.map((t) => `<span>${t}</span>`).join('')}</div>
-      </div>
-    </article>`;
-  }
 
-  function matchesList() {
-    if (!S.matches.length) return `<p class="muted small">Zatím žádné matche. Dej like a uvidíme! 💜</p>`;
-    return `<div class="matches">${S.matches.map((m) => {
-      const p = D.profiles.find((x) => x.id === m.id);
-      const last = m.msgs[m.msgs.length - 1];
-      return `<button class="match" data-act="open-chat" data-id="${p.id}">${avatar(p)}<div class="grow"><b>${p.name}</b><span class="muted small">${last ? esc(last.t) : 'Nový match — napiš první!'}</span></div>${m.super ? I('star', 'ic-gold') : ''}</button>`;
-    }).join('')}</div>`;
-  }
 
-  function eventMini(e) {
-    return `<a class="ev-mini" href="#${venueRoute(e)}"><span class="date-box"><b>${new Date(e.date).getDate()}.</b><small>${new Date(e.date).getMonth() + 1}.</small></span><div class="grow"><b>${esc(e.title)}</b><span class="muted small">${venueName[e.venue]} • ${e.time}</span></div>${I('arrowRight')}</a>`;
-  }
 
-  function productCard(p) {
-    const locked = p.exclusive && !isPlus();
-    const d = shopDiscount(p);
-    const cat = (D.productCats.find((c) => c.id === p.cat) || {}).name || '';
-    return `<article class="product" style="--h:${p.hue}">
-      <div class="p-label">
-        <span class="p-cat">${esc(cat)}</span>
-        <h3 class="p-name">${esc(p.name)}</h3>
-        ${p.badge ? `<span class="p-flag ${p.exclusive ? 'is-plus' : ''}">${esc(p.badge)}</span>` : ''}
-      </div>
-      <div class="product-body">
-        <p class="muted small">${esc(p.desc)}</p>
-        <div class="product-foot">
-          <div class="pprice">${d ? `<s>${kc(p.price)}</s>` : ''}<b>${kc(shopPrice(p))}</b></div>
-          ${locked ? `<a href="#clenstvi" class="btn btn-sm btn-ghost">${I('lock')} Jen Queero+</a>` : `<button class="btn btn-sm btn-grad" data-act="add" data-id="${p.id}">Do košíku</button>`}
-        </div>
-      </div>
-    </article>`;
-  }
 
   // Datum ukazuje karta sama, proto se ze začátku a konce názvu i popisu z webu podniku vypouští.
   function withoutDate(text, e) {
@@ -851,80 +701,9 @@
   }
 
   /* ---------- Seznamka: akce ---------- */
-  function swipe(dir) {
-    const deck = currentDeck();
-    const p = deck[0];
-    if (!p) return;
-    if ((dir === 'like' || dir === 'super') && S.plan === 'free' && S.likes.n >= FREE_LIKES) {
-      toast('Dnešní lajky došly. Neomezeně s Ad-Free.');
-      return;
-    }
-    if (dir === 'super' && !isPlus()) {
-      toast(`${I('star')} Super like je součástí Queero+`);
-      return;
-    }
-    const card = $(`.pcard.top`);
-    const finish = () => {
-      if (dir === 'pass') S.passed.push(p.id);
-      else {
-        S.liked.push(p.id);
-        S.likes.n++;
-        const isMatch = dir === 'super' || hash(p.id + p.name) % 3 !== 0;
-        if (isMatch && !S.matches.find((m) => m.id === p.id)) {
-          S.matches.unshift({ id: p.id, msgs: [], super: dir === 'super' });
-          setTimeout(() => matchModal(p), 150);
-        }
-      }
-      S.history.push({ id: p.id, dir });
-      save();
-      render();
-    };
-    if (card) {
-      card.style.transition = 'transform .35s ease, opacity .35s ease';
-      const x = dir === 'pass' ? -1 : 1;
-      card.style.transform = dir === 'super' ? 'translateY(-120%) scale(.9)' : `translateX(${x * 130}%) rotate(${x * 18}deg)`;
-      card.style.opacity = '0';
-      setTimeout(finish, 280);
-    } else finish();
-  }
 
-  function matchModal(p) {
-    modal(`<div class="match-modal">
-      <p class="eyebrow">It's a match</p>
-      <div class="match-avatars">${avatar({ id: 'me', name: S.name || 'Ty', hue: 270 })}${avatar(p)}</div>
-      <h2>Ty a ${p.name} se líbíte!</h2>
-      <p class="muted">Napiš mu první zprávu, nebo ho pozvi na nejbližší akci.</p>
-      <div class="btn-row"><button class="btn btn-grad" data-act="open-chat" data-id="${p.id}">${I('chat')} Napsat zprávu</button><button class="btn btn-ghost" data-act="close-modal">Pokračovat</button></div>
-    </div>`);
-  }
 
-  function chatModal(id) {
-    const p = D.profiles.find((x) => x.id === id);
-    const m = S.matches.find((x) => x.id === id);
-    if (!p || !m) return;
-    modal(`<div class="chat">
-      <div class="chat-head">${avatar(p)}<div><b>${p.name}, ${p.age}</b><div class="muted small">${p.area} • ${p.km} km</div></div></div>
-      <div class="chat-body" id="chatBody">${chatMsgs(m)}</div>
-      <form class="chat-form" data-id="${id}"><input id="chatInput" autocomplete="off" placeholder="Napiš zprávu…" maxlength="500" /><button class="round" aria-label="Odeslat">${I('send')}</button></form>
-    </div>`, 'modal-chat');
-    $('#chatInput').focus({ preventScroll: true });
-    const b = $('#chatBody'); b.scrollTop = b.scrollHeight;
-  }
-  const chatMsgs = (m) => m.msgs.length ? m.msgs.map((x) => `<div class="msg ${x.me ? 'me' : ''}">${esc(x.t)}</div>`).join('') : `<p class="center muted small">Začni konverzaci. Tip: zeptej se na jeho zájmy 😉</p>`;
 
-  function filtersModal() {
-    if (!noAds()) {
-      modal(`<div class="center"><h2>${I('filter')} Pokročilé filtry</h2><p class="muted">Filtry podle věku, vzdálenosti a ověření jsou součástí Ad-Free a Queero+.</p><a href="#clenstvi" class="btn btn-grad" data-act="close-modal">Zobrazit tarify</a></div>`);
-      return;
-    }
-    const f = S.filters;
-    modal(`<form class="filters" id="filtersForm"><h2>Filtry</h2>
-      <label class="field"><span>Věk od <b id="aMinV">${f.ageMin}</b></span><input type="range" name="ageMin" min="18" max="60" value="${f.ageMin}" /></label>
-      <label class="field"><span>Věk do <b id="aMaxV">${f.ageMax}</b></span><input type="range" name="ageMax" min="18" max="70" value="${f.ageMax}" /></label>
-      <label class="field"><span>Vzdálenost do <b id="kmV">${f.km}</b> km</span><input type="range" name="km" min="1" max="50" value="${f.km}" /></label>
-      <label class="check"><input type="checkbox" name="verified" ${f.verified ? 'checked' : ''} /> Jen ověřené profily</label>
-      <button class="btn btn-grad btn-block">Použít</button></form>`);
-  }
 
   /* ---------- Události ---------- */
   document.addEventListener('click', async (ev) => {
@@ -951,35 +730,6 @@
         const e = (live.events || []).find((x) => x.id === id);
         if (e) eventModal(e);
         break;
-      }
-      case 'cat': shopCat = el.dataset.cat; render(); break;
-      case 'mode': S.mode = el.dataset.mode; save(); render(); break;
-      case 'like': swipe('like'); break;
-      case 'pass': swipe('pass'); break;
-      case 'super': swipe('super'); break;
-      case 'undo': {
-        if (!noAds()) { toast('Vrácení swipu je v Ad-Free a Queero+'); break; }
-        const last = S.history.pop();
-        if (!last) { toast('Není co vrátit'); break; }
-        S.passed = S.passed.filter((x) => x !== last.id);
-        if (last.dir !== 'pass') {
-          S.liked = S.liked.filter((x) => x !== last.id);
-          S.likes.n = Math.max(0, S.likes.n - 1);
-        }
-        save(); render(); break;
-      }
-      case 'reset-deck': S.passed = []; S.history = []; save(); render(); break;
-      case 'filters': filtersModal(); break;
-      case 'open-chat': chatModal(id); break;
-      case 'go-friends-mode': S.mode = 'friends'; save(); location.hash = '#seznamka'; break;
-      case 'add': {
-        S.cart[id] = (S.cart[id] || 0) + 1; save(); renderChrome(route().name);
-        toast(`${I('check')} Přidáno do košíku`); break;
-      }
-      case 'qty': {
-        S.cart[id] = (S.cart[id] || 0) + Number(el.dataset.d);
-        if (S.cart[id] <= 0) delete S.cart[id];
-        save(); render(); break;
       }
       case 'login': authModal('login'); break;
       case 'auth-mode': {
@@ -1023,12 +773,6 @@
         await Promise.all([loadTickets(), loadEvents()]);
         render();
         break;
-      }
-      case 'join': {
-        const g = D.groups.find((x) => x.id === id);
-        if (S.groups.includes(id)) { S.groups = S.groups.filter((x) => x !== id); toast(`Opustil jsi skupinu ${g.name}`); }
-        else { S.groups.push(id); toast(`${I('users')} Vítej ve skupině ${g.name}!`); }
-        save(); render(); break;
       }
       case 'choose-plan': {
         if (!live.session) { authModal('login'); break; }
@@ -1102,33 +846,6 @@
       if (t) ticketModal(t, true); else closeModal();
       return;
     }
-    if (f.classList.contains('chat-form') && $('#chatInput')) {
-      ev.preventDefault();
-      const input = $('#chatInput');
-      const t = input.value.trim();
-      if (!t) return;
-      const m = S.matches.find((x) => x.id === f.dataset.id);
-      m.msgs.push({ me: true, t });
-      input.value = '';
-      save();
-      $('#chatBody').innerHTML = chatMsgs(m);
-      $('#chatBody').scrollTop = 1e6;
-      setTimeout(() => {
-        m.msgs.push({ me: false, t: D.replies[(m.msgs.length + hash(m.id)) % D.replies.length] });
-        save();
-        const b = $('#chatBody');
-        if (b) { b.innerHTML = chatMsgs(m); b.scrollTop = 1e6; }
-        if (route().name === 'seznamka') { const col = $('.matches'); if (col) col.outerHTML = matchesList(); }
-      }, 1100);
-    }
-    if (f.id === 'filtersForm') {
-      ev.preventDefault();
-      const fd = new FormData(f);
-      let a = Number(fd.get('ageMin')), b = Number(fd.get('ageMax'));
-      if (a > b) [a, b] = [b, a];
-      S.filters = { ageMin: a, ageMax: b, km: Number(fd.get('km')), verified: !!fd.get('verified') };
-      save(); closeModal(); render();
-    }
   });
 
   document.addEventListener('change', (ev) => {
@@ -1138,44 +855,12 @@
     }
   });
 
-  document.addEventListener('input', (ev) => {
-    const t = ev.target;
-    if (t.id === 'nameInput') { S.name = t.value.trim(); save(); const n = $('.mc-name'); if (n) n.textContent = S.name || 'Tvoje jméno'; }
-    if (t.form && t.form.id === 'filtersForm') {
-      const map = { ageMin: 'aMinV', ageMax: 'aMaxV', km: 'kmV' };
-      if (map[t.name]) $('#' + map[t.name]).textContent = t.value;
-    }
-  });
 
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') closeModal();
   });
 
   /* Tažení karty (swipe gestem). */
-  function bindDrag() {
-    const card = $('.pcard.top');
-    if (!card) return;
-    let sx = 0, sy = 0, dx = 0, dragging = false;
-    card.addEventListener('pointerdown', (e) => { dragging = true; sx = e.clientX; sy = e.clientY; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
-    card.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      dx = e.clientX - sx;
-      const dy = e.clientY - sy;
-      card.style.transform = `translate(${dx}px, ${dy * 0.3}px) rotate(${dx / 18}deg)`;
-      card.style.setProperty('--like', Math.max(0, Math.min(1, dx / 100)));
-      card.style.setProperty('--nope', Math.max(0, Math.min(1, -dx / 100)));
-    });
-    const end = () => {
-      if (!dragging) return;
-      dragging = false;
-      if (dx > 110) swipe('like');
-      else if (dx < -110) swipe('pass');
-      else { card.style.transition = 'transform .25s ease'; card.style.transform = ''; card.style.setProperty('--like', 0); card.style.setProperty('--nope', 0); }
-      dx = 0;
-    };
-    card.addEventListener('pointerup', end);
-    card.addEventListener('pointercancel', end);
-  }
 
   /* ---------- Router ---------- */
   function route() {
@@ -1185,7 +870,6 @@
     return { name, params: new URLSearchParams(qs || '') };
   }
   let lastRoute = null;
-  let shopCat = 'all';
   function render() {
     const r = route();
     const locked = !live.session && (!live.booted || live.closed);
@@ -1251,7 +935,7 @@
     if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });
     else if (Number.isFinite(pageScroll) && Math.abs(window.scrollY - pageScroll) > 1) window.scrollTo({ top: pageScroll, behavior: 'instant' });
     lastRoute = r.name;
-    document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' ? 'Košík' : LEGAL_ROUTES[r.name] || 'Queero'])[1]} — Queero` : 'Queero — People • Places • Experiences';
+    document.title = r.name ? `${(NAV.find((n) => n[0] === r.name) || [, r.name === 'ucet' ? 'Účet' : r.name === 'kosik' || r.name === 'shop' ? 'E-shop' : LEGAL_ROUTES[r.name] || 'Queero'])[1]} — Queero` : 'Queero – LGBTQ+ seznamka a program klubů';
   }
   window.addEventListener('hashchange', () => { closeModal(); render(); });
 

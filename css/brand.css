@@ -6,15 +6,12 @@
 }
 .queero-brand-home {display:inline-flex;align-items:center;flex:none;}
 .queero-logo-small {width:112px;}
-.site .h-mark {margin:0 0 16px;line-height:1;letter-spacing:0;text-shadow:none;}
-.queero-logo-hero {width:min(360px,100%);display:block;}
 html:is([data-theme=light],[data-theme=color]) .queero-logo {
   background-image:url('../assets/queero-logo-light.svg?v=2');
 }
 .dating-app .app-switch .queero-logo {width:142px;}
 @media(max-width:720px) {
   .queero-logo,.dating-app .app-switch .queero-logo {width:112px;}
-  .queero-logo-hero {width:min(280px,100%);}
   .dating-app .app-switch {gap:7px;}
   .dating-app .app-switch .app-brand {gap:6px;}
   .dating-app .app-switch .app-name {padding-left:6px;}
@@ -31,7 +28,7 @@ html:is([data-theme=light],[data-theme=color]) .queero-logo {
 :root {
   --queero-magenta:#b33f8c;
   --queero-violet:#d99bd1; /* druhá barva Q v logu = akcent webu v tmavém režimu */
-  --queero-gradient:linear-gradient(115deg,var(--queero-magenta),var(--queero-violet));
+  --queero-gradient:linear-gradient(var(--queero-magenta),var(--queero-magenta)); /* jedna plná barva, přechod má jen logo */
   --queero-ink:#e0afd9;
   --violet:#d99bd1;
   --purple:var(--queero-violet);
@@ -53,10 +50,6 @@ html[data-theme=color] {
 }
 html:is([data-theme=light],[data-theme=color]) .member-card .queero-logo {
   background-image:url('../assets/queero-logo.svg?v=2');
-}
-.site .bg-glow {
-  background:radial-gradient(900px 600px at 80% -20%,rgba(179,63,140,.13),transparent 60%),
-             radial-gradient(700px 500px at 0% 60%,rgba(217,155,209,.05),transparent 64%);
 }
 .site .t-plans thead .is-plus {box-shadow:inset 0 2px 0 var(--queero-magenta);}
 .site .link {text-decoration-color:var(--queero-magenta);}

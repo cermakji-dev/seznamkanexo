@@ -2,18 +2,16 @@
    web je při načtení přepíše přes tyto výchozí hodnoty. */
 window.NEXO_CONTENT_DEFAULTS = {
   home: {
-    claim: 'Lidé a místa napříč Českem.',
-    lead: 'Poznej někoho nového, objev queer friendly kavárny nebo si vyber, kam vyrazit na Pride.',
-    dating_title: 'Kdo je teď poblíž',
-    dating_text: 'Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.',
-    plans_text: 'Základ je zdarma. Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.',
+    claim: 'LGBTQ+ seznamka pro celé Česko.',
+    lead: 'A program Heavenu, The Pitch a Friends, ať je kde se potkat. Základ je zdarma, od 18 let.',
+    dating_title: 'Jak seznamka funguje',
+    dating_text: 'V Okolí vidíš lidi od nejbližšího a můžeš jim poslat tap. Kdo radši swipuje, má Swipe, a po matchi si píšete. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.',
+    plans_text: 'Seznamku můžeš používat zdarma. Placené tarify jdou kdykoli zrušit.',
   },
   places: {
-    seznamka: 'Lidé v okolí podle vzdálenosti, swipe, když chceš rande, a chat.',
     heaven: 'Gay klub v Gorazdově, funguje od roku 1998. Čtvrtek až sobota do rána, laser show a dva bary.',
     pitch: 'Bar a klub v Ječné. Přes týden karaoke a happy hours, o víkendu party do pěti.',
     friends: 'Bar a klub ve sklepě v Bartolomějské. Každý večer od devíti do rána.',
-    shop: 'Péče, intimní zboží a merch. Vždy v neutrálním balení.',
   },
   /* Podniky. Otevírací doba a pravidelné večery: jeden údaj na řádek.
      Pravidelné večery ve tvaru „Den | Název | Poznámka“. */
@@ -50,7 +48,7 @@ window.NEXO_CONTENT_DEFAULTS = {
   plans: {
     adfree_price: 99,
     plus_price: 299,
-    membership_lead: 'Základ je zdarma. Ad-Free vypne reklamy v seznamce, Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.',
+    membership_lead: 'Základ je zdarma. Ad-Free vypne reklamy v seznamce, Queero+ k tomu přidá slevu na vstup do klubů. Zrušit jde kdykoli.',
     activation_note: 'Placené tarify zatím aktivujeme ručně, online platby spustíme brzy. Řekni si o aktivaci u baru v Heaven nebo na akci v The Pitch.',
   },
   faq: {
@@ -74,6 +72,16 @@ window.NEXO_CONTENT_DEFAULTS.legal = {
   updated: '29. 12. 2026',
 };
 
+/* Dřívější výchozí texty. Administrace ukládá celou sekci najednou, takže mohly zůstat v databázi;
+   bereme je jako nevyplněné, aby se ukázalo aktuální znění. Vlastní texty správce platí vždy. */
+const RETIRED = new Set([
+  'Lidé a místa napříč Českem.',
+  'Poznej někoho nového, objev queer friendly kavárny nebo si vyber, kam vyrazit na Pride.',
+  'Kdo je teď poblíž',
+  'Mřížka lidí seřazená podle vzdálenosti, swipe pro rande a chat v reálném čase. Kategorie a filtry jako na Grindru, matche jako na Tinderu. Pouze 18+.',
+  'Základ je zdarma. Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu.',
+  'Základ je zdarma. Ad-Free vypne reklamy v seznamce, Queero+ platí všude: v seznamce, u vstupu do klubů i v e-shopu. Zrušit jde kdykoli.',
+]);
 window.nexoMergeContent = function (rows) {
   const D = window.NEXO_CONTENT_DEFAULTS;
   const out = JSON.parse(JSON.stringify(D));
@@ -81,7 +89,7 @@ window.nexoMergeContent = function (rows) {
     if (!out[r.key] || !r.value || typeof r.value !== 'object') continue;
     for (const [k, v] of Object.entries(r.value)) {
       if (!(k in out[r.key])) continue;
-      if (v === null || v === '' || (Array.isArray(v) && !v.length)) continue;
+      if (v === null || v === '' || RETIRED.has(v) || (Array.isArray(v) && !v.length)) continue;
       out[r.key][k] = v;
     }
   }

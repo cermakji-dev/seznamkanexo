@@ -1,7 +1,7 @@
 /* NEXO administrace — staví na site.css, jen nástroje navíc */
 .admin .topbar { gap: 18px; }
 .app-brand { display: flex; align-items: center; gap: 12px; }
-.app-name { font-family: var(--display); font-weight: 300; font-size: 17px; letter-spacing: .04em; color: var(--accent-ink); padding-left: 12px; border-left: 1px solid rgb(var(--hi) / .14); line-height: 1; }
+.app-name { font-family: var(--display); font-weight: 500; font-size: 17px; letter-spacing: 0; color: var(--accent-ink); padding-left: 12px; border-left: 1px solid rgb(var(--hi) / .14); line-height: 1; }
 .app-web { font-size: 13px; color: var(--muted); margin-left: auto; }
 .app-web:hover { color: var(--fg); }
 .a-tabs { display: flex; gap: 2px; margin-left: 12px; }
@@ -13,13 +13,13 @@
 .a-logout { background: none; border: 0; color: var(--muted); padding: 8px; display: grid; place-items: center; }
 .a-logout:hover { color: var(--fg); }
 .a-main { padding: 28px 0 60px; }
-.a-h { font-family: var(--display); font-weight: 200; font-size: 44px; letter-spacing: .02em; margin: 0; }
+.a-h { font-family: var(--display); font-weight: 500; font-size: 44px; letter-spacing: 0; margin: 0; }
 .a-bar { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-bottom: 18px; }
 .a-bar .a-h { margin-right: auto; }
 .a-empty { padding: 60px 0; max-width: 620px; }
 .a-cmd { background: #14101f; border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 14px; color: var(--paper); margin: 14px 0 22px; }
 .a-login { max-width: 400px; margin: 40px 0; }
-.a-login h1 { font-family: var(--display); font-weight: 200; font-size: 44px; margin: 0; }
+.a-login h1 { font-family: var(--display); font-weight: 500; font-size: 44px; margin: 0; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* odbavení */
@@ -34,7 +34,7 @@
 .a-scan video { width: 100%; border-radius: 12px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
 .a-result { min-height: 240px; }
 .a-res { border-radius: 14px; padding: 22px 24px; border: 1px solid var(--rule); background: rgb(var(--hi) / .02); }
-.a-res-title { font-family: var(--display); font-weight: 300; font-size: 36px; line-height: 1.1; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
+.a-res-title { font-family: var(--display); font-weight: 500; font-size: 36px; line-height: 1.1; margin: 0 0 4px; display: flex; gap: 10px; align-items: center; }
 .a-res-title .ic { width: 34px; height: 34px; stroke-width: 2.2; }
 .a-res-sub { margin: 0 0 14px; color: var(--text-2); }
 .a-res.ok { border-color: rgba(111, 240, 168, .45); background: rgba(111, 240, 168, .06); }
@@ -77,14 +77,14 @@
 /* formulář akce */
 .a-modal-wide { width: min(860px, 100%); }
 .a-form { display: grid; gap: 12px; }
-.a-form h2 { font-family: var(--display); font-weight: 300; font-size: 28px; margin: 0 0 4px; }
+.a-form h2 { font-family: var(--display); font-weight: 500; font-size: 28px; margin: 0 0 4px; }
 .a-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
 .a-form .field input, .a-form .field select, .a-form .field textarea { height: 44px; border-radius: 10px; border: 1px solid rgb(var(--hi) / .16); background: rgb(var(--hi) / .04); color: var(--fg); padding: 0 12px; font: inherit; width: 100%; color-scheme: dark; }
 .a-form .field textarea { height: auto; padding: 10px 12px; resize: vertical; }
 .a-form .field select { background: var(--surface); }
 .a-form-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .a-form-actions .btn-grad { margin-left: auto; }
-.a-tickets h2 { font-family: var(--display); font-weight: 300; font-size: 28px; margin: 0; }
+.a-tickets h2 { font-family: var(--display); font-weight: 500; font-size: 28px; margin: 0; }
 
 @media (max-width: 860px) {
   .a-checkin { grid-template-columns: 1fr; gap: 24px; }
@@ -106,9 +106,9 @@
 .a-tabs a { white-space: nowrap; flex: none; }
 .a-who { flex: none; align-self: center; font-size: 12px; color: var(--muted); margin-left: auto; padding: 0 6px; white-space: nowrap; }
 .app-web { flex: none; }
-.a-sub { font-family: var(--display); font-weight: 300; font-size: 22px; margin: 30px 0 12px; }
+.a-sub { font-family: var(--display); font-weight: 500; font-size: 22px; margin: 30px 0 12px; }
 .a-card { border: 1px solid var(--rule); border-radius: 12px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
-.a-card h2 { font-family: var(--display); font-weight: 300; font-size: 22px; margin: 0; }
+.a-card h2 { font-family: var(--display); font-weight: 500; font-size: 22px; margin: 0; }
 .a-card p { margin: 0; }
 .a-card .btn { justify-self: start; }
 .a-card .field input, .a-card .field select { height: 40px; border-radius: 10px; border: 1px solid rgb(var(--hi) / .16); background: var(--surface); color: var(--fg); padding: 0 10px; font: inherit; width: 100%; color-scheme: dark; }
@@ -117,7 +117,7 @@
 /* přehled */
 .a-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
 .a-tile { display: grid; gap: 2px; padding: 16px 18px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
-.a-tile-v { font-family: var(--display); font-weight: 200; font-size: 40px; line-height: 1; color: var(--paper); font-variant-numeric: tabular-nums; }
+.a-tile-v { font-family: var(--display); font-weight: 500; font-size: 40px; line-height: 1; color: var(--paper); font-variant-numeric: tabular-nums; }
 .a-tile-l { color: var(--text-2); font-size: 14px; }
 .a-tile-n { color: var(--muted); font-size: 12px; }
 .a-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 140px; }
@@ -139,7 +139,7 @@
 .a-prof-av { position: relative; width: 96px; height: 120px; border-radius: 8px; overflow: hidden; background: var(--surface-2); }
 .a-prof-av img, .a-prof-av svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .a-prof-body { display: grid; gap: 6px; align-content: start; }
-.a-prof-body h3 { font-family: var(--display); font-weight: 300; font-size: 22px; margin: 0; display: flex; gap: 8px; align-items: center; }
+.a-prof-body h3 { font-family: var(--display); font-weight: 500; font-size: 22px; margin: 0; display: flex; gap: 8px; align-items: center; }
 .a-prof-body p { margin: 0; }
 .a-flags { display: flex; flex-wrap: wrap; gap: 6px; }
 .a-photos { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -156,7 +156,7 @@
 /* obsah webu */
 .a-content { border-top: 1px solid var(--rule); padding: 20px 0 24px; display: grid; gap: 12px; }
 .a-content-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.a-content-head h2 { font-family: var(--display); font-weight: 300; font-size: 24px; margin: 0; }
+.a-content-head h2 { font-family: var(--display); font-weight: 500; font-size: 24px; margin: 0; }
 .a-content .field input, .a-content .field textarea { height: 42px; border-radius: 10px; border: 1px solid rgb(var(--hi) / .16); background: rgb(var(--hi) / .04); color: var(--fg); padding: 0 12px; font: inherit; width: 100%; }
 .a-content .field textarea { height: auto; padding: 10px 12px; resize: vertical; }
 .a-faq { display: grid; gap: 12px; }

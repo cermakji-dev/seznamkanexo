@@ -54,7 +54,7 @@ html[data-theme] body.dating-app {
   --chat-field:var(--w-input); --chat-edge:var(--w-border); --chat-hover:var(--w-hover);
   --chat-date:var(--w-soft); --chat-action:var(--w-primary); --chat-action-ink:var(--w-on-primary);
   --chat-unread:var(--w-selected); --nexo-elevation:var(--w-shadow);
-  background:radial-gradient(ellipse at 85% 0%,var(--w-glow),transparent 55%),var(--w-bg);
+  background:var(--w-bg);
   color:var(--w-text);
 }
 
@@ -488,7 +488,7 @@ html[data-theme] body.dating-app .d-inline-filter-panel .d-slider-head { font-si
 /* NEXO editorial identity — the same typography, pearl actions and fine
    rules as the public website. Keep layout, interaction and scrollports intact. */
 html[data-theme] body.dating-app .app-switch .logo {
-  font-family:var(--display); font-size:26px; font-weight:200; letter-spacing:.28em;
+  font-family:var(--display); font-size:26px; font-weight:500; letter-spacing:.28em;
   line-height:1; padding-left:.08em; color:var(--w-text); background:none; text-shadow:none;
   -webkit-text-fill-color:currentColor;
 }
@@ -499,14 +499,14 @@ html[data-theme] body.dating-app :is(.app-web,.theme-btn,.nexo-staff-nav a,.btn-
 html[data-theme] body.dating-app .btn-grad {box-shadow:none; font-weight:600;}
 html[data-theme] body.dating-app .d-view-head {margin:2px 0 20px;}
 html[data-theme] body.dating-app .d-view-head h1 {
-  font-family:var(--display); font-size:clamp(29px,3.8vw,42px); font-weight:300; letter-spacing:.005em; line-height:1.13;
+  font-family:var(--display); font-size:clamp(29px,3.8vw,42px); font-weight:500; letter-spacing:.005em; line-height:1.13;
 }
 html[data-theme] body.dating-app :is(.d-side-head h2,.d-side-filter h2,.d-pro-who h2,.d-profile-top h2,.d-profile-body h2,.pcard-info h2,.hub-intro h2) {
-  font-family:var(--display); font-weight:400; letter-spacing:.005em;
+  font-family:var(--display); font-weight:600; letter-spacing:-.01em;
 }
 html[data-theme] body.dating-app .d-side-head h2 {font-size:23px;}
 html[data-theme] body.dating-app .d-auth-intro h1 {
-  font-family:var(--display); font-weight:300; letter-spacing:-.02em; line-height:1.06;
+  font-family:var(--display); font-weight:500; letter-spacing:-.02em; line-height:1.06;
 }
 html[data-theme] body.dating-app .d-auth-entry .d-auth-card {border:1px solid var(--w-border); border-radius:12px; box-shadow:none;}
 html[data-theme] body.dating-app :is(.d-person-card,.d-pro-head,.d-empty,.hub-card,.hub-intro,.hub-empty,.d-inline-filter-panel,.d-chats .d-threads) {
@@ -554,13 +554,13 @@ html[data-theme] body.dating-app .d-track i {height:4px; top:14px;}
 /* Messenger overview: a real inbox at the top, not an empty full-height card. */
 html[data-theme] body.dating-app .d-messenger-list {width:100%;min-width:0;}
 html[data-theme] body.dating-app .d-messenger-list .d-chats {max-width:760px;margin:0;gap:22px;}
-html[data-theme] body.dating-app .d-messenger-list .d-chats .col-title {font-family:var(--display);font-weight:400;font-size:19px;letter-spacing:.01em;margin:0 0 10px;}
+html[data-theme] body.dating-app .d-messenger-list .d-chats .col-title {font-family:var(--display);font-weight:600;font-size:19px;letter-spacing: 0;margin:0 0 10px;}
 html[data-theme] body.dating-app .d-messenger-list .d-threads {padding:0;background:transparent;border:0;border-radius:0;}
 html[data-theme] body.dating-app .d-messenger-list .d-thread {padding:12px 10px;min-height:72px;border-bottom:1px solid var(--w-border);border-radius:8px;}
 html[data-theme] body.dating-app .d-messenger-list .d-thread.unread .d-prev {color:var(--w-text);}
 html[data-theme] body.dating-app .d-messenger-list .d-empty {margin:6px 0 0;padding:24px 0;max-width:440px;background:transparent;border:0;box-shadow:none;text-align:left;justify-items:start;}
 html[data-theme] body.dating-app .d-messenger-list .d-empty > .ic {width:32px;height:32px;margin:0 0 10px;color:var(--w-accent);}
-html[data-theme] body.dating-app .d-messenger-list .d-empty h3 {font-family:var(--display);font-size:23px;font-weight:400;}
+html[data-theme] body.dating-app .d-messenger-list .d-empty h3 {font-family:var(--display);font-size:23px;font-weight:600;}
 html[data-theme] body.dating-app .d-messenger-list .d-empty .btn-row {justify-content:flex-start;}
 html[data-theme] body.dating-app .d-messenger-list .d-empty .d-suggest {justify-content:flex-start;}
 html[data-theme] body.dating-app .d-messenger-list .d-loading {min-height:100px;}
@@ -574,12 +574,11 @@ html[data-theme] body.dating-app .d-messenger-welcome {display:none;}
     display:grid;place-items:center;flex:1;min-width:0;min-height:0;
     width:100%;height:100%;padding:clamp(16px,3vw,34px);border:1px solid var(--w-border);
     border-radius:12px;background:var(--w-surface);
-    background:radial-gradient(ellipse at 48% 0%,color-mix(in srgb,var(--w-glow) 72%,transparent),transparent 74%),color-mix(in srgb,var(--w-surface) 76%,transparent);
     -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   }
   html[data-theme] body.dating-app .d-messenger-welcome-copy {display:grid;justify-items:center;gap:9px;text-align:center;max-width:380px;color:var(--w-text);}
   html[data-theme] body.dating-app .d-messenger-welcome-copy > .ic {color:var(--w-accent);width:32px;height:32px;margin-bottom:4px;}
-  html[data-theme] body.dating-app .d-messenger-welcome h2 {font-family:var(--display);font-size:clamp(22px,2.4vw,28px);font-weight:300;margin:0;}
+  html[data-theme] body.dating-app .d-messenger-welcome h2 {font-family:var(--display);font-size:clamp(22px,2.4vw,28px);font-weight:500;margin:0;}
   html[data-theme] body.dating-app .d-messenger-welcome p {margin:0;font-size:14px;}
   html[data-theme] body.dating-app .d-messenger-welcome .d-loading {min-height:40px;padding:0;}
 }
@@ -617,7 +616,7 @@ html[data-theme] body.dating-app .d-blocked-row .btn {min-height:40px;white-spac
 /* Mood picker: elegant, compact vertical list, consistent line icons and a clear selection. */
 html[data-theme] body.dating-app .modal-mood {max-width:480px;padding:25px;}
 html[data-theme] body.dating-app .d-mood-dialog {gap:13px;}
-html[data-theme] body.dating-app .d-mood-dialog h2 {font-family:var(--display);font-size:clamp(23px,5vw,29px);font-weight:400;line-height:1.15;}
+html[data-theme] body.dating-app .d-mood-dialog h2 {font-family:var(--display);font-size:clamp(23px,5vw,29px);font-weight:600;line-height:1.15;}
 html[data-theme] body.dating-app .d-mood-dialog p {font-size:14px;}
 html[data-theme] body.dating-app .d-mood-options {grid-template-columns:1fr;gap:0;border-top:1px solid var(--w-border);border-bottom:1px solid var(--w-border);}
 html[data-theme] body.dating-app .d-mood-option {display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:8px 10px;min-height:55px;background:transparent;border:0;border-bottom:1px solid var(--w-border);border-radius:0;font-size:15px;}
@@ -669,7 +668,7 @@ html[data-theme] body.dating-app .d-profile-top {
   min-height:84px;padding:15px 72px 15px 22px;background:var(--w-surface);border-color:var(--w-border);
 }
 html[data-theme] body.dating-app .d-profile-identity {min-width:0;display:grid;gap:4px;}
-html[data-theme] body.dating-app .d-profile-top h2 {font-family:var(--display);font-size:clamp(23px,3vw,28px);font-weight:400;line-height:1.15;letter-spacing:0;min-width:0;gap:6px;}
+html[data-theme] body.dating-app .d-profile-top h2 {font-family:var(--display);font-size:clamp(23px,3vw,28px);font-weight:600;line-height:1.15;letter-spacing:0;min-width:0;gap:6px;}
 html[data-theme] body.dating-app .d-profile-name {min-width:0;overflow-wrap:anywhere;}
 html[data-theme] body.dating-app .d-profile-top .d-meta {margin:0;gap:5px 12px;font-size:12px;}
 html[data-theme] body.dating-app .d-profile-top .is-on {color:var(--w-green);}

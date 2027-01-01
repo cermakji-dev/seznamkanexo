@@ -326,6 +326,20 @@ def main():
         check('hlasová zpráva: posun a konec', moved and pg.locator('.qx-player button.on').count() == 0 and float(pg.input_value('.qx-player input')) == 0 and not pg.errors)
         ctx.close()
 
+        # 3k) Úvod: dnešní otevírací doba podle dne, žádná smyšlená nabídka, staré výchozí texty z databáze se nepoužijí
+        friday = ['Dnes klub 20:00–05:00, chillout bar 14:00–05:00', 'Dnes bar 18:00–03:00, klub 22:00–05:00', 'Dnes 21:00–06:00']
+        for when, want in (('2027-01-04T18:00:00', ['Dnes zavřeno', 'Dnes bar 17:00–02:00', 'Dnes 21:00–06:00']),
+                           ('2027-01-08T21:00:00', friday), ('2027-01-09T02:00:00', friday),
+                           ('2027-01-10T20:00:00', ['Dnes zavřeno', 'Dnes zavřeno', 'Dnes 21:00–06:00'])):
+            ctx, pg = page(b, 1280); pg.clock.set_fixed_time(when); go(pg, '/', 500)
+            got = pg.locator('.h-place-info b').all_inner_texts()
+            check('otevřeno dnes: ' + when[:13], got == want and not pg.errors, f"{got} {'; '.join(pg.errors[:2])}")
+            ctx.close()
+        ctx, pg = page(b, 390, mobile=True); go(pg, '/#shop')
+        check('e-shop nenabízí smyšlené zboží', pg.locator('.product, [data-act=add]').count() == 0 and 'Zatím nic neprodáváme' in pg.inner_text('#app') and not pg.errors)
+        merged = pg.evaluate("[{home:{claim:'Lidé a místa napříč Českem.'}},{home:{claim:'Vlastní věta'}}].map(x=>nexoMergeContent([{key:'home',value:x.home}]).home.claim)")
+        check('obsah: starý výchozí text ustoupí, vlastní zůstane', merged == ['LGBTQ+ seznamka pro celé Česko.', 'Vlastní věta'], str(merged)); ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

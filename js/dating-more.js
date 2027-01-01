@@ -71,7 +71,7 @@ window.QueeroMore = (core) => {
   function hubFeedMarkup() {
     const h=st.hub,rows=hubRows();
     if(h.rows===null) return h.error?'<div class="hub-empty"><p>Momentky se nepodařilo načíst.</p><button class="btn btn-ghost" data-d="hub-refresh">Zkusit znovu</button></div>':'<div class="d-loading" role="status"><span class="spin"></span></div>';
-    if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Poděl se o malou radost ze svého dne.</p>'+(hubCanPost()&&core.experience.flags.moments?'<button type="button" class="btn btn-grad" data-d="hub-new">'+I('plus')+' Přidat první momentku</button>':'')+'</div>';
+    if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Fotka nebo pár vět, po 24 hodinách zmizí.</p>'+(hubCanPost()&&core.experience.flags.moments?'<button type="button" class="btn btn-grad" data-d="hub-new">'+I('plus')+' Přidat první momentku</button>':'')+'</div>';
     return rows.map(hubCard).join('');
   }
   function hubActions() {
@@ -300,7 +300,7 @@ window.QueeroMore = (core) => {
         <div class="d-pro-who">
           <h2>${esc(m.display_name)}${m.age_years ? `, ${m.age_years}` : ''} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
           <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
-          ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}. Profil můžeš průběžně doplnit vlastním tempem.</p>` : ''}
+          ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}.</p>` : ''}
         </div>
         <button class="btn btn-grad btn-sm d-pro-card" data-d="member-card">${I('qr')} Členská karta</button>
         <button class="btn btn-ghost btn-sm d-pro-preview" data-d="open-profile" data-id="${uid()}">${I('eye')} Jak mě vidí ostatní</button>
