@@ -65,6 +65,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   let audio = null;
   function beep(kind) {
     try {
+      if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // nevypne hudbu puštěnou z téhož telefonu
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
       const tones = { ok: [[880, 0, .09], [1320, .11, .12]], warn: [[620, 0, .14], [620, .2, .14]], bad: [[220, 0, .38]] }[kind];
       tones.forEach(([f, at, len]) => {

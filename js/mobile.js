@@ -56,9 +56,14 @@
   });
   schedule();
 
+  // Queero nesmí zastavit hudbu, kterou si člověk pouští z jiné appky. Prvek <audio> si v telefonu vezme zvuk
+  // pro sebe a hudbu vypne, proto se všechno přehrává přes Web Audio a iPhone dostane režim „ambient“ (hraje
+  // společně s ostatními). Jen nahrávání mikrofonem potřebuje vlastní režim.
+  function audioSession(type='ambient'){try{if(navigator.audioSession)navigator.audioSession.type=type;}catch{}}
+  audioSession();
   // Keep the keyboard code independent of sound support and browser autoplay restrictions.
   const alertUrl = new URL('../assets/message-alert.wav?v=4',document.currentScript?.src || location.href).href;
-  let context = null, media = null, primed = false, silentContext = null, resumeTask = null, playing = false, lastPlay = -Infinity;
+  let context = null, silentContext = null, resumeTask = null, playing = false, lastPlay = -Infinity;
   let pending = null, activeOwner = null, previewing = false;
   let decoded = null, bufferTask = null, bufferContext = null;
   const seen = new Map(), memory = new Map();
@@ -70,12 +75,6 @@
       if(!Audio)return null;
       if(!context || context.state==='closed'){context=new Audio();silentContext=null;resumeTask=null;}
       return context;
-    }catch{return null;}
-  }
-  function getMedia(){
-    try{
-      if(!media){media=new window.Audio(alertUrl);media.preload='auto';media.load();}
-      return media;
     }catch{return null;}
   }
   function timeout(p,ms=650){
@@ -93,7 +92,7 @@
       return task;
     }catch{return Promise.resolve(false);}
   }
-  // Preload the same notification for Web Audio when the media element is blocked.
+  // Preload the notification so it can play right away.
   function prepareBuffer(ctx){
     if(!ctx)return Promise.resolve(null);
     if(bufferContext===ctx&&bufferTask)return bufferTask;
@@ -126,14 +125,6 @@
       resume(ctx);
       void prepareBuffer(ctx);
     }
-    const audio=getMedia();
-    // Prime the SAME element with the silent tail; never ping merely on a page tap.
-    if(audio&&!primed&&!playing&&!previewing&&Number.isFinite(audio.duration)&&audio.duration>.4){
-      try{
-        audio.currentTime=audio.duration-.09;
-        Promise.resolve(audio.play()).then(()=>{primed=true;},()=>{}).catch(()=>{});
-      }catch{}
-    }
     if(pending&&Date.now()-pending.at<12000&&!previewing){
       const item=pending;pending=null;
       if(item.owner===activeOwner&&soundEnabled(item.owner))notify(item.owner);
@@ -156,31 +147,19 @@
       return true;
     }catch{return false;}
   }
-  async function playMedia(){
-    const audio=getMedia();if(!audio)return false;
-    try{
-      audio.currentTime=0;
-      const result=await timeout(Promise.resolve(audio.play()).then(()=>true),1200);
-      if(!result){audio.pause();return false;}
-      primed=true;return true;
-    }catch{return false;}
+  async function playSound(){
+    const ctx=getContext(), sourceReady=prepareBuffer(ctx);
+    if(playBuffer(ctx))return true;
+    if(!await resume(ctx))return false;
+    await timeout(sourceReady,550);
+    return playBuffer(ctx)||playSynth(ctx);
   }
   async function playAlert(preview=false){
     if(playing||previewing)return true;
     if(!preview&&Date.now()-lastPlay<900)return true;
     playing=true;
     try{
-      const ctx=getContext();const sourceReady=prepareBuffer(ctx);
-      // Prefer an already unlocked media element, especially on iOS where Web
-      // Audio may be muted by the ringer switch even while the context is running.
-      let ok=primed?await playMedia():false;
-      if(!ok)ok=playBuffer(ctx);
-      if(!ok){
-        const mediaResult=primed?Promise.resolve(false):playMedia();
-        const ready=resume(ctx);
-        ok=await mediaResult;
-        if(!ok&&await ready){await timeout(sourceReady,550);ok=playBuffer(ctx)||playSynth(ctx);}
-      }
+      const ok=await playSound();
       if(ok)lastPlay=Date.now();
       return ok;
     }finally{playing=false;}
@@ -209,10 +188,9 @@
     if(previewing||playing)return true;
     previewing=true;pending=null;
     try{
-      const ctx=getContext();const ready=resume(ctx);const sourceReady=prepareBuffer(ctx);
-      if(await playMedia()){lastPlay=Date.now();return true;}
-      if(await ready){await timeout(sourceReady,550);if(playBuffer(ctx)||playSynth(ctx)){lastPlay=Date.now();return true;}}
-      return false;
+      const ok=await playSound();
+      if(ok)lastPlay=Date.now();
+      return ok;
     }finally{previewing=false;}
   }
   function setSound(owner,on){
@@ -275,5 +253,5 @@
   }
   function setBuzz(on) { try { localStorage.setItem(BUZZ, on ? 'on' : 'off'); } catch {} if (on) buzz(20); }
 
-  window.NexoMobile={canBuzz,buzz,buzzEnabled,setBuzz,soundEnabled,setSound,incoming,setOwner,preview};
+  window.NexoMobile={audioSession,audioContext:getContext,canBuzz,buzz,buzzEnabled,setBuzz,soundEnabled,setSound,incoming,setOwner,preview};
 })();

@@ -3269,12 +3269,18 @@
   function stopVoiceRecording(){
     const r=voiceRecording;if(!r)return;voiceRecording=null;clearTimeout(r.timer);clearInterval(r.clock);
     if(r.record?.state==='recording')try{r.record.stop();}catch{}
-    r.stream?.getTracks().forEach(t=>t.stop());if(r.url)URL.revokeObjectURL(r.url);
+    r.stream?.getTracks().forEach(t=>t.stop());window.NexoMobile?.audioSession();if(r.url)URL.revokeObjectURL(r.url);
   }
   function waveMarkup(a){return a?.length?'<div class="qx-wave" aria-hidden="true">'+a.map(h=>'<i style="height:'+h+'px"></i>').join('')+'</div>':'';}
-  function voiceMarkup(m){const url=st.chat?.media.get('voice:'+m.voice_id);
-    return '<div class="qx-voice"><span>'+I('chat')+' Hlasová zpráva</span>'+(url?waveMarkup(st.chat?.voiceWaves?.get(m.voice_id))+'<audio controls preload="metadata" src="'+esc(url)+'"></audio>':'<button type="button" class="btn btn-ghost btn-sm" data-d="voice-play" data-id="'+esc(m.voice_id)+'">Načíst zvuk</button>')+'</div>';
+  const voiceTime=(s)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  // Vlastní přehrávač (js/dating-more.js): prvek <audio> by v telefonu vypnul hudbu z jiné appky. Zůstává jen
+  // pro nahrávky, které prohlížeč neumí dekódovat.
+  function voicePlayer(id,v){
+    if(v?.url)return '<audio controls preload="metadata" src="'+esc(v.url)+'"></audio>';
+    return '<div class="qx-player" data-voice="'+esc(id)+'"><button type="button" class="icon-btn" data-d="voice-play" data-id="'+esc(id)+'" aria-label="Přehrát hlasovou zprávu">'+I('play')+'</button>'+
+      (v?'<div>'+waveMarkup(v.wave)+'<input type="range" min="0" max="'+v.duration.toFixed(2)+'" step="0.01" value="0" aria-label="Pozice v nahrávce"></div><small>'+voiceTime(v.duration)+'</small>':'<small>Přehrát</small>')+'</div>';
   }
+  function voiceMarkup(m){return '<div class="qx-voice"><span>'+I('chat')+' Hlasová zpráva</span>'+voicePlayer(m.voice_id,st.chat?.voices?.get(m.voice_id))+'</div>';}
 
   /* ---------- Start ---------- */
   async function refreshAccessMode(redraw=true) {
@@ -3401,7 +3407,7 @@
     hubRows, isPlus, legalLink, loadScript, loadConvos, loadExperience, loadInterest, lookingChecks, modal, moodLabel,
     moodLeft, openChat, people, person, pick, profileScore, preferredGenders, processImage, requestSensitiveConsent, resetGrid,
     saveDraft, saveFilters, sec, slider2, social, soundPreviewMarkup, st, syncComposer, toast, uid, validAge,
-    waveMarkup,
+    voicePlayer, voiceTime,
     get sb() { return sb; }, get experience() { return experience; },
     get voiceRecording() { return voiceRecording; }, set voiceRecording(v) { voiceRecording = v; },
   };

@@ -8,7 +8,7 @@ window.QueeroMore = (core) => {
     hubRows, isPlus, legalLink, loadScript, loadConvos, loadExperience, loadInterest, lookingChecks, modal, moodLabel,
     moodLeft, openChat, people, person, pick, profileScore, preferredGenders, processImage, requestSensitiveConsent, resetGrid,
     saveDraft, saveFilters, sec, slider2, social, soundPreviewMarkup, st, syncComposer, toast, uid, validAge,
-    waveMarkup,
+    voicePlayer, voiceTime,
   } = core;
 
   const INTERESTS = ['Hudba', 'Party', 'Tanec', 'Fitness', 'Běh', 'Cyklistika', 'Lezení', 'Jóga', 'Plavání', 'Cestování', 'Příroda', 'Film', 'Seriály', 'Divadlo', 'Umění', 'Design', 'Móda', 'Fotografie', 'Knihy', 'Gaming', 'Technologie', 'Věda', 'Vaření', 'Káva', 'Pivo', 'Víno', 'Zvířata', 'Drag', 'Jazyky', 'Architektura'];
@@ -566,18 +566,20 @@ window.QueeroMore = (core) => {
     const status=$('#qxRecStatus'), stop=$('#qxVoiceStop'), send=$('#qxVoiceSend');
     const r=core.voiceRecording={chat,chunks:[],stream:null};
     try {
+      stopVoice();window.NexoMobile?.audioSession('play-and-record');
       r.stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      if(core.voiceRecording!==r||st.chat!==chat||uid()!==chat.owner){r.stream.getTracks().forEach(t=>t.stop());return;}
+      if(core.voiceRecording!==r||st.chat!==chat||uid()!==chat.owner){r.stream.getTracks().forEach(t=>t.stop());if(!core.voiceRecording)window.NexoMobile?.audioSession();return;}
       const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(x=>MediaRecorder.isTypeSupported(x));
       if(!type)throw new Error('Nepodporovaný formát zvuku.');
       r.record=new MediaRecorder(r.stream,{mimeType:type,audioBitsPerSecond:64000});r.started=Date.now();
       r.record.ondataavailable=e=>{if(core.voiceRecording===r&&e.data.size)r.chunks.push(e.data);};
       r.record.onstop=()=>{
-        r.stream.getTracks().forEach(t=>t.stop());clearInterval(r.clock);clearTimeout(r.timer);
+        r.stream.getTracks().forEach(t=>t.stop());window.NexoMobile?.audioSession();clearInterval(r.clock);clearTimeout(r.timer);
         if(core.voiceRecording!==r||!status.isConnected)return;
         r.mime=r.record.mimeType.split(';')[0];r.duration=Math.min(61000,Date.now()-r.started);
         r.blob=new Blob(r.chunks,{type:r.mime});if(r.blob.size>1200000||r.duration<200){status.textContent='Nahrávka je příliš dlouhá nebo krátká. Zavři a zkus znovu.';return;}
-        r.url=URL.createObjectURL(r.blob);$('#qxVoicePreview').innerHTML='<audio controls preload="metadata"></audio>';$('#qxVoicePreview audio').src=r.url;void voiceWave(r.blob).then(w=>{if(core.voiceRecording===r&&$('#qxVoicePreview'))$('#qxVoicePreview').insertAdjacentHTML('afterbegin',waveMarkup(w));});
+void loadVoice(r.blob).then(v=>{if(core.voiceRecording!==r||!$('#qxVoicePreview')){if(v.url)URL.revokeObjectURL(v.url);return;}
+          r.url=v.url;r.voice=v;$('#qxVoicePreview').innerHTML=voicePlayer('preview',v);});
         stop.disabled=true;send.disabled=false;status.textContent='Zkontroluj nahrávku před odesláním.';
       };
       r.record.start();status.textContent='Nahrávám… 0 s';stop.disabled=false;
@@ -590,22 +592,80 @@ window.QueeroMore = (core) => {
           if(st.chat===chat){if(!chat.msgs.some(m=>String(m.id)===String(msg.id)))chat.msgs.push(msg);closeModal();drawChatBody(true);loadConvos();}
         }catch(e){if(status.isConnected)status.textContent=errText(e);}finally{send.disabled=false;}
       };
-    }catch(e){if(core.voiceRecording===r){r.stream?.getTracks().forEach(t=>t.stop());status.textContent='Mikrofon není dostupný: '+errText(e);}}
+    }catch(e){if(core.voiceRecording===r){r.stream?.getTracks().forEach(t=>t.stop());window.NexoMobile?.audioSession();status.textContent='Mikrofon není dostupný: '+errText(e);}}
+  }
+  /* ---------- Přehrávání hlasových zpráv ---------- */
+  let voice=null, silentHint=false;
+  const voiceNode=id=>document.querySelector('.qx-player[data-voice="'+CSS.escape(id)+'"]');
+  function paintVoice(id,pos,on){
+    const node=voiceNode(id);if(!node)return;
+    const b=node.querySelector('button'), range=node.querySelector('input'), bars=node.querySelectorAll('.qx-wave i');
+    if(b.classList.contains('on')!==on){b.classList.toggle('on',on);b.innerHTML=I(on?'pause':'play');b.setAttribute('aria-label',on?'Pozastavit hlasovou zprávu':'Přehrát hlasovou zprávu');}
+    if(!range)return;
+    const total=Number(range.max);range.value=pos;node.querySelector('small').textContent=voiceTime(pos>0?pos:total);
+    bars.forEach((bar,i)=>bar.classList.toggle('done',pos>0&&i/bars.length<pos/total));
+  }
+  // Vrátí pozici, kde přehrávání skončilo, aby šlo pokračovat.
+  function stopVoice(pos){
+    const v=voice;if(!v)return;voice=null;clearInterval(v.clock);v.source.onended=null;
+    try{v.source.stop();}catch{}v.source.disconnect();
+    v.data.pos=pos ?? voicePos(v);paintVoice(v.id,v.data.pos,false);
+  }
+  const voicePos=v=>Math.min(v.buffer.duration,v.from+Math.max(0,v.ctx.currentTime-v.at));
+  async function startVoice(id,data){
+    const ctx=window.NexoMobile?.audioContext();if(!ctx)return;
+    const buffer=await ctx.decodeAudioData(await data.blob.arrayBuffer());
+    if(ctx.state!=='running')await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))]);
+    if(!voiceNode(id))return;
+    if(ctx.state!=='running')return toast('Klepni ještě jednou, prohlížeč zvuk zatím nepustil.');
+    stopVoice();
+    const source=ctx.createBufferSource(), from=data.pos<buffer.duration-.05?data.pos:0;
+    source.buffer=buffer;source.connect(ctx.destination);source.start(0,from);
+    const v=voice={id,data,source,ctx,buffer,from,at:ctx.currentTime};
+    source.onended=()=>{if(voice===v)stopVoice(0);};
+    // Po odchodu z chatu nebo zavření okna přehrávání skončí.
+    v.clock=setInterval(()=>{if(!voiceNode(id))stopVoice();else paintVoice(id,voicePos(v),true);},100);
+    paintVoice(id,from,true);
+    if(navigator.audioSession&&!silentHint){silentHint=true;toast('Když zprávu neslyšíš, vypni na telefonu tichý režim.');}
   }
   async function playVoice(el,id){
+    if(voice?.id===id){stopVoice();return;}
+    if(id==='preview'){const v=core.voiceRecording?.voice;if(v?.blob)await startVoice(id,v);return;}
     const chat=st.chat;if(!chat)return;el.disabled=true;
-    try{const data=await experienceRpc('queero_voice_data',{p_id:id});if(!data||st.chat!==chat||!el.isConnected)return;
-      const blob=new Blob([Uint8Array.from(atob(data.audio),c=>c.charCodeAt(0))],{type:data.mime});const wave=await voiceWave(blob);if(st.chat!==chat||!el.isConnected)return;
-      const url=URL.createObjectURL(blob);if(!chat.voiceWaves)chat.voiceWaves=new Map();chat.voiceWaves.set(id,wave);chat.media.set('voice:'+id,url);drawChatBody();
+    try{
+      const voices=chat.voices||=new Map();
+      if(!voices.has(id)){
+        const data=await experienceRpc('queero_voice_data',{p_id:id});if(!data||st.chat!==chat)return;
+        const loaded=await loadVoice(new Blob([Uint8Array.from(atob(data.audio),c=>c.charCodeAt(0))],{type:data.mime}));
+        if(loaded.url)chat.media.set('voice:'+id,loaded.url);
+        if(st.chat!==chat)return;
+        voices.set(id,loaded);drawChatBody();
+      }
+      const data=voices.get(id);if(data.blob)await startVoice(id,data);
     }catch(e){toast(esc(errText(e)));}finally{el.disabled=false;}
   }
-  async function voiceWave(blob){
-    let ctx;
-    try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return [];
-      ctx=new Audio();const b=await ctx.decodeAudioData(await blob.arrayBuffer());const d=b.getChannelData(0),n=32,a=[];
+  document.addEventListener('input',e=>{
+    const id=e.target.closest?.('.qx-player')?.dataset.voice;if(!id)return;
+    const pos=Number(e.target.value), on=voice?.id===id;
+    const data=id==='preview'?core.voiceRecording?.voice:st.chat?.voices?.get(id);if(!data)return;
+    if(on)stopVoice();
+    data.pos=pos;paintVoice(id,pos,false);
+    if(on)data.resume=true;
+  });
+  document.addEventListener('change',e=>{
+    const id=e.target.closest?.('.qx-player')?.dataset.voice;if(!id)return;
+    const data=id==='preview'?core.voiceRecording?.voice:st.chat?.voices?.get(id);
+    if(data?.resume){data.resume=false;void startVoice(id,data);}
+  });
+  // Nahrávka připravená k přehrání: délka a obrys hlasitosti; url jen když ji prohlížeč neumí dekódovat.
+  async function loadVoice(blob){
+    try{
+      const ctx=window.NexoMobile.audioContext(), b=await ctx.decodeAudioData(await blob.arrayBuffer());
+      const d=b.getChannelData(0),n=32,a=[];
       for(let i=0;i<n;i++){let max=0;for(let j=Math.floor(i*d.length/n);j<Math.floor((i+1)*d.length/n);j+=4)max=Math.max(max,Math.abs(d[j]));a.push(max);}
-      const peak=Math.max(...a,.01);return a.map(v=>Math.max(3,Math.round(v/peak*30)));
-    }catch{return [];}finally{try{await ctx?.close();}catch{}}
+      const peak=Math.max(...a,.01);
+      return {blob,pos:0,duration:b.duration,wave:a.map(v=>Math.max(3,Math.round(v/peak*30)))};
+    }catch{return {url:URL.createObjectURL(blob)};}
   }
   let momentSeq=0;
   async function momentViewer(id,step=0){

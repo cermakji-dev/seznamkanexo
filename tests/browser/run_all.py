@@ -301,6 +301,31 @@ def main():
         check('druhá část skriptů: registrace se vykreslí', kept and not pg.errors, '; '.join(pg.errors[:2]))
         ctx.close()
 
+        # 3j) Zvuk nesmí vypnout hudbu z jiné appky: nic nehraje přes <audio>, iPhone má režim „ambient“, hlasovka jde přes Web Audio
+        import base64, io, math, struct, wave as wavelib
+        buf = io.BytesIO(); w = wavelib.open(buf, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+        w.writeframes(b''.join(struct.pack('<h', int(9000 * math.sin(i / 3))) for i in range(8000 * 3))); w.close()
+        VOICE = (";(()=>{const mk=supabase.createClient;supabase.createClient=(...a)=>{const c=mk(...a),r=c.rpc;c.rpc=(n,x)=>n==='queero_voice_data'?Promise.resolve({data:{mime:'audio/wav',audio:'" + base64.b64encode(buf.getvalue()).decode()
+                 + "'},error:null}):r(n,x);return c};Object.assign(mockMessages[0],{kind:'voice',body:'',voice_id:'v1'})})();")
+        ctx, pg = page(b, 390, mobile=True, mock=FULL + VOICE, init='''window.elPlays=0;const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){elPlays++;return play.call(this)};
+          window.started=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){started.push([this.buffer.duration,a[1]||0]);return start.apply(this,a)};
+          Object.defineProperty(navigator,'audioSession',{value:{type:'auto'},configurable:true});''')
+        go(pg, '/app/#okoli', 700)
+        pg.click('.d-view-head h1'); pg.wait_for_timeout(500); pg.click('.d-view-head h1')
+        alert_ok = pg.evaluate('NexoMobile.preview()'); pg.wait_for_timeout(200)
+        check('zvuk: upozornění hraje a hudbu nevypne', alert_ok and pg.evaluate("elPlays===0 && navigator.audioSession.type==='ambient' && started.some(x=>x[0]>.3)"), str(pg.evaluate('[elPlays,started]')))
+        go(pg, '/app/#zpravy/00000000-0000-4000-8000-000000000000', 900)
+        pg.click('[data-d=voice-play]'); pg.wait_for_timeout(700)
+        check('hlasová zpráva: jedním klepnutím hraje vedle hudby', pg.locator('.qx-player button.on').count() == 1 and pg.evaluate("elPlays===0 && !document.querySelector('audio') && Number(document.querySelector('.qx-player input').value)>.2 && document.querySelectorAll('.qx-wave i.done').length>0") and not pg.errors, '; '.join(pg.errors[:2]))
+        pg.click('[data-d=voice-play]'); pg.wait_for_timeout(150); at = float(pg.input_value('.qx-player input')); pg.wait_for_timeout(300)
+        paused = float(pg.input_value('.qx-player input')) == at > 0 and pg.locator('.qx-player button.on').count() == 0
+        pg.click('[data-d=voice-play]'); pg.wait_for_timeout(200)
+        check('hlasová zpráva: pauza a pokračování', paused and abs(pg.evaluate('started.at(-1)[1]') - at) < .05)
+        pg.evaluate("(()=>{const r=document.querySelector('.qx-player input');r.value=2.6;r.dispatchEvent(new Event('input',{bubbles:true}));r.dispatchEvent(new Event('change',{bubbles:true}))})()"); pg.wait_for_timeout(250)
+        moved = abs(pg.evaluate('started.at(-1)[1]') - 2.6) < .05; pg.wait_for_timeout(700)
+        check('hlasová zpráva: posun a konec', moved and pg.locator('.qx-player button.on').count() == 0 and float(pg.input_value('.qx-player input')) == 0 and not pg.errors)
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)
