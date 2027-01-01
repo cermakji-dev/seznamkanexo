@@ -307,41 +307,59 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       <h2>Prodej vstupenky</h2><p class="muted">${esc(e.title)}</p>
       <label class="field"><span>E-mail účtu Queero</span><input name="email" type="email" required inputmode="email" autocapitalize="none" spellcheck="false"></label>
       <fieldset><legend>Počet</legend>${[1, 2, 3, 4].map((n) => `<label><input type="radio" name="qty" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</fieldset>
-      <label class="field"><span>Cena za kus v Kč (jen u akce bez ceny)</span><input name="price" type="number" min="0" max="10000" inputmode="numeric"></label>
+      <label class="field" id="dPrice" hidden><span>Akce nemá cenu. Kolik za kus? (Kč)</span><input name="price" type="number" min="0" max="10000" inputmode="numeric"></label>
       <div id="dSale" aria-live="polite"></div>
-      <button class="btn btn-grad btn-block" id="dSellGo">Zkontrolovat</button>
     </form>`, 'modal-pick');
     $('#dSell input[name=email]').focus();
   }
-  function saleReset() {
-    st.sale = null;
-    const box = $('#dSale'), go = $('#dSellGo');
+  // Jakmile je e-mail celý, systém sám pozná tarif a spočítá cenu. Prodej zapíše až potvrzení.
+  const priceKey = () => `nexo-door-price-${st.event.id}`;
+  let saleT, saleSeq = 0;
+  function saleReset(delay = 450) {
+    st.sale = null; saleSeq++;
+    const box = $('#dSale');
     if (box) box.innerHTML = '';
-    if (go) { go.hidden = false; go.textContent = 'Zkontrolovat'; }
+    clearTimeout(saleT);
+    saleT = setTimeout(salePreview, delay);
   }
-  // Nejdřív ukáže, komu a za kolik, teprve potvrzení prodej zapíše.
-  async function sell(form, checkIn) {
+  function saleArgs(form) {
     const fd = new FormData(form), price = fd.get('price');
-    const args = { p_event: st.event.id, p_email: String(fd.get('email')).trim(), p_qty: Number(fd.get('qty')), p_unit_price: price === '' ? null : Number(price) };
-    const confirm = checkIn !== null;
-    if (st.busy) return;
-    st.busy = true;
-    let r;
-    try { r = await rpc('door_sell', { ...args, p_confirm: confirm, p_check_in: !!checkIn }); }
-    catch (e) { st.busy = false; const box = $('#dSale'); if (box) box.innerHTML = `<p class="w-err" role="alert">${esc(errText(e))}</p>`; return; }
-    st.busy = false;
-    if (!confirm) {
-      const box = $('#dSale');
-      if (!box) return;
-      st.sale = args;
-      $('#dSellGo').hidden = true;
-      box.innerHTML = `<dl class="door-bill"><div><dt>Kupující</dt><dd>${esc(r.name)}<small>${esc(PLANS[r.plan] || r.plan)}</small></dd></div>
-        <div class="is-total"><dt>Vybrat</dt><dd>${kc(r.total)}</dd></div></dl>
-        ${r.has ? `<p class="door-bill-note">Na tuhle akci už má ${r.has}× vstupenku.${r.pending_code ? ` <button type="button" class="link" data-a="open" data-code="${esc(r.pending_code)}">Otevřít ji</button>` : ''}</p>` : ''}
-        <button type="button" class="btn btn-grad btn-block" data-a="sell-confirm" data-in="1">Zaplaceno, pustit dovnitř</button>
-        <button type="button" class="btn btn-ghost btn-block" data-a="sell-confirm" data-in="0">Zaplaceno, přijde později</button>`;
-      return;
+    return { p_event: st.event.id, p_email: String(fd.get('email')).trim(), p_qty: Number(fd.get('qty')), p_unit_price: price === '' ? null : Number(price) };
+  }
+  async function salePreview() {
+    const form = $('#dSell');
+    if (!form || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.elements.email.value.trim())) return;
+    const args = saleArgs(form), seq = ++saleSeq;
+    let r, failed;
+    try { r = await rpc('door_sell', { ...args, p_confirm: false, p_check_in: false }); } catch (e) { failed = e; }
+    const box = $('#dSale');
+    if (seq !== saleSeq || !box) return; // mezitím se údaje změnily
+    if (failed) { box.innerHTML = `<p class="w-err" role="alert">${esc(errText(failed))}</p>`; return; }
+    // Akce bez ceny: ukázat pole a nabídnout částku, za kterou se na ni prodávalo naposledy.
+    const field = $('#dPrice');
+    if (args.p_unit_price === null && !r.unit && field.hidden) {
+      field.hidden = false;
+      let last = ''; try { last = localStorage.getItem(priceKey()) || ''; } catch { /* */ }
+      if (last) { form.elements.price.value = last; saleReset(0); return; }
     }
+    st.sale = args;
+    const saved = r.unit * args.p_qty - r.total;
+    box.innerHTML = `<dl class="door-bill"><div><dt>Kupující</dt><dd>${esc(r.name)}<small>${r.plan === 'plus' ? 'Má Queero+' : 'Bez Queero+'}</small></dd></div>
+      ${saved > 0 ? `<div><dt>Sleva Queero+ na jednu vstupenku</dt><dd>−${kc(saved)}</dd></div>` : ''}
+      <div class="is-total"><dt>Vybrat</dt><dd>${kc(r.total)}</dd></div></dl>
+      ${r.has ? `<p class="door-bill-note">Na tuhle akci už má ${r.has}× vstupenku.${r.pending_code ? ` <button type="button" class="link" data-a="open" data-code="${esc(r.pending_code)}">Otevřít ji</button>` : ''}</p>` : ''}
+      <button type="button" class="btn btn-grad btn-block" data-a="sell-confirm" data-in="1">Zaplaceno, pustit dovnitř</button>
+      <button type="button" class="btn btn-ghost btn-block" data-a="sell-confirm" data-in="0">Zaplaceno, přijde později</button>`;
+  }
+  async function sell(checkIn) {
+    if (st.busy || !st.sale) return;
+    st.busy = true;
+    const args = st.sale;
+    let r;
+    try { r = await rpc('door_sell', { ...args, p_confirm: true, p_check_in: checkIn }); }
+    catch (e) { st.busy = false; const box = $('#dSale'); if (box) box.innerHTML = `<p class="w-err" role="alert">${esc(errText(e))}</p>`; return; }
+    st.busy = false; st.sale = null;
+    if (args.p_unit_price !== null) { try { localStorage.setItem(priceKey(), args.p_unit_price); } catch { /* */ } }
     closeModal(); beep('ok');
     toast(`Prodáno: ${esc(r.name)}, ${kc(r.total)}. Vstupenka ${esc(r.code)}`);
     refreshCounts();
@@ -440,7 +458,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       }
       case 'open': closeModal(); verify(el.dataset.code); break;
       case 'sell': sellModal(); break;
-      case 'sell-confirm': if (st.sale) await sell($('#dSell'), el.dataset.in === '1'); break;
+      case 'sell-confirm': await sell(el.dataset.in === '1'); break;
       case 'checkin': el.disabled = true; await verify(el.dataset.code, true, true); break;
       case 'next': hideResult(); break;
     }
@@ -450,7 +468,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   });
   let searchT;
   document.addEventListener('input', (e) => {
-    if (e.target.closest('#dSell')) saleReset(); // změna údajů ruší zkontrolovanou cenu
+    if (e.target.closest('#dSell')) saleReset(); // po každé změně se cena spočítá znovu
     if (e.target.closest('#dSearch')) {
       st.q = e.target.value;
       clearTimeout(searchT); searchT = setTimeout(() => loadGuests().then(drawList), 250);
@@ -460,7 +478,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     const f = ev.target;
     if (!['dLogin', 'dCode', 'dSearch', 'dSell'].includes(f.id)) return;
     ev.preventDefault();
-    if (f.id === 'dSell') { await sell(f, null); return; }
+    if (f.id === 'dSell') { saleReset(0); return; }
     if (f.id === 'dSearch') { st.q = f.q.value; await loadGuests(); drawList(); return; }
     if (f.id === 'dCode') {
       const code = f.code.value.trim();
