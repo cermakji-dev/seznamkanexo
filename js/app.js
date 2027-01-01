@@ -326,7 +326,7 @@
     komunita(params) { return community({live,esc,venueName,venueRoute,params,venuePhoto}); },
     home() {
       return `
-      <div class="pride-corner" aria-hidden="true"></div>
+      <div class="pride-corner" aria-hidden="true">${['#ff2a2a', '#ff9500', '#fff01f', '#2bff6a', '#2f8bff', '#c14dff'].map((c, i) => `<i style="--laser:${c};--n:${i}"></i>`).join('')}</div>
       <section class="container h-hero">
         <h1 class="h-claim">${esc(C.home.claim)}</h1>
         <div class="h-brand">

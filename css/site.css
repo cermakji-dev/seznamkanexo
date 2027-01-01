@@ -361,11 +361,14 @@ html:is([data-theme=light], [data-theme=color]) .site { --heaven: #88336f; --pit
 .site .v-head .v-name,.site .qc-page>h1,.site .page h1.v-name,.site h1.v-name{font-size:clamp(40px,6vw,76px);font-weight:500;letter-spacing:-.035em;line-height:1.04}
 .site .sec-title,.site .qc-cover h2,.site .qc-page>h2{font-size:clamp(22px,3vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2}
 
-/* Decentní duhový pruh šikmo v pravém horním rohu úvodní stránky. */
-.pride-corner { position: absolute; top: 68px; right: 0; width: 220px; height: 220px; overflow: hidden; pointer-events: none; opacity: .85; }
-.pride-corner::before { content: ''; position: absolute; top: 56px; right: -90px; width: 340px; height: 18px; transform: rotate(45deg);
-  background: linear-gradient(#e40303 0 16.66%, #ff8c00 0 33.33%, #ffed00 0 50%, #008026 0 66.66%, #24408e 0 83.33%, #732982 0); }
-@media (max-width: 700px) { .pride-corner { top: 64px; width: 96px; height: 96px; } .pride-corner::before { top: 24px; right: -44px; width: 160px; height: 12px; } }
+/* Duhové neonové lasery šikmo v pravém horním rohu úvodní stránky, mezi barvami je tma. */
+.pride-corner { position: absolute; top: 68px; right: 0; width: 260px; height: 260px; overflow: hidden; pointer-events: none; }
+.pride-corner i { position: absolute; top: calc(130px - 1px); left: calc(130px - 220px); width: 440px; height: 2px; border-radius: 2px;
+  transform: translate(44px, -44px) rotate(45deg) translateY(calc((2.5 - var(--n)) * 9px));
+  background: linear-gradient(90deg, transparent, var(--laser) 22%, var(--laser) 78%, transparent);
+  box-shadow: 0 0 3px var(--laser), 0 0 7px var(--laser); }
+@media (max-width: 700px) { .pride-corner { top: 64px; width: 120px; height: 120px; }
+  .pride-corner i { top: 59px; left: -50px; width: 220px; transform: translate(22px, -22px) rotate(45deg) translateY(calc((2.5 - var(--n)) * 6px)); box-shadow: 0 0 2px var(--laser), 0 0 5px var(--laser); } }
 .h-club-photo { display: block; width: calc(100% + 2 * clamp(20px, 2.6vw, 44px)); margin: -32px calc(-1 * clamp(20px, 2.6vw, 44px)) 24px; aspect-ratio: 4 / 3; object-fit: cover; }
 .club-photo { display: block; width: 100%; max-height: 460px; object-fit: cover; border-radius: 16px; margin-bottom: 36px; }
 .qc-place-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 12px; }
