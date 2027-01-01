@@ -620,7 +620,10 @@
         action: e.source_url ? `<a class="btn btn-sm btn-ghost" href="${esc(e.source_url)}" target="_blank" rel="noopener">Na webu podniku</a>` : '' };
     }
     let action;
-    if (e.my_ticket_status) action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} Máš vstupenku</a>`;
+    if (e.my_ticket_status) {
+      const n = e.my_ticket_qty || 1;
+      action = `<a class="btn btn-sm btn-ghost" href="#ucet">${I('check')} ${n > 1 ? `Máš ${n} ${n < 5 ? 'vstupenky' : 'vstupenek'}` : 'Máš vstupenku'}</a>${canBuy(e) ? `<button class="btn btn-sm btn-ghost" data-act="book" data-id="${e.id}">Dokoupit</button>` : ''}`;
+    }
     else if (!live.session) action = `<button class="btn btn-sm btn-grad" data-act="login">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
     else if (e.members_only && !isPlus()) action = `<a class="btn btn-sm btn-ghost" href="#clenstvi">${I('lock')} Jen Queero+</a>`;
     else if (prio && !isPlus()) action = `<span class="w-note">Pro nečleny od ${dmy(e.priority_until)} ${hm(e.priority_until)}</span>`;
@@ -628,6 +631,14 @@
     else action = `<button class="btn btn-sm btn-grad" data-act="book" data-id="${e.id}">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>`;
     return { left, prio, action, price: `${e.my_price !== e.price_czk ? `<s>${kc(e.price_czk)}</s>` : ''}<b>${e.my_price ? kc(e.my_price) : 'Zdarma'}</b>` };
   }
+  // Kolik vstupenek jde teď koupit. Členská přednost a akce jen pro členy dávají jednu.
+  function maxTickets(e) {
+    const mine = e.my_ticket_qty || 0;
+    const single = e.members_only || (e.priority_until && dt(e.priority_until).getTime() > Date.now());
+    const left = e.capacity ? e.capacity - e.taken : 4;
+    return Math.max(0, Math.min(4, left, (single ? 1 : 8) - mine));
+  }
+  const canBuy = (e) => e.bookable !== false && maxTickets(e) > 0 && dt(e.starts_at).getTime() > Date.now();
   function eventTags(e, prio) {
     if (e.bookable === false) return '';
     return `<div class="ev-tags"><span class="tag">${esc(e.category)}</span>${e.members_only ? `<span class="tag gold">${I('lock', 'ic-xs')} Jen pro členy</span>` : ''}${prio ? `<span class="tag gold">Členové mají přednost do ${dmy(e.priority_until)}</span>` : ''}</div>`;
@@ -790,14 +801,15 @@
       case 'book': {
         const e = (live.events || []).find((x) => x.id === id);
         if (!e) break;
-        const left = e.capacity ? Math.max(0, e.capacity - e.taken) : 4;
-        const max = Math.min(4, left);
+        const max = maxTickets(e), discounted = e.my_price !== e.price_czk;
+        if (!max) break;
         modal(`<form class="w-book" id="wBook" data-id="${e.id}">
           <h2>${esc(e.title)}</h2>
           <p class="muted">${venueName[e.venue]}, ${dayShort(e.starts_at)} ${dmy(e.starts_at)} v ${hm(e.starts_at)}</p>
           <div class="row-between buy-row"><span>Počet vstupenek</span>
-            <select name="qty" id="wQty" data-price="${e.my_price}">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></div>
-          <div class="row-between"><span>Cena za vstup</span><b>${e.my_price ? kc(e.my_price) : 'Zdarma'}${e.my_price !== e.price_czk ? ` <span class="muted small">(běžně ${kc(e.price_czk)})</span>` : ''}</b></div>
+            <select name="qty" id="wQty" data-price="${e.my_price}" data-full="${e.price_czk}">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('')}</select></div>
+          <div class="row-between"><span>${discounted ? 'Tvoje cena s Queero+' : 'Cena za vstup'}</span><b>${e.my_price ? kc(e.my_price) : 'Zdarma'}${discounted ? ` <span class="muted small">(běžně ${kc(e.price_czk)})</span>` : ''}</b></div>
+          ${discounted && max > 1 ? `<div class="row-between"><span>Každá další</span><b>${kc(e.price_czk)}</b></div><p class="muted small">Výhody Queero+ platí na jednu vstupenku.</p>` : ''}
           ${e.my_price ? `<div class="row-between"><span>Celkem</span><b id="wTotal">${kc(e.my_price)}</b></div>` : ''}
           <p class="muted small">${e.my_price ? 'Platí se na místě u vstupu, hotově nebo kartou. ' : ''}Po rezervaci dostaneš kód a QR, který ukážeš u dveří. Rezervaci můžeš do začátku akce zrušit v účtu.</p>
           <button class="btn btn-grad btn-block">${e.my_price ? 'Rezervovat' : 'Registrovat'}</button>
@@ -896,7 +908,7 @@
   document.addEventListener('change', (ev) => {
     if (ev.target.id === 'wQty') {
       const tot = $('#wTotal');
-      if (tot) tot.textContent = kc(Number(ev.target.dataset.price) * Number(ev.target.value));
+      if (tot) tot.textContent = kc(Number(ev.target.dataset.price) + Number(ev.target.dataset.full) * (Number(ev.target.value) - 1));
     }
   });
 
