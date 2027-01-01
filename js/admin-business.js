@@ -146,5 +146,5 @@ window.QueeroAdminBusiness = (ctx) => {
       return sb.rpc('partner_save_info', { p_venue: venue, p_value: value });
     }, 'Uloženo, na webu po obnovení.');
   });
-  return { adsView, venuesView };
+  return { adsView, venuesView, load: ready };
 };

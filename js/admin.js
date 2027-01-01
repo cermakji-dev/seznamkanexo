@@ -251,6 +251,8 @@
     if (!st.stats) { load('stats', () => rpc('admin_stats')); return pageHead('Přehled') + loadingView('Načítám přehled…'); }
     if(can('admin')&&st.access===null&&!errors.access)load('access',()=>rpc('queero_access_closed'));
     if(st.operations===null&&!errors.operations)load('operations',async()=>{const t=performance.now();const data=await rpc('queero_admin_operations');return {...data,latency:Math.round(performance.now()-t)};});
+    if(can('admin')&&st.biz===null&&!errors.biz)biz.load();
+    const adsWaiting = st.biz ? st.biz.ads.filter(a=>a.status==='pending').length : null;
     const s = st.stats, p = s.plans || {};
     const tile = (ic,label,value,note='',href='') => {
       const tag=href?'a':'div';
@@ -273,6 +275,7 @@
           ${days.length?`<ol class="a-days" style="--days:${Math.max(1,days.length)}">${days.map(d=>`<li title="${esc(dmy(d.day))}: ${num(d.n)}"><span class="a-day-n">${num(d.n)}</span><div class="a-day-track"><span class="a-day-bar" style="--h:${Math.round(Number(d.n)/max*100)}%"></span></div><span class="a-day-l">${dt(d.day).getDate()}.</span></li>`).join('')}</ol>`:'<p class="muted">Zatím nejsou žádná data.</p>'}
           <div class="a-chart-footer muted small">Ukázkové profily nejsou započítány.</div></section>
         <section class="a-panel a-work-panel"><h2>Správa komunity</h2>
+          ${can('admin')&&adsWaiting!=null?`<a href="#reklamy" class="a-work-row"><span class="grow"><b>Reklamy ke schválení</b><small>Queero Ads</small></span><span class="a-work-value">${num(adsWaiting)}</span>${I('arrowRight')}</a>`:''}
           ${can('admin','moderator')?`<a href="#nahlaseni" class="a-work-row"><span class="a-panel-icon">${I('shield')}</span><span class="grow"><b>Nahlášení</b><small>${num(s.reports_open)} otevřených</small></span><span class="a-work-value">${num(s.reports_open)}</span>${I('arrowRight')}</a>`:''}
           ${can('admin','moderator')?`<a href="#seznamka" class="a-work-row"><span class="a-panel-icon">${I('heart')}</span><span class="grow"><b>Moderace profilů</b><small>${num(s.profiles_hidden)} skrytých</small></span>${I('arrowRight')}</a>`:''}
           ${can('admin','tester')?`<a href="#testovani" class="a-work-row"><span class="a-panel-icon">${I('flame')}</span><span class="grow"><b>Testovací účty</b><small>Správa a zakládání</small></span>${I('arrowRight')}</a>`:''}
@@ -282,8 +285,8 @@
       ${group('Seznamka',tile('heart','Matche za 7 dní',num(s.matches_7d),`${num(s.matches_total)} celkem`)+tile('chat','Zprávy za 24 hodin',num(s.messages_24h),`${num(s.messages_7d)} za 7 dní`)+tile('bolt','Tapy za 7 dní',num(s.taps_7d))+tile('shield','Otevřená nahlášení',num(s.reports_open),'',can('admin','moderator')?'#nahlaseni':''))}
       <section class="a-panel"><div class="a-panel-head"><div><h2>Provoz Queero</h2><p class="muted small">Aktuální kontrola připojení k databázi, nikoli historie dostupnosti.</p></div><button class="btn btn-ghost btn-sm" data-a="reload-operations">${I('refresh')} Zkontrolovat</button></div>
         ${st.operations?`<div class="a-tiles">${tile('check','Databáze dostupná',num(st.operations.latency)+' ms',esc(new Date(st.operations.at).toLocaleTimeString('cs-CZ')))}${tile('mic','Hlasové zprávy za 24 h',num(st.operations.voice_24h))}${tile('image','Aktivní momentky',num(st.operations.moments_active))}</div>
-        ${can('admin')?`<div class="a-work-row"><span class="grow"><b>Hlasové zprávy</b><small>${st.operations.flags.voice?'Povoleno':'Vypnuto pro nové zprávy'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="voice" data-enabled="${!st.operations.flags.voice}">${st.operations.flags.voice?'Vypnout':'Zapnout'}</button></div>
-        <div class="a-work-row"><span class="grow"><b>Přidávání momentek</b><small>${st.operations.flags.moments?'Povoleno':'Vypnuto pro nové momentky'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="moments" data-enabled="${!st.operations.flags.moments}">${st.operations.flags.moments?'Vypnout':'Zapnout'}</button></div>`:''}`:`<p class="muted">${errors.operations?'Kontrola se nezdařila.':'Načítám stav…'}</p>`}
+        ${can('admin')?`<div class="a-work-row"><span class="grow"><b>Hlasové zprávy</b><small>${st.operations.flags?.voice?'Povoleno':'Vypnuto pro nové zprávy'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="voice" data-enabled="${!st.operations.flags?.voice}">${st.operations.flags?.voice?'Vypnout':'Zapnout'}</button></div>
+        <div class="a-work-row"><span class="grow"><b>Přidávání momentek</b><small>${st.operations.flags?.moments?'Povoleno':'Vypnuto pro nové momentky'}</small></span><button class="btn btn-ghost btn-sm" data-a="runtime-feature" data-id="moments" data-enabled="${!st.operations.flags?.moments}">${st.operations.flags?.moments?'Vypnout':'Zapnout'}</button></div>`:''}`:`<p class="muted">${errors.operations?'Kontrola se nezdařila.':'Načítám stav…'}</p>`}
       </section>
       ${group('Akce a členství',tile('calendar','Nadcházející akce',num(s.events_upcoming),'',can('admin')?'#akce':'')+tile('ticket','Rezervované vstupy',num(s.tickets_upcoming),`${num(s.tickets_unpaid)} platí u vstupu`)+tile('qr','Odbaveno za 30 dní',num(s.checked_in_30d),kc(s.revenue_30d||0))+tile('gem','Členové Queero+',num(p.plus||0),`${num(p.adfree)} Ad-Free, ${num(p.free)} Free`))}
     </section>`;

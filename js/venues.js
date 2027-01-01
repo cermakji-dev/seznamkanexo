@@ -2,7 +2,7 @@
 window.QueeroVenues = {
   names: { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', b52: 'B52 bar', pianobar: 'Piano Bar', saints: 'The Saints', flirt: 'Café Bar Flirt', hacko: 'Bar Club H46', butbar: 'BUT Bar', lemon: 'Lemon Music Club', ikarus: 'Bar Ikarus', qcafe: 'Q Café', kacecko: 'KáCéčko', triocasci: 'Tři ocásci', stud: 'STUD', ostrava: 'Ostravský měsíc hrdosti' },
   clubs: ['heaven', 'pitch', 'friends'],
-  places: { web: 'Úvodní stránka', komunita: 'Komunita', dating: 'Seznamka' },
+  places: { web: 'Úvod a Místa', komunita: 'Komunita', dating: 'Seznamka' },
   fields(v) {
     return this.clubs.includes(v)
       ? [['short', 'Krátký popis na úvodní kartě', 'line'], ['lead', 'Popis na stránce klubu', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web (https://…)', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text']]

@@ -142,9 +142,7 @@
   const NAV = [
     ['seznamka', 'Seznamka', 'heart'],
     ['komunita', 'Komunita', 'compass'],
-    ['heaven', 'Heaven', 'cocktail'],
-    ['pitch', 'The Pitch', 'ticket'],
-    ['friends', 'Friends', 'users'],
+    ['mista', 'Místa', 'pin'],
     ['clenstvi', 'Členství', 'gem'],
   ];
   // Popisek účtu z minula, aby lišta při otevření neposkočila z „Přihlásit“ na jméno.
@@ -158,9 +156,10 @@
   function saveChip(c) { try { localStorage.setItem('nexo-chip', JSON.stringify(c)); } catch {} }
   function renderChrome(route) {
     const href = (r) => (r === 'seznamka' ? 'app/' : `#${r}`);
-    $('#nav').innerHTML = NAV.map(([r, l]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${l}</a>`).join('');
-    const tabs = [['', 'Domů', 'home'], ...NAV.slice(0, 2), NAV.at(-1), ['ucet', 'Účet', 'user']];
- $('#tabbar').innerHTML = tabs.map(([r, l, ic]) => `<a href="${href(r)}" class="${route === r ? 'active' : ''}">${I(ic)}<span>${l}</span></a>`).join('');
+    const section = VENUE_TITLE[route] ? 'mista' : route; // stránky klubů patří pod Místa
+    $('#nav').innerHTML = NAV.map(([r, l]) => `<a href="${href(r)}" class="${section === r ? 'active' : ''}">${l}</a>`).join('');
+    const tabs = [['', 'Domů', 'home'], ...NAV.slice(0, 3), ['ucet', 'Účet', 'user']];
+ $('#tabbar').innerHTML = tabs.map(([r, l, ic]) => `<a href="${href(r)}" class="${section === r ? 'active' : ''}">${I(ic)}<span>${l}</span></a>`).join('');
     const chip = $('#planChip');
     const early = !live.booted && !live.session && readChip();
     if (early) {
@@ -178,6 +177,46 @@
       if (a) saveChip({ user: live.session.user.id, label, plan: curPlan(), plus: isPlus() });
     }
     chip.setAttribute('aria-label', chip.textContent.trim() === 'Queero+' ? 'Účet Queero+' : (chip.textContent.trim() || 'Účet'));
+  }
+
+  /* ---------- Místa: přehled všech podniků ---------- */
+  const CITIES = ['Praha', 'Brno', 'Ostrava'];
+  const KINDS = { kluby: 'Kluby', bary: 'Bary a kavárny', spolky: 'Centra a spolky' };
+  const SPOLKY = ['KáCéčko', 'STUD', 'Ostravský měsíc hrdosti'];
+  function directory() {
+    const list = [
+      ...clubs().map((c) => ({ city: 'Praha', kind: 'kluby', name: c.t, address: c.where, copy: c.lead, today: c.today, photo: c.v, url: `#${c.v}`, action: 'Program' })),
+      ...venuePlaces().map(([city, title, address, copy, url, hours]) => ({ city, kind: SPOLKY.includes(title) ? 'spolky' : 'bary', name: title, address, copy, hours, photo: placeKeys[title], url, action: 'Web' })),
+    ];
+    return list.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
+  }
+  function placesPage(params) {
+    const city = CITIES.includes(params.get('mesto')) ? params.get('mesto') : '';
+    const kind = Object.hasOwn(KINDS, params.get('typ')) ? params.get('typ') : '';
+    const all = directory();
+    const href = (c, k) => { const q = new URLSearchParams({ ...(c && { mesto: c }), ...(k && { typ: k }) }).toString(); return `#mista${q ? `?${q}` : ''}`; };
+    const filter = (label, items, current, to) => `<nav class="m-filter" aria-label="${label}">${[['', 'Vše'], ...items].map(([k, t]) => `<a href="${to(k)}" ${current === k ? 'aria-current="true"' : ''}>${t}</a>`).join('')}</nav>`;
+    const row = (p) => {
+      const out = p.url.startsWith('#') ? '' : ' target="_blank" rel="noopener"';
+      const today = p.today ? (p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${p.today}`) : p.hours;
+      return `<li class="m-row">
+        <div class="m-main"><h3><a href="${esc(p.url)}"${out}>${esc(p.name)}</a></h3><p>${esc(p.copy)}</p></div>
+        <div class="m-facts"><span>${esc(p.address)}</span>${today ? `<span>${esc(today)}</span>` : ''}
+          <span class="m-links"><a class="link" href="${esc(p.url)}"${out}>${p.action}</a>${p.address.includes(',') ? `<a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.name}, ${p.address}`)}" target="_blank" rel="noopener">Mapa</a>` : ''}</span></div>
+        ${venuePhoto(p.photo, 'm-photo')}
+      </li>`;
+    };
+    const groups = CITIES.filter((c) => !city || c === city).map((c) => {
+      const rows = all.filter((p) => p.city === c && (!kind || p.kind === kind));
+      return rows.length ? `<section class="m-city"><h2>${c}<small>${rows.length}</small></h2><ul>${rows.map(row).join('')}</ul></section>` : '';
+    }).join('');
+    return `<section class="container page m-page">
+      <header class="m-head"><h1>Místa</h1><p>Kluby, bary, kavárny a spolky pro queer komunitu v Praze, Brně a Ostravě.</p></header>
+      <div class="m-filters">${filter('Město', CITIES.map((c) => [c, c]), city, (c) => href(c, kind))}${filter('Typ místa', Object.entries(KINDS), kind, (k) => href(city, k))}</div>
+      <div class="m-ads" data-ad-list="web"></div>
+      ${groups || '<p class="muted">Tomuhle výběru zatím nic neodpovídá.</p>'}
+      <p class="m-foot">Chybí tu nějaké místo, nebo chceš inzerovat? <a class="link" href="#provozovatel">Napiš nám</a> · <a class="link" href="podniky/">Pro podniky</a></p>
+    </section>`;
   }
 
   /* ---------- Stránky ---------- */
@@ -332,6 +371,7 @@
 }
   const views = {
     komunita(params) { return community({live,esc,venueName,venueRoute,params,venuePhoto,list:venuePlaces()}); },
+    mista(params) { return placesPage(params); },
     home() {
       return `
       <div class="pride-corner" aria-hidden="true">${['#ff2a2a', '#ff9500', '#fff01f', '#2bff6a', '#2f8bff', '#c14dff'].map((c, i) => `<i style="--laser:${c};--n:${i}"></i>`).join('')}</div>
@@ -350,7 +390,7 @@
 
       ${clubCarousel()}
       <div class="container" data-ad-slot="web"></div>
-      <p class="container h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
+      <p class="container h-more"><a class="link" href="#mista">Všechna místa</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
 
       <section class="container h-sec h-split">
         <h2>${esc(C.home.dating_title)}</h2>
@@ -747,11 +787,13 @@
     const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
       <header class="club-band is-${v}"><div class="container">
-          ${venuePhoto(v, 'club-photo')}<h1 class="club-name">${VENUE_TITLE[v]}</h1>
+          <a class="link m-back" href="#mista">← Všechna místa</a>
+          <h1 class="club-name">${VENUE_TITLE[v]}</h1>
           <p class="v-lead">${esc(V.lead)}</p>
           <dl class="v-facts">${facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>
       </div></header>
       <section class="container page is-${v}">
+        ${venuePhoto(v, 'club-photo')}
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
         <h2 class="sec-title">Program</h2>

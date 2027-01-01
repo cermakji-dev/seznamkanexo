@@ -492,3 +492,30 @@ body.admin::after {display:none!important;}
 
 .admin input::placeholder {text-overflow:ellipsis;}
 .admin :is(.a-day-n,.a-day-l,.a-bottom-n) {font-size:11px;}
+
+/* Střídmý vzhled: linky místo krabiček, žádné ozdobné ikony, menší zaoblení. */
+.admin .a-panel-icon,.admin .a-tile-icon {display:none;}
+.admin .btn {border-radius:6px;}
+.admin .a-h {font-weight:500;}
+.admin .a-sidebar {background:none;border:0;border-right:1px solid var(--a-border);border-radius:0;padding:4px 14px 8px 0;}
+.admin .a-sidebar .a-tabs a {min-height:36px;padding:7px 10px;border-radius:5px;}
+.admin .a-sidebar .a-tabs a.on {box-shadow:none;}
+.admin .a-nav-label {font-weight:500;}
+.admin .a-tiles,.admin .a-biz-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--a-border);border:0;border-block:1px solid var(--a-border);padding-block:1px;}
+.admin .a-tile,.admin a.a-tile,.admin .a-biz-kpi {border:0;border-radius:0;background:var(--a-bg);min-height:0;padding:14px 16px 14px 2px;gap:4px;align-content:start;}
+.admin a.a-tile:hover {background:var(--a-hover);}
+.admin .a-tile-v,.admin .a-biz-kpi b {font:500 28px/1.15 var(--display);}
+.admin .a-panel {background:none;border:0;border-top:1px solid var(--a-text);border-radius:0;padding:14px 0 0;}
+.admin .a-panel+.a-panel,.admin .a-dashboard>.a-panel {margin-top:28px;}
+.admin .a-dashboard-detail {gap:32px;margin-top:28px;}
+.admin .a-dashboard-detail>.a-panel {margin-top:0;}
+.admin .a-access-strip {background:none;border-width:0 0 1px;border-radius:0;padding:10px 0;}
+.admin .a-card,.admin .a-content,.admin .a-prof,.admin .a-import,.admin .a-table-wrap {border-radius:6px;box-shadow:none;}
+.admin .a-table-wrap {background:none;border-width:1px 0;border-radius:0;}
+.admin .a-table th {background:none;font-weight:500;}
+.admin .a-seg,.admin .a-biz-search {border-radius:6px;}
+@media(max-width:860px){.admin .a-sidebar {border:0;padding:0;}.admin .nav-open .a-sidebar:not([hidden]) {background:var(--a-surface);padding:14px;}}
+.admin .a-tiles,.admin .a-biz-kpis {gap:0 24px;background:none;border-block:0;border-top:1px solid var(--a-border);padding:0;}
+.admin .a-tile,.admin a.a-tile,.admin .a-biz-kpi {background:none;border-bottom:1px solid var(--a-border);padding:12px 0 14px;}
+.admin a.a-tile:hover {background:none;border-bottom-color:var(--a-accent);}
+.admin .a-biz-kpis {margin-bottom:20px;}
