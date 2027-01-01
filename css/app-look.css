@@ -112,3 +112,13 @@ html[data-theme] body.dating-app .d-main :is(.chip,.d-chk span):not(.q-sort *,.d
 
 /* Pořadí profilu slyší jen čtečka obrazovky */
 #dProfilePosition { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+
+/* Přepínání fotek: šipky pohodlné na palec, jméno vedle nich se nezalomí */
+html[data-theme] body.dating-app .d-gallery-controls { gap:4px; padding:4px; }
+html[data-theme] body.dating-app .d-gallery-controls .icon-btn { width:44px; height:44px; }
+html[data-theme] body.dating-app .d-gallery-controls span { min-width:28px; text-align:center; font-variant-numeric:tabular-nums; }
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-gallery-controls { padding:0; gap:0; }
+  html[data-theme] body.dating-app .d-gallery-controls .icon-btn { width:40px; }
+  html[data-theme] body.dating-app .d-profile-media:has(.d-gallery-controls) .d-profile-caption { padding-right:126px; }
+}
