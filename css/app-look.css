@@ -122,3 +122,18 @@ html[data-theme] body.dating-app .d-gallery-controls span { min-width:28px; text
   html[data-theme] body.dating-app .d-gallery-controls .icon-btn { width:40px; }
   html[data-theme] body.dating-app .d-profile-media:has(.d-gallery-controls) .d-profile-caption { padding-right:126px; }
 }
+
+/* Swipe: pohyb jen přes transform a opacity, ať je plynulý i na slabším telefonu */
+html[data-theme] body.dating-app .deck .pcard { filter:none; box-shadow:none; transition:transform 280ms cubic-bezier(.2,.8,.2,1); will-change:transform; }
+html[data-theme] body.dating-app .deck .pcard::after { content:''; position:absolute; inset:0; z-index:4; background:#0b0a0c; opacity:0; transition:opacity 280ms ease-out; pointer-events:none; }
+html[data-theme] body.dating-app .deck .pcard:not(.top,.is-gone)::after { opacity:.5; }
+html:is([data-theme=light],[data-theme=color]) body.dating-app .deck .pcard:not(.top,.is-gone)::after { opacity:.18; }
+html[data-theme] body.dating-app .deck .pcard.is-gone { pointer-events:none; z-index:2; }
+html[data-theme] body.dating-app .stamp { color:#fff; text-shadow:none; background:#0b0a0c; border-radius:8px; padding:8px 16px; font-size:26px; line-height:1.1; letter-spacing:-.02em; }
+html[data-theme] body.dating-app .stamp-like { background:#7b2a62; }
+html[data-theme] body.dating-app .modal-profile > .d-profile-detail { will-change:transform; }
+@media(max-width:720px) { html[data-theme] body.dating-app .modal-root:has(.modal-profile) .modal-backdrop { -webkit-backdrop-filter:none; backdrop-filter:none; } }
+/* Odcházející profil zůstane ležet přes celé okno, dokud neodjede */
+html[data-theme] body.dating-app .modal-profile > .d-profile-detail.d-profile-leaving { position:absolute; inset:0; width:100%; height:100%; }
+/* Karta při swipu odletí až za okraj displeje */
+@media(max-width:720px) { html[data-theme] body.dating-app .d-shell .d-main:has(> .d-swipe) { width:calc(100% + 28px); max-width:none; margin-inline:-14px; padding-inline:14px; } }

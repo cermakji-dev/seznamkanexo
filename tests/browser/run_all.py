@@ -254,6 +254,39 @@ def main():
         check('profil: stažení dolů zavře a uklidí', not opened() and pg.evaluate("document.body.style.overflow") == '' and not pg.errors, '; '.join(pg.errors[:2]))
         ctx.close()
 
+        # 3g2) Plynulost: pomalý server nesmí zdržet další profil ani další kartu
+        SLOW = PHOTOS + """;(()=>{window.sent=[];window.failSwipe=false;const mk=supabase.createClient;supabase.createClient=(...a)=>{const c=mk(...a),r=c.rpc;c.rpc=(n,x)=>{
+          if(n==='swipe'){sent.push([x.p_target.slice(-2),x.p_liked]);return new Promise(k=>setTimeout(()=>k(failSwipe?{data:null,error:{message:'Zkus to znovu'}}:{data:false,error:null}),400));}
+          return n==='profile_cards'?new Promise(k=>setTimeout(k,400)).then(()=>r.call(c,n,x)):r.call(c,n,x);};return c;};})();"""
+        ctx, pg = page(b, 390, mobile=True, mock=SLOW)
+        cdp = ctx.new_cdp_session(pg)
+        go(pg, '/app/#okoli')
+        pg.click('.d-person-card .d-tile'); pg.wait_for_selector('#modal.open .d-profile-detail'); pg.wait_for_timeout(600)
+        drag(300, 620, -170, 5); pg.wait_for_timeout(120)
+        quick = pos()
+        check('profil: odcházející člověk odjíždí vedle nového', pg.evaluate("(()=>{const e=document.querySelector('.d-profile-leaving');return !e||Math.abs(e.getBoundingClientRect().y-document.querySelector('.modal-profile').getBoundingClientRect().y)<2})()"))
+        drag(300, 620, -170, 5); pg.wait_for_timeout(120)
+        check('profil: další se ukáže hned, i když server odpovídá pomalu', quick.startswith('2 /'), quick)
+        pg.wait_for_timeout(900)
+        check('profil: po přechodu zůstane jen jeden a je na místě', pg.locator('.d-profile-detail').count() == 1 and pg.evaluate("Math.abs(document.querySelector('.d-profile-detail').getBoundingClientRect().x)") < 1 and not pg.errors, '; '.join(pg.errors[:2]))
+        go(pg, '/app/#swipe')
+        box = pg.locator('.deck').bounding_box()
+        check('swipe: karty jsou na střed', abs(box['x'] * 2 + box['width'] - 390) < 2 and box['width'] > 350, str(box))
+        top = lambda: pg.evaluate("document.querySelector('.pcard.top').dataset.id.slice(-2)")
+        pg.evaluate("window.second=[...document.querySelectorAll('.pcard')].at(-2)")
+        seen = []
+        for dx in (-160, 160, -160):
+            seen.append(top()); drag(200, 380, dx, 0); pg.wait_for_timeout(60)
+        check('swipe: další karta je připravená a nepřestavuje se', seen == ['00', '01', '02'] and top() == '03', str(seen))
+        pg.wait_for_timeout(1500)
+        check('swipe: rychlé tahy odejdou popořadě a každý jednou', pg.evaluate('sent') == [['00', False], ['01', True], ['02', False]], str(pg.evaluate('sent')))
+        check('swipe: odletěné karty po sobě uklidí', pg.locator('.pcard').count() == 3 and pg.locator('.pcard.is-gone').count() == 0)
+        pg.evaluate("const q=document.querySelector('.round-like');q.click();q.click()"); pg.wait_for_timeout(700)
+        check('swipe: dvojklik nerozhodne o dvou lidech', len(pg.evaluate('sent')) == 4 and top() == '04', str(pg.evaluate('sent')))
+        pg.evaluate('failSwipe=true'); drag(200, 380, 160, 0); pg.wait_for_timeout(700)
+        check('swipe: když server odmítne, karta se vrátí', top() == '04' and not pg.errors, top())
+        ctx.close()
+
         # 3h) První otevření: přihlášený vidí kostru stránky ještě před skripty, odhlášený ne; QR knihovna se dotáhne sama
         ctx, pg = page(b, 390, mobile=True, init="localStorage.setItem('sb-test-auth-token','{}');")
         held = []

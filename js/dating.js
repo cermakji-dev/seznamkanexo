@@ -978,9 +978,14 @@
     st.deckRequest = null;
     if (owner !== uid() || mode !== st.deckMode || previous !== st.deck || st.swipePending || key !== JSON.stringify(withExplore({ ...st.filters, looking: mode ? [mode] : st.filters.looking }))) return;
     const { data, error } = result;
-    if (error) { toast(esc(errText(error))); st.deck = []; } else st.deck = isPlus()&&st.filters.qShared?(data||[]).filter(p=>sharedInterests(p).length):data||[];
+    if (error) { toast(esc(errText(error))); st.deck = []; } else {
+      const rows = isPlus()&&st.filters.qShared?(data||[]).filter(p=>sharedInterests(p).length):data||[], ids = new Set(rows.map((p) => p.id));
+      // Kdo už v balíčku je, zůstane na svém místě, noví jdou za něj.
+      const kept = (previous || []).filter((p) => ids.has(p.id)), has = new Set(kept.map((p) => p.id));
+      st.deck = [...kept, ...rows.filter((p) => !has.has(p.id))];
+    }
     st.deck.forEach((p) => (st.people[p.id] = p));
-    if (st.view === 'swipe') draw();
+    if (st.view === 'swipe' && !(previous?.length && syncDeckCards())) draw();
   }
   // Reconnection/refresh fallback: compare live inbox snapshots, not old unread history.
   let soundSnapshot=null;
@@ -1718,17 +1723,27 @@
     }
     if (i >= 0 && ids[i + step]) await openProfile(ids[i + step], step);
   }
-  // Keep the dialog and backdrop mounted when paging through members.
-  // Decode the next first photograph in advance, with a short deadline for slow networks.
-  async function prepareProfilePhoto(p) {
-    const path = p.photos?.[0];
-    if (!path) return;
-    const image = new Image();
-    let timer;
-    const ready=photoUrl(path).then(source=>{if(!source)return;image.src=source;return typeof image.decode==='function'?image.decode().catch(()=>{}):undefined;});
-    await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,140);})]);
-    clearTimeout(timer);
+  // Sousední profily se načtou i s fotkou předem, aby přechod na nic nečekal.
+  const cardReady = new Map();
+  function warmCards(ids) {
+    const owner = uid(), want = ids.filter((id) => id && id !== owner);
+    if (!want.length) return Promise.resolve();
+    const cards = sharedRead('people:' + [...want].sort().join(','), () => sb.rpc('profile_cards', { p_ids: want }));
+    return Promise.all(want.map(async (id) => {
+      const prompt = experience.ready ? experienceRpc('queero_profile_prompt', { p_peer: id }).catch(() => undefined) : undefined;
+      const { data, error } = await cards;
+      if (error || owner !== uid()) return;
+      const row = data?.find((p) => p.id === id);
+      if (!row) { cardReady.delete(id); return null; }
+      const p = st.people[id] = { ...st.people[id], ...row }, text = await prompt;
+      if (text !== undefined) p.prompt = text;
+      const ready = { at: Date.now(), owner };
+      cardReady.set(id, ready);
+      if (p.photos?.[0]) photoUrl(p.photos[0]).then((src) => { if (src) { ready.image = new Image(); ready.image.src = src; ready.image.decode?.().catch(() => {}); } });
+      return p;
+    })).then((list) => list[0]).catch(() => undefined);
   }
+  const isWarm = (id) => { const c = cardReady.get(id); return !!c && c.owner === uid() && Date.now() - c.at < 60000 && 'is_match' in (st.people[id] || {}); };
   /* ---------- Profil na telefonu: gesta a plynulé otevření ---------- */
   const phone = () => window.matchMedia('(max-width: 720px)').matches;
   // Tažením dolů se profil zavře, do strany se přejde na dalšího člověka. Více fotek se nejdřív prolistuje.
@@ -1859,6 +1874,7 @@
     // A quick second navigation interrupts any previous animation cleanly.
     dialog.querySelectorAll('.d-profile-leaving').forEach((el) => el.remove());
     old.classList.remove('d-profile-entering');
+    old.getAnimations?.().forEach((a) => a.cancel());
     const template = document.createElement('template');
     template.innerHTML = html.trim();
     const next = template.content.firstElementChild;
@@ -1876,19 +1892,33 @@
     const drag = old.dataset.drag;
     if (drag !== undefined) {
       // Přechod tažením: nový profil přijede z té strany, kam se táhlo.
-      const o = { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
+      const o = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
       old.style.animation = next.style.animation = 'none';
       old.animate([{ transform: `translateX(${drag}px)` }, { transform: `translateX(${direction > 0 ? -100 : 100}%)` }], o);
-      next.animate([{ transform: `translateX(calc(${direction > 0 ? 100 : -100}% + ${drag}px))` }, { transform: 'none' }], { ...o, fill: 'none' });
+      const arrive = next.animate([{ transform: `translateX(calc(${direction > 0 ? 100 : -100}% + ${drag}px))` }, { transform: 'none' }], { ...o, fill: 'none' });
+      const done = () => { old.remove(); next.classList.remove('d-profile-entering'); next.style.animation = ''; };
+      arrive.finished.then(done, done);
+      return;
     }
     let timer;
     const cleanup = (ev) => {
       if (ev && ev.target !== next) return;
       clearTimeout(timer); next.removeEventListener('animationend', cleanup);
-      old.remove(); next.classList.remove('d-profile-entering'); next.style.animation = '';
+      old.remove(); next.classList.remove('d-profile-entering');
     };
     next.addEventListener('animationend', cleanup);
-    timer = setTimeout(cleanup, 230);
+    timer = setTimeout(cleanup, 600);
+  }
+  // Čerstvější údaje se do otevřeného profilu doplní na místě, bez nové animace.
+  function refreshProfileContent(p, before) {
+    const html = profileDetail(p, false), now = $('#modal.open .d-profile-detail:not(.d-profile-leaving)');
+    if (!now || html === before) return;
+    const template = document.createElement('template'); template.innerHTML = html.trim();
+    for (const part of ['.d-profile-identity', '.d-profile-caption', '.d-profile-body', '.d-profile-footer']) {
+      const a = now.querySelector(part), b = template.content.querySelector(part);
+      if (a && b && a.innerHTML !== b.innerHTML) a.replaceWith(b);
+    }
+    social.extras(p); refreshVisibleMoods();
   }
   async function openProfile(id, direction = 0, from = null) {
     if (st.profilePending?.id === id && st.profilePending.seq === st.profileSeq) return;
@@ -1896,9 +1926,12 @@
     if(st.chatOpening){st.chatSeq++;st.chatOpening=null;historyReplaceChatList();draw();}
     const pending = st.profilePending = { id, seq };
     const self = id === uid();
-    let p, asked = null;
+    let p, asked = null, late = null;
+    // Při listování se ukáže hned, co už víme; zbytek se doplní.
+    const known = direction && !self && st.people[id];
     try {
-      if (self) p = { ...st.me, id: uid(), age: st.me.age_years };
+      if (known && 'bio' in known) { p = known; if (!isWarm(id)) late = warmCards([id]); }
+      else if (self) p = { ...st.me, id: uid(), age: st.me.age_years };
       else {
         // Oba dotazy najednou, ať se profil otevře dřív.
         if (experience.ready) asked = experienceRpc('queero_profile_prompt', { p_peer: id }).catch(() => undefined);
@@ -1907,9 +1940,8 @@
         if (seq !== st.profileSeq) return;
         if (data?.[0]) p = st.people[id] = { ...st.people[id], ...data[0] };
       }
-      if(p&&experience.ready){try{const prompt=self?experience.settings.prompt:await asked;if(prompt!==undefined)p.prompt=prompt;}catch{}if(self&&experience.settings.hide_health){p.hiv_status=null;p.last_tested=null;}}
+      if(p&&experience.ready&&p!==known){try{const prompt=self?experience.settings.prompt:await asked;if(prompt!==undefined)p.prompt=prompt;}catch{}if(self&&experience.settings.hide_health){p.hiv_status=null;p.last_tested=null;}}
       if (!p) { if (seq === st.profileSeq) toast('Profil není dostupný'); return; }
-      if (direction) await prepareProfilePhoto(p);
     } catch (error) {
       if (seq === st.profileSeq) toast(esc(errText(error)));
       return;
@@ -1918,7 +1950,13 @@
     if (!self) sb.rpc('view_profile', { p_target: id });
     st.profileId = id;
     const source = direction ? null : photoSource(from, id);
-    swapProfileContent(profileDetail(p, self), direction);
+    const html = profileDetail(p, self);
+    swapProfileContent(html, direction);
+    if (late) Promise.all([late, new Promise((done) => setTimeout(done, 320))]).then(([fresh]) => {
+      if (seq !== st.profileSeq || st.profileId !== id) return;
+      if (fresh) refreshProfileContent(fresh, html);
+      else if (fresh === null) { toast('Profil není dostupný'); closeModal(); }
+    });
     if (source) flyPhoto(source);
     social.extras(p);
     refreshVisibleMoods();
@@ -1929,11 +1967,9 @@
       gallery.addEventListener('dblclick', (ev) => { if (!self && ev.target.matches('img')) { ev.preventDefault(); likeProfile(id); } });
     }
     const ids = profileList(id), index = ids.indexOf(id);
-    for (const n of [ids[index - 1], ids[index + 1]]) {
-      const path = st.people[n]?.photos?.[0];
-      if(path) photoUrl(path);
-    }
-    if (st.view === 'grid' && index >= ids.length - 3 && st.gridMore && !st.gridError) loadGrid();
+    if (!self) warmCards([ids[index + 1], ids[index - 1]].filter((n) => n && !isWarm(n)));
+    // Doplnění mřížky počká, až animace doběhne.
+    if (st.view === 'grid' && index >= ids.length - 3 && st.gridMore && !st.gridError) setTimeout(() => { if (st.view === 'grid' && st.gridMore && !st.gridError) loadGrid(); }, direction ? 400 : 0);
   }
   async function likeProfile(id) {
     if (!id || id === uid() || st.likedProfiles.has(id) || st.people[id]?.is_match) return;
@@ -2532,43 +2568,36 @@
   }
 
   /* ---------- Swipe ---------- */
-  async function doSwipe(liked, id, superLike = false) {
+  // Karta odletí hned a další je připravená pod ní. Server se vyřizuje na pozadí, popořadě.
+  async function doSwipe(liked, id, superLike = false, from = null) {
     const target = id || st.deck?.[0]?.id;
     const owner = uid();
-    if (!target || (!id && st.swipePending)) return;
+    // Dvojklik na tlačítko nesmí rozhodnout o dvou lidech.
+    if (!target || (!id && !from && performance.now() < (st.swipeLock || 0))) return;
+    const swiped = st.deck?.find((p) => p.id === target);
     const card = st.view === 'swipe' && !id ? $('.pcard.top') : null;
-    const token = {};
-    if (!id) st.swipePending = token;
-    const before = st.deck;
+    if (!id) { st.swipeLock = performance.now() + 320; st.swipePending = (st.swipePending || 0) + 1; }
     if (st.deck) st.deck = st.deck.filter((p) => p.id !== target);
-    const next = st.deck;
-    const duration = card && !reducedMotion() ? 170 : 0;
-    if (card && duration) {
-      card.style.transition = 'transform 170ms cubic-bezier(.22,.72,.25,1), opacity 150ms ease';
-      card.style.transform = `translateX(${liked ? 42 : -42}%) rotate(${liked ? 7 : -7}deg)`;
-      card.style.opacity = '0';
-    }
-    const renderNext = new Promise((resolve) => setTimeout(() => {
-      if (owner === uid() && st.view === 'swipe' && !$('#modal.open')) draw();
-      resolve();
-    }, duration));
-    let result;
-    try {
-      result = await sb.rpc('swipe', superLike ? { p_target: target, p_liked: true, p_super: true } : { p_target: target, p_liked: liked });
-    } catch (error) { result = {error}; }
-    await renderNext;
-    if (st.swipePending === token) st.swipePending = null;
+    if (card && !reducedMotion()) advanceDeck(card, liked, from);
+    else if (st.view === 'swipe' && !$('#modal.open')) draw();
+    const send = async () => {
+      if (owner !== uid()) return {};
+      try { return await sb.rpc('swipe', superLike ? { p_target: target, p_liked: true, p_super: true } : { p_target: target, p_liked: liked }); }
+      catch (error) { return { error }; }
+    };
+    const request = st.swipeChain = (st.swipeChain || Promise.resolve()).then(send);
+    const result = await request;
+    if (!id) st.swipePending--;
     if (owner !== uid()) return;
     if (st.deck === null && st.view === 'swipe') loadDeck();
     const { data: matched, error } = result;
     if (error) {
-      if (st.deck === next) st.deck = before;
+      if (st.deck && swiped) st.deck = [swiped, ...st.deck.filter((p) => p.id !== target)];
       if (st.view === 'swipe' && !$('#modal.open')) draw();
       toast(esc(errText(error)));
       return;
     }
     if(liked)window.NexoMobile?.buzz(12);
-    st.lastSwipe = target;
     if (st.interest) st.interest.likes = st.interest.likes.filter((x) => x.id !== target);
     if (liked) st.likedProfiles.add(target);
     if (matched) { loadConvos(); const p = await person(target); if (p && owner === uid()) matchModal(p); }
@@ -2576,34 +2605,62 @@
     else if (id && liked) toast(`${I('heart')} Like odeslán`);
     if (st.deck && st.deck.length < 5 && st.view === 'swipe') setTimeout(() => { if (!st.swipePending && uid() === owner && st.view === 'swipe') loadDeck(); }, 400);
   }
+  function advanceDeck(card, liked, from) {
+    const side = liked ? 1 : -1, width = card.offsetWidth, dx = from?.dx || 0, dy = from?.dy || 0;
+    const far = side * (width * 1.25 + 40), left = Math.abs(far - dx);
+    const ms = Math.round(Math.max(190, Math.min(320, from?.speed ? left / from.speed : 300)));
+    card.classList.remove('top'); card.classList.add('is-gone');
+    card.style.transition = 'none';
+    const fly = card.animate([
+      { transform: `translate(${dx}px,${dy}px) rotate(${dx / 32}deg)` },
+      { transform: `translate(${far}px,${dy * 2}px) rotate(${side * 14}deg)` },
+    ], { duration: ms, easing: from ? 'cubic-bezier(.2,.6,.4,1)' : 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    const done = () => { card.remove(); if (!st.deck?.length && st.view === 'swipe' && !$('#modal.open')) draw(); };
+    fly.finished.then(done, done);
+    syncDeckCards();
+  }
+  // Srovná karty na obrazovce s balíčkem bez překreslení: povýší horní a zespodu doplní další.
+  function syncDeckCards() {
+    const box = $('.d-swipe .deck'), want = (st.deck || []).slice(0, 3);
+    if (!box || !want.length) return false;
+    const shown = [...box.querySelectorAll('.pcard:not(.is-gone)')].reverse();
+    if (!shown.length || shown.length > want.length || shown.some((el, i) => el.dataset.id !== want[i].id)) return false;
+    want.slice(shown.length).forEach((p) => box.insertAdjacentHTML('afterbegin', swipeCard(p, false)));
+    if (!shown[0].classList.contains('top')) { shown[0].classList.add('top'); bindDrag(); }
+    const detail = $('.swipe-btns [data-d="open-profile"]'); if (detail) detail.dataset.id = want[0].id;
+    return true;
+  }
   function bindDrag() {
     const card = $('.pcard.top');
     if (!card) return;
-    let sx = 0, dx = 0, sy = 0, dragging = false, moved = false, armed = false;
+    let sx = 0, dx = 0, sy = 0, dy = 0, at = 0, speed = 0, dragging = false, moved = false, armed = false;
+    const like = card.querySelector('.stamp-like'), nope = card.querySelector('.stamp-nope');
     card.addEventListener('pointerdown', (e) => {
-      if (!e.isPrimary || e.button !== 0 || st.swipePending) return;
-      dragging = true; moved = false; armed = false; dx = 0; sx = e.clientX; sy = e.clientY;
+      if (!e.isPrimary || e.button !== 0) return;
+      dragging = true; moved = false; armed = false; dx = dy = speed = 0; at = e.timeStamp; sx = e.clientX; sy = e.clientY;
       card.setPointerCapture(e.pointerId); card.style.transition = 'none';
     });
     card.addEventListener('pointermove', (e) => {
       if (!dragging || !e.isPrimary) return;
-      dx = e.clientX - sx;
+      const to = e.clientX - sx, dt = e.timeStamp - at;
+      if (dt > 0) { speed = Math.abs(to - dx) / dt; at = e.timeStamp; }
+      dx = to; dy = (e.clientY - sy) * .12;
       if (Math.abs(dx) > 5 || Math.abs(e.clientY - sy) > 5) moved = true;
       // Krátké cuknutí ve chvíli, kdy už puštění karty rozhodne.
       const past = Math.abs(dx) > 110;
       if (past !== armed) { armed = past; if (past) window.NexoMobile?.buzz(8); }
-      card.style.transform = `translate(${dx}px, ${(e.clientY - sy) * .12}px) rotate(${reducedMotion() ? 0 : dx / 32}deg)`;
-      card.style.setProperty('--like', Math.max(0, Math.min(1, dx / 100)));
-      card.style.setProperty('--nope', Math.max(0, Math.min(1, -dx / 100)));
+      card.style.transform = `translate(${dx}px,${dy}px) rotate(${reducedMotion() ? 0 : dx / 32}deg)`;
+      like.style.opacity = Math.max(0, Math.min(1, dx / 100));
+      nope.style.opacity = Math.max(0, Math.min(1, -dx / 100));
     });
     const end = (e) => {
       if (!dragging || !e.isPrimary) return;
       dragging = false;
-      if (e.type === 'pointerup' && Math.abs(dx) > 110 && !st.swipePending) doSwipe(dx > 0);
+      if (e.type === 'pointerup' && Math.abs(dx) > 110) doSwipe(dx > 0, null, false, { dx, dy, speed: e.timeStamp - at > 90 ? 0 : speed });
       else {
-        card.style.transition = reducedMotion() ? 'none' : 'transform 170ms cubic-bezier(.22,.72,.25,1)';
+        card.style.transition = reducedMotion() ? 'none' : 'transform 260ms cubic-bezier(.2,.9,.3,1)';
         card.style.transform = '';
-        card.style.setProperty('--like', 0); card.style.setProperty('--nope', 0);
+        like.style.opacity = nope.style.opacity = 0;
         if (!moved && e.type === 'pointerup') cyclePhoto(card, e);
       }
       dx = 0;
