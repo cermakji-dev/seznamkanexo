@@ -15,6 +15,8 @@ window.NEXO_CONTENT_DEFAULTS = {
   },
   /* Podniky. Otevírací doba a pravidelné večery: jeden údaj na řádek.
      Pravidelné večery ve tvaru „Den | Název | Poznámka“. */
+  /* Fotky klubů a míst (adresy obrázků), nahrávají se v administraci. */
+  photos: { heaven: '', pitch: '', friends: '', qcafe: '', kacecko: '', triocasci: '', stud: '', ostrava: '' },
   heaven: {
     lead: 'Gay music club v Praze 2, který funguje od roku 1998. Laser show, dva bary, koktejlový bar, čepované pivo, domácí tapas a erotic shop. Klub si můžeš pronajmout i na soukromou akci.',
     hours: 'Klub: Čt 20:00–03:00, Pá a So 20:00–05:00\nChillout bar: Út a St 14:00–02:00, Čt 14:00–03:00, Pá a So 14:00–05:00\nV pondělí a v neděli zavřeno',

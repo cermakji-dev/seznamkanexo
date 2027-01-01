@@ -150,6 +150,7 @@ def parse(html_text):
 
 def clean(s, n=None):
     s = re.sub(r'\s+', ' ', html.unescape(s or '')).strip()
+    s = re.sub(r'^20\d\d/\d\d/\d\d\s*[|,·•:–—-]*\s*', '', s)  # Heaven lepí datum před název
     return s[:n] if n else s
 
 

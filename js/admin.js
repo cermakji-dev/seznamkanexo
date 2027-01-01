@@ -519,6 +519,7 @@
     ['heaven', 'Heaven', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
     ['pitch', 'The Pitch', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
     ['friends', 'Friends', [['lead', 'Popis', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text'], ['plus', 'Výhody Queero+', 'line']]],
+    ['photos', 'Fotky míst', [['heaven', 'Heaven', 'photo'], ['pitch', 'The Pitch', 'photo'], ['friends', 'Friends', 'photo'], ['qcafe', 'Q Café', 'photo'], ['kacecko', 'KáCéčko', 'photo'], ['triocasci', 'Tři ocásci', 'photo'], ['stud', 'STUD', 'photo'], ['ostrava', 'Ostravský měsíc hrdosti', 'photo']]],
     ['legal', 'Provozovatel', [['operator', 'Provozovatel (jméno nebo firma)', 'line'], ['ico', 'IČO', 'line'], ['address', 'Sídlo nebo adresa', 'line'], ['email', 'Kontaktní e-mail (i pro úřady a nahlášení)', 'line'], ['phone', 'Telefon (nepovinné)', 'line'], ['updated', 'Datum poslední změny zásad', 'line']]],
     ['plans', 'Tarify', [['adfree_price', 'Cena Ad-Free (Kč měsíčně)', 'number'], ['plus_price', 'Cena Queero+ (Kč měsíčně)', 'number'], ['membership_lead', 'Úvod stránky Členství', 'text'], ['activation_note', 'Text o aktivaci tarifu', 'text']]],
   ];
@@ -536,6 +537,7 @@
       const ph = esc(DEF[sec][k] ?? '');
       const wide = type === 'text' ? ' a-field-wide' : '';
       if (type === 'text') return `<label class="field${wide}"><span>${label}</span><textarea name="${k}" rows="3" placeholder="${ph}">${esc(v)}</textarea></label>`;
+      if (type === 'photo') return `<div class="field"><span>${label}</span>${v ? `<img class="a-photo" src="${esc(v)}" alt="" /><label class="a-photo-remove"><input type="checkbox" name="remove_${k}" /> Odebrat fotku</label>` : ''}<input type="hidden" name="${k}" value="${esc(v)}" /><input type="file" name="file_${k}" accept="image/jpeg,image/png,image/webp" aria-label="Nahrát fotku: ${label}" /></div>`;
       if (type === 'number') return `<label class="field"><span>${label}</span><input name="${k}" type="number" min="0" max="100000" value="${esc(v)}" /></label>`;
       return `<label class="field"><span>${label}</span><input name="${k}" maxlength="300" value="${esc(v)}" placeholder="${ph}" /></label>`;
     };
@@ -553,7 +555,7 @@
       return `<form class="a-content d-form" data-key="${sec}">
         <div class="a-content-head"><h2>${title}</h2><span class="muted small">${meta(sec)}</span></div>
         <div class="a-two">${fields.map((f) => field(sec, f)).join('')}</div>
-        <div class="a-form-actions"><span class="muted small">Prázdné pole vrátí výchozí text.</span><button class="btn btn-grad">Uložit</button></div>
+        <div class="a-form-actions"><span class="muted small">${sec === 'photos' ? 'JPG, PNG nebo WebP do 5 MB. Nahrávej jen fotky, které smíte použít.' : 'Prázdné pole vrátí výchozí text.'}</span><button class="btn btn-grad">Uložit</button></div>
       </form>`;
     })();
     return `<section>
@@ -811,6 +813,23 @@
       if (key === 'faq') {
         const qs = fd.getAll('q'), as = fd.getAll('a');
         value = { items: qs.map((q, i) => ({ q: String(q).trim(), a: String(as[i] || '').trim() })).filter((x) => x.q && x.a) };
+      } else if (key === 'photos') {
+        btn.disabled = true;
+        value = {};
+        try {
+          for (const [name, file] of fd.entries()) {
+            if (name.startsWith('file_') || name.startsWith('remove_')) continue;
+            const added = fd.get('file_' + name);
+            value[name] = fd.get('remove_' + name) ? '' : String(file);
+            if (!added?.size) continue;
+            const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[added.type];
+            if (!ext || added.size > 5242880) throw new Error('Fotka musí být JPG, PNG nebo WebP do 5 MB.');
+            const path = `${name}-${Date.now()}.${ext}`;
+            const { error } = await sb.storage.from('venues').upload(path, added, { contentType: added.type });
+            if (error) throw error;
+            value[name] = sb.storage.from('venues').getPublicUrl(path).data.publicUrl;
+          }
+        } catch (e) { toast(esc(e.message || 'Fotku se nepodařilo nahrát.')); btn.disabled = false; return; }
       } else {
         value = {};
         for (const [k, v] of fd.entries()) value[k] = f.querySelector(`[name=${k}]`).type === 'number' ? (v === '' ? null : Number(v)) : String(v).trim();

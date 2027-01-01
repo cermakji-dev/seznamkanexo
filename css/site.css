@@ -360,3 +360,13 @@ html:is([data-theme=light], [data-theme=color]) .site { --heaven: #88336f; --pit
 /* Jednotné nadpisy na webu i v seznamce. */
 .site .v-head .v-name,.site .qc-page>h1,.site .page h1.v-name,.site h1.v-name{font-size:clamp(40px,6vw,76px);font-weight:500;letter-spacing:-.035em;line-height:1.04}
 .site .sec-title,.site .qc-cover h2,.site .qc-page>h2{font-size:clamp(22px,3vw,28px);font-weight:500;letter-spacing:-.02em;line-height:1.2}
+
+/* Decentní duhový pruh šikmo v pravém horním rohu úvodní stránky. */
+.pride-corner { position: absolute; top: 68px; right: 0; width: 220px; height: 220px; overflow: hidden; pointer-events: none; opacity: .85; }
+.pride-corner::before { content: ''; position: absolute; top: 56px; right: -90px; width: 340px; height: 18px; transform: rotate(45deg);
+  background: linear-gradient(#e40303 0 16.66%, #ff8c00 0 33.33%, #ffed00 0 50%, #008026 0 66.66%, #24408e 0 83.33%, #732982 0); }
+@media (max-width: 700px) { .pride-corner { top: 64px; width: 96px; height: 96px; } .pride-corner::before { top: 24px; right: -44px; width: 160px; height: 12px; } }
+.h-club-photo { display: block; width: calc(100% + 2 * clamp(20px, 2.6vw, 44px)); margin: -32px calc(-1 * clamp(20px, 2.6vw, 44px)) 24px; aspect-ratio: 4 / 3; object-fit: cover; }
+.club-photo { display: block; width: 100%; max-height: 460px; object-fit: cover; border-radius: 16px; margin-bottom: 36px; }
+.qc-place-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 12px; }
+@media (max-width: 700px) { .h-club-photo { width: calc(100% + 28px); margin: -22px -14px 18px; } }

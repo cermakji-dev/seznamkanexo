@@ -206,3 +206,6 @@
 .a-import li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .a-import li.is-bad span:nth-child(2) { color: var(--gold-ink); }
 @media (max-width: 700px) { .a-import li { grid-template-columns: 1fr; gap: 2px; } }
+
+.a-photo { display: block; width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.a-photo-remove { display: flex; align-items: center; gap: 8px; font-size: 13px; }

@@ -267,7 +267,7 @@
   const venueCalendar = (e, note) => calendarLink({ id: e.id, start: e.starts_at, end: e.ends_at, title: e.title, note,
     where: [venueName[e.venue], C[e.venue]?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
 
-  function community({live,esc,venueName,venueRoute,params,now=Date.now()}) {
+  function community({live,esc,venueName,venueRoute,params,venuePhoto=()=>'',now=Date.now()}) {
  const pride='https://www.praguepride.com/';
  const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)}</a>`;
  const dates=[
@@ -287,6 +287,7 @@
  const calendar=(start,end,title,where,url,festival)=>url.startsWith('https:')
   ?calendarLink(festival?{start,title,where,url,days:['20270802','20270809']}:{start,end,title,where,url},'qc-more'):'';
  const event=([start,end,title,where,desc,url,festival,club])=>`<article class="qc-row qc-card${club?.image_url?' has-img':''}" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div>${club?eventImage(club):''}<div class="qc-body"><small>${esc(where)}</small><h3><button type="button" class="ev-open" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}>${esc(title)}</button></h3><p class="qc-desc">${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
+ const placeKeys={'Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
  const places=[
  ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
  ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
@@ -309,7 +310,7 @@
  const monday=new Date(localDate(now)+'T12:00Z');
  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const index=Math.floor(monday.getTime()/604800000);
- const place=([city,title,address,copy,url])=>`<article class="qc-box"><small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
+ const place=([city,title,address,copy,url])=>`<article class="qc-box">${venuePhoto(placeKeys[title],'qc-place-photo')}<small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
  const article=([tag,title,intro,body,label,url])=>`<details class="qc-box"><summary><small>${tag}</small><h3>${title}</h3></summary><p>${intro}</p><p>${body}</p>${link(url,label)}</details>`;
  let html='';
  if(tab==='akce')html=`<div class="qc-cover"><p>Akce klubů a Prague Pride. Vstupné a změny si ověř u pořadatele. Další kalendáře:</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
@@ -322,9 +323,10 @@
  return `<section class="container qc qc-page"><h1>Komunita</h1><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
 }
   const views = {
-    komunita(params) { return community({live,esc,venueName,venueRoute,params}); },
+    komunita(params) { return community({live,esc,venueName,venueRoute,params,venuePhoto}); },
     home() {
       return `
+      <div class="pride-corner" aria-hidden="true"></div>
       <section class="container h-hero">
         <h1 class="h-claim">${esc(C.home.claim)}</h1>
         <div class="h-brand">
@@ -339,7 +341,7 @@
       </section>
 
       <section class="h-clubs" aria-label="Kluby dnes">
-        ${clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}"><span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`).join('')}
+        ${clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}">${venuePhoto(p.v, 'h-club-photo')}<span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`).join('')}
       </section>
       <p class="container h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
 
@@ -592,6 +594,8 @@
     const date = `${week}(?:0?${day}\\.\\s?(?:0?${month}\\.|${names[month - 1]})(?:\\s?${d.getFullYear()})?|${d.getFullYear()}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')})`;
     const time = '(?:\\s*[|,·•–-]?\\s*(?:od\\s+)?\\d{1,2}[:.]\\d{2}(?:\\s*(?:–|—|-|až|do)\\s*\\d{1,2}[:.]\\d{2})?)?';
     return String(text || '').trim()
+      // Heaven lepí datum rovnou před název („2027/01/02Y2K“).
+      .replace(/^20\d\d\/\d\d\/\d\d\s*[|,·•:–—-]*\s*/, '')
       .replace(new RegExp(`^${date}(?!\\d)${time}\\s*[|,·•:–—-]*\\s*`, 'i'), '')
       .replace(new RegExp(`(^|[\\s|,·•:–—(-]+)${date}${time}\\)?$`, 'i'), '')
       .trim();
@@ -664,6 +668,7 @@
     </div>`, 'modal-event');
   }
 
+  const venuePhoto = (key, cls) => /^https?:\/\//.test(C.photos?.[key] || '') ? `<img class="${cls}" src="${esc(C.photos[key])}" alt="" loading="lazy" decoding="async" />` : '';
   const VENUE_TITLE = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends' };
   const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   function venuePage(v) {
@@ -685,7 +690,7 @@
     const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
       <header class="club-band is-${v}"><div class="container">
-          <h1 class="club-name">${VENUE_TITLE[v]}</h1>
+          ${venuePhoto(v, 'club-photo')}<h1 class="club-name">${VENUE_TITLE[v]}</h1>
           <p class="v-lead">${esc(V.lead)}</p>
           <dl class="v-facts">${facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>
       </div></header>
