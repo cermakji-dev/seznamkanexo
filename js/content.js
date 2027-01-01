@@ -17,6 +17,7 @@ window.NEXO_CONTENT_DEFAULTS = {
      Pravidelné večery ve tvaru „Den | Název | Poznámka“. */
   /* Fotky klubů a míst (adresy obrázků), nahrávají se v administraci. */
   photos: { heaven: '', pitch: '', friends: '', qcafe: '', kacecko: '', triocasci: '', stud: '', ostrava: '', b52: '', pianobar: '', saints: '', flirt: '', hacko: '', butbar: '', lemon: '', ikarus: '' },
+  gallery: { heaven: '', pitch: '', friends: '', b52: '', pianobar: '', saints: '', flirt: '', hacko: '', butbar: '', lemon: '', ikarus: '', qcafe: '', kacecko: '', triocasci: '', stud: '', ostrava: '' },
   venue_info: { b52: {}, pianobar: {}, saints: {}, flirt: {}, hacko: {}, butbar: {}, lemon: {}, ikarus: {}, qcafe: {}, kacecko: {}, triocasci: {}, stud: {}, ostrava: {} },
   heaven: {
     lead: 'Gay music club v Praze 2, který funguje od roku 1998. Laser show, dva bary, koktejlový bar, čepované pivo, domácí tapas a erotic shop. Klub si můžeš pronajmout i na soukromou akci.',

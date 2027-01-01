@@ -810,6 +810,7 @@
       </div></header>
       <section class="container page is-${v}${tone}">
         ${venuePhoto(v, 'club-photo')}
+        ${(C.gallery?.[v] || '').split(' ').some((u) => /^https?:\/\//.test(u)) ? `<div class="club-gallery">${C.gallery[v].split(' ').filter((u) => /^https?:\/\//.test(u)).map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="" loading="lazy" decoding="async"></a>`).join('')}</div>` : ''}
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
         <h2 class="sec-title">Program</h2>
