@@ -168,27 +168,5 @@ body.door .door-bar { position: relative; flex: none; }
 .door-cam:not(.on) .door-frame { height: 84%; max-width: 84%; }
 @media (max-width: 359px) { .door-bar .app-name { display: none; } }
 
-/* Prodej u dveří */
-.door-sell-open { width: 100%; flex: none; display: flex; justify-content: space-between; padding: 12px 0; border: 0; border-block: 1px solid var(--line2); background: none; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
-.door-sell-open::after { content: '+'; font-weight: 400; font-size: 20px; line-height: 1; }
-.door-sell { display: grid; gap: 14px; text-align: left; }
-.door-sell h2 { margin: 0; }
-.door-sell p { margin: 0; }
-.door-sell .field { display: grid; gap: 6px; margin: 0; }
-.door-sell .field input { width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 6px; background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; }
-.door-sell fieldset { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); }
-.door-sell legend { margin-bottom: 6px; padding: 0; }
-.door-sell fieldset label { position: relative; }
-.door-sell fieldset input { position: absolute; opacity: 0; }
-.door-sell fieldset span { display: grid; place-items: center; height: 44px; border: 1px solid var(--line2); margin-left: -1px; cursor: pointer; }
-.door-sell fieldset input:checked + span { background: var(--fg); color: var(--ink); font-weight: 600; }
-.door-sell fieldset input:focus-visible + span { outline: 2px solid var(--violet); }
-.door-bill { margin: 0; border-top: 1px solid var(--fg); }
-.door-bill > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line2); }
-.door-bill dd { margin: 0; text-align: right; }
-.door-bill small { display: block; color: var(--muted); }
-.door-bill .is-total dd { font: 500 34px/1.1 var(--display); }
-#dSale { display: grid; gap: 10px; }
-.door-sell [hidden] { display: none !important; }
-.door-sell .btn { box-shadow: none; border-radius: 6px; }
-.door-selling { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-block: 2px solid var(--violet); font-weight: 600; }
+.door-res-price { display: grid; gap: 6px; justify-items: center; }
+.door-res-price input { width: 160px; height: 48px; text-align: center; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 20px; }
