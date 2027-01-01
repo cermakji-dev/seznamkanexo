@@ -806,3 +806,28 @@ html[data-theme] body.dating-app #dSaveHint.is-dirty {color:var(--w-accent);}
 .d-offline.show { visibility:visible; }
 .d-chat-older { flex:none; display:grid; place-items:center; height:52px; }
 html.cards-measured[data-theme] body.dating-app .d-grid-browse .d-person-card { content-visibility:auto; contain-intrinsic-height:auto var(--card-h); }
+
+/* Karty a profil bez fotky: barva a písmeno místo černého přechodu. S fotkou jemnější přechod. */
+html[data-theme] body.dating-app .d-swipe .pcard-info { background:linear-gradient(transparent,rgba(7,6,11,.62) 34%,rgba(7,6,11,.86)); }
+html[data-theme] body.dating-app .d-swipe .pcard:has(.d-av-initials) .pcard-info,
+html[data-theme] body.dating-app .d-int .d-tile:has(.d-av-initials) .d-tile-info,
+html[data-theme] body.dating-app .d-profile-media:has(.d-profile-no-photo) .d-profile-caption { background:none; color:var(--w-text); }
+html[data-theme] body.dating-app .d-swipe .pcard:has(.d-av-initials) :is(h2,p,.pcard-meta),
+html[data-theme] body.dating-app .d-int .d-tile:has(.d-av-initials) .d-tile-info :is(b,small) { color:var(--w-text); }
+html[data-theme] body.dating-app .d-swipe .pcard:has(.d-av-initials) .tags > span { background:var(--w-surface); color:var(--w-text); border-color:transparent; }
+html[data-theme] body.dating-app .d-swipe .d-av-card.d-av-initials span { transform:translateY(-55%); }
+html[data-theme] body.dating-app :is(.pcard:not(:has(.d-av-initials)) .pcard-info,.d-int .d-tile:not(:has(.d-av-initials)),.d-profile-media:not(:has(.d-profile-no-photo)) .d-profile-caption) .dot { background:#66d99a; }
+html[data-theme] body.dating-app .d-profile-no-photo { padding:0; }
+html[data-theme] body.dating-app .d-profile-no-photo .d-profile-initials { flex:1; width:100%; min-height:inherit; border-radius:0; display:grid; place-items:center; }
+html[data-theme] body.dating-app .d-profile-no-photo .d-profile-initials span { font-size:clamp(64px,12vw,120px); }
+html[data-theme] body.dating-app .d-badge { background:var(--w-accent); color:var(--w-surface); }
+html[data-theme] body.dating-app .d-search-ic { display:grid; flex:none; }
+html[data-theme] body.dating-app .d-search-ic .ic { width:18px; height:18px; }
+html[data-theme] body.dating-app .d-messenger-list .d-notify { margin-top:0; }
+@media (max-width:720px) {
+  html[data-theme] body.dating-app .notice .link { margin:-9px -4px; }
+  html[data-theme] body.dating-app .d-int-act .round-xs { width:42px; height:42px; }
+}
+html:is([data-theme=light],[data-theme=color]) body.dating-app .deck .pcard:not(.top) { filter:brightness(.93); }
+@media (max-width:720px) { html[data-theme] body.dating-app .d-profile-no-photo .d-profile-initials span { font-size:56px; transform:translateY(-16px); } }
+html[data-theme] body.dating-app .d-int .d-tile:not(:has(.d-av-initials)) .d-tile-info { background:linear-gradient(transparent,rgba(7,6,11,.66) 40%,rgba(7,6,11,.86)); }

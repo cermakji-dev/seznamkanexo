@@ -195,6 +195,17 @@ def main():
         check('chat: odeslaná zpráva je jednou a dole', pg.locator('#chatBody .msg', has_text='nová zpráva').count() == 1 and pg.evaluate("keep.isConnected && document.querySelector('#chatBody').lastElementChild.textContent.includes('nová zpráva')"))
         ctx.close()
 
+        # 3f) Bez fotky: barevná karta s písmenem bez černého přechodu, čitelné jméno; počty nepřečtených mají podklad
+        ctx, pg = page(b, 390, 'light', mobile=True)
+        go(pg, '/app/#swipe')
+        css = lambda sel, prop: pg.evaluate("([s,p])=>getComputedStyle(document.querySelector(s))[p]", [sel, prop])
+        check('swipe bez fotky: žádný černý blok', css('.pcard.top .pcard-info', 'backgroundImage') == 'none' and css('.pcard.top h2', 'color') != 'rgb(255, 255, 255)')
+        check('odznak počtu je vidět', css('.d-tabs .d-badge:not([hidden])', 'backgroundColor') != css('.d-tabs .d-badge:not([hidden])', 'color'))
+        go(pg, '/app/#okoli')
+        pg.click('.d-person-card .d-tile'); pg.wait_for_timeout(400)
+        check('detail bez fotky: písmeno místo nápisu přes jméno', pg.locator('.d-profile-no-photo .d-av-initials').count() == 1 and 'Bez profilové' not in pg.inner_text('#modal') and not pg.errors)
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

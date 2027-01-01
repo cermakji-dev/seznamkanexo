@@ -531,7 +531,7 @@
   function hubFeedMarkup() {
     const h=st.hub,rows=hubRows();
     if(h.rows===null) return h.error?'<div class="hub-empty"><p>Momentky se nepodařilo načíst.</p><button class="btn btn-ghost" data-d="hub-refresh">Zkusit znovu</button></div>':'<div class="d-loading" role="status"><span class="spin"></span></div>';
-    if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Poděl se o malou radost ze svého dne.</p></div>';
+    if(!rows.length) return '<div class="hub-empty">'+I('image')+'<h3>Zatím žádné momentky</h3><p>Poděl se o malou radost ze svého dne.</p>'+(hubCanPost()&&experience.flags.moments?'<button type="button" class="btn btn-grad" data-d="hub-new">'+I('plus')+' Přidat první momentku</button>':'')+'</div>';
     return rows.map(hubCard).join('');
   }
   function hubActions() {
@@ -1402,7 +1402,7 @@
     return `<div class="d-shell ${st.view === 'chats' ? 'd-shell-chat-view d-messenger-shell'+(st.chatOpening?' has-chat':'') : ''}">
       <aside class="d-chat-side" aria-label="Nedávné konverzace">
         <header class="d-side-head"><h2>Zprávy <span class="d-badge" id="dSideUnread" ${n ? '' : 'hidden'}>${n}</span></h2><button class="icon-btn" type="button" data-d="view" data-v="chats" title="Všechny zprávy" aria-label="Všechny zprávy">${I('chat')}</button></header>
-        <label class="d-chat-search"><span aria-hidden="true">⌕</span><input id="dChatSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="${esc(st.chatSearch)}"></label>
+        <label class="d-chat-search"><span class="d-search-ic">${I('search')}</span><input id="dChatSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="${esc(st.chatSearch)}"></label>
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
@@ -2102,7 +2102,7 @@
         <section class="d-profile-media" aria-label="Fotografie">
           <div class="d-profile-caption" aria-hidden="true"><b>${profileName(p)} ${verBadge(p)}</b><span>${[p.distance_m != null ? `${I('pin')} ${fmtDist(p.distance_m)}` : '', self ? 'Tvůj profil' : p.online ? '<i class="dot"></i> Online' : ago(p.last_active)].filter(Boolean).join(' · ')}</span></div>
           ${ph.length ? `<div class="d-gallery" id="dProfileGallery">${ph.map((x, i) => `<img data-queero-photo="${esc(x)}" alt="Fotografie ${i + 1}" loading="${i > 1 ? 'lazy' : 'eager'}" decoding="async" draggable="false" />`).join('')}</div>
-            ${ph.length > 1 ? `<div class="d-gallery-controls"><button class="icon-btn" data-d="gallery-step" data-step="-1" aria-label="Předchozí fotografie" disabled>${I('arrowLeft')}</button><span id="dGalleryCounter" aria-live="polite">1 / ${ph.length}</span><button class="icon-btn" data-d="gallery-step" data-step="1" aria-label="Další fotografie">${I('arrowRight')}</button></div>` : ''}` : `<div class="d-profile-no-photo">${I('user')}<span>Bez profilové fotografie</span></div>`}
+            ${ph.length > 1 ? `<div class="d-gallery-controls"><button class="icon-btn" data-d="gallery-step" data-step="-1" aria-label="Předchozí fotografie" disabled>${I('arrowLeft')}</button><span id="dGalleryCounter" aria-live="polite">1 / ${ph.length}</span><button class="icon-btn" data-d="gallery-step" data-step="1" aria-label="Další fotografie">${I('arrowRight')}</button></div>` : ''}` : `<div class="d-profile-no-photo" role="img" aria-label="Bez profilové fotografie">${avatar(p, 'd-profile-initials')}</div>`}
         </section>
         <section class="d-profile-body">
           ${moodMarkup(p.id)}
@@ -2115,7 +2115,7 @@
           ${!self && p.has_album ? (p.album_shared_with_me
             ? `<button class="d-albumcta" data-d="album-open" data-id="${esc(p.id)}">${I('lock')}<span><b>Soukromé album</b><small class="muted">Sdílí ho s tebou. Otevřít</small></span></button>`
             : `<div class="d-albumcta is-locked">${I('lock')}<span><b>Má soukromé album</b><small class="muted">Uvidíš ho, až ti ho v chatu nasdílí.</small></span></div>`) : ''}
-          ${p.prompt?'<div class="d-profile-section"><h3>Začni konverzaci</h3><p>'+esc(p.prompt)+'</p></div>':''}
+          ${String(p.prompt||'').trim()?'<div class="d-profile-section"><h3>Začni konverzaci</h3><p>'+esc(p.prompt)+'</p></div>':''}
           ${self ? '<p class="muted small">Takhle tvůj profil vidí ostatní.</p>' : `<div class="d-danger">${experience.ready?'<button class="link" data-d="hide-profile" data-id="'+esc(p.id)+'">Skrýt z Okolí</button>':''}<button class="link" data-d="block" data-id="${esc(p.id)}">Blokovat</button><button class="link" data-d="report" data-id="${esc(p.id)}">Nahlásit</button></div>`}
         </section>
       </div>
@@ -2288,7 +2288,7 @@
       '<h2>Tvoje konverzace</h2><p class="muted">Vyber si někoho vlevo.</p>';
     return '<div class="d-messenger-welcome"><div class="d-messenger-welcome-copy">'+I('chat')+content+'</div></div>';
   }
-  function chatListMarkup(){return st.listHtml=chatWelcomeMarkup()+'<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span aria-hidden="true">⌕</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
+  function chatListMarkup(){return st.listHtml=chatWelcomeMarkup()+'<div class="d-messenger-list"><label class="d-chat-search d-chat-list-search"><span class="d-search-ic">'+I('search')+'</span><input id="dChatListSearch" type="search" autocomplete="off" placeholder="Hledat konverzaci" aria-label="Hledat konverzaci" value="'+esc(st.chatSearch)+'"></label><div id="dChatListContent">'+chatsView()+'</div></div>';}
   function chatLoadingMarkup(){return '<div class="d-chat-opening"><button class="icon-btn" data-d="chat-back" aria-label="Zpět na zprávy">'+I('arrowLeft')+'</button><div class="d-loading" role="status" aria-label="Načítám konverzaci"><span class="spin"></span></div></div>';}
   function chatStage(html,active=true){
     const stage=$('#dChatStage');if(!stage)return;
