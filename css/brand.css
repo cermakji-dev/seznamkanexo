@@ -165,3 +165,23 @@ html[data-theme] body.dating-app .d-swipe > .d-seg button { flex:1 0 auto; paddi
   html[data-theme] body.dating-app .d-shell .d-tabs button span{font-size:11px}
   html[data-theme] body.dating-app .d-shell .d-tabs button.on::after{display:none}
 }
+
+/* Přepínač Web / Seznamka v horní liště seznamky. */
+.q-switch { display: inline-flex; flex: none; padding: 3px; border-radius: 999px; background: rgb(var(--hi) / .07); }
+.q-switch a { padding: 6px 14px; border-radius: 999px; color: var(--muted); font: 600 13px/1.3 var(--body); white-space: nowrap; }
+.q-switch a:hover { color: var(--fg); }
+.q-switch a[aria-current] { background: var(--fg); color: var(--ink); }
+.q-switch a:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
+@media (max-width: 480px) {
+  .q-switch a { padding: 6px 9px; font-size: 12px; }
+  /* Správce má v liště i Administraci a Odbavení: vše se o kousek zmenší, aby se to vešlo vedle sebe. */
+  html body.dating-app .app-actions:has(.nexo-staff-nav:not([hidden])) { gap: 4px; }
+  html body.dating-app .app-actions .nexo-staff-nav:not([hidden]) { gap: 3px; padding: 0; margin: 0; border: 0; }
+  html body.dating-app .app-actions:has(.nexo-staff-nav:not([hidden])) :is(.nexo-staff-nav a, .theme-btn) { width: 32px; height: 34px; }
+  html body.dating-app .app-switch:has(~ .app-actions .nexo-staff-nav:not([hidden])) .queero-logo { width: 82px; }
+}
+@media (max-width: 340px) { .dating-app .app-switch:has(~ .app-actions .nexo-staff-nav:not([hidden])) .app-brand { display: none; } }
+/* Přechod mezi webem a seznamkou se prolne místo probliknutí (kde to prohlížeč umí). */
+@view-transition { navigation: auto; }
+::view-transition-group(root) { animation-duration: .22s; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }

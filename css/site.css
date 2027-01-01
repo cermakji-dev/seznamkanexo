@@ -429,3 +429,5 @@ html:is([data-theme=light], [data-theme=color]) .site { --heaven: #88336f; --pit
 .club-gallery { display: flex; gap: 8px; overflow-x: auto; margin: -16px 0 32px; }
 .club-gallery a { flex: none; }
 .club-gallery img { display: block; width: 150px; height: 100px; object-fit: cover; border-radius: 6px; }
+
+body.is-venue .pride-corner { display: none; }

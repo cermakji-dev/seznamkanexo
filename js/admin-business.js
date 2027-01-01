@@ -18,7 +18,7 @@ window.QueeroAdminBusiness = (ctx) => {
     load('biz', async () => {
       const [home, content] = await Promise.all([sb.rpc('partner_home'), sb.from('site_content').select('key,value')]);
       if (home.error || content.error) throw home.error || content.error;
-      return { ...home.data, content: content.data || [] };
+      return { ads: [], partners: [], venues: [], ...home.data, content: content.data || [] };
     });
     return false;
   }

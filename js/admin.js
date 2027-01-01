@@ -191,7 +191,7 @@
     tabs.innerHTML=NAV_GROUPS.map(([title,keys])=>{
       const group=keys.map(k=>allowed.find(t=>t[0]===k)).filter(Boolean);
       return group.length?`<div class="a-nav-group">${title?`<div class="a-nav-label">${title}</div>`:''}${group.map(tabLink).join('')}</div>`:'';
-    }).join('')+(can('admin','tester','door')?`<div class="a-nav-group a-nav-external"><a href="../vstup/">${I('qr')}<span>Odbavení</span>${I('arrowRight')}</a></div>`:'');
+    }).join('');
     const email=st.account.email||st.session.user.email||'';
     const name=st.account.display_name||email.split('@')[0]||'Účet';
     $('#aSidebarUser').innerHTML=`<div class="a-account"><span class="a-account-avatar">${esc(name.slice(0,1).toUpperCase())}</span><div class="a-account-copy"><b title="${esc(email)}">${esc(name)}</b><small>${roles().map(r=>ROLES[r]||r).map(esc).join(', ')}</small></div><button class="a-logout" data-a="logout" title="Odhlásit se" aria-label="Odhlásit se">${I('logout')}</button></div>`;

@@ -59,8 +59,6 @@
   }
 }
 @media (max-width: 600px) {
-  /* Jediné tlačítko nástrojů: správce má Odbavení uvnitř administrace */
-  .nexo-staff-nav a[data-staff-role=admin]:not([hidden]) ~ a[data-staff-role=door] { display: none; }
   .nexo-staff-nav { border-right: 0; padding-right: 0; margin-right: 0; }
   .dating-app .app-bar { gap: 8px; }
   .dating-app .app-switch { min-width: 0; flex: 1 1 auto; overflow: hidden; }

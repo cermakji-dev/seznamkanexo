@@ -379,7 +379,6 @@
     mista(params) { return placesPage(params); },
     home() {
       return `
-      <div class="pride-corner" aria-hidden="true">${['#ff2a2a', '#ff9500', '#fff01f', '#2bff6a', '#2f8bff', '#c14dff'].map((c, i) => `<i style="--laser:${c};--n:${i}"></i>`).join('')}</div>
       <section class="container h-hero">
         <h1 class="h-claim">${esc(C.home.claim)}</h1>
         <div class="h-brand">
@@ -488,7 +487,7 @@
             <div class="btn-row" style="justify-content:flex-start">
               <a href="#clenstvi" class="btn btn-ghost btn-sm">Tarify</a>
               ${window.NexoStaffNav?.access(a).admin ? `<a href="admin/" class="btn btn-ghost btn-sm">${I('shield')} Administrace</a>` : ''}
-              ${window.NexoStaffNav?.access(a).door ? `<a href="vstup/" class="btn btn-ghost btn-sm">${I('qr')} Odbavení</a>` : ''}
+              
               <button class="btn btn-ghost btn-sm" data-act="logout">${I('logout')} Odhlásit</button>
             </div>
           </div>
@@ -998,6 +997,8 @@
   function render() {
     const r = route();
     const locked = !live.session && (!live.booted || live.closed);
+    // Duhový pruh v rohu je na všech stránkách webu kromě stránek jednotlivých podniků.
+    document.body.classList.toggle('is-venue', Boolean(VENUE_TITLE[r.name]) || Object.values(placeKeys).includes(r.name));
     document.body.classList.toggle('access-locked',locked);
     if (locked && LEGAL_ROUTES[r.name] && live.booted) {
       app.innerHTML = legalPage(r.name);

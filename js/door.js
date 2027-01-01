@@ -321,7 +321,8 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     showResult(`<div class="door-res-in">
         <div class="door-res-top"><p class="door-res-title">${I('clock')} Nemá vstupenku</p><p class="door-res-sub">${esc(st.event.title)}</p></div>
         <div class="door-res-mid"><p class="door-res-name">${esc(member.name)}</p><p class="door-res-ev">${member.plan === 'plus' ? 'Má Queero+' : 'Bez Queero+'}</p>
-          ${ask ? `<label class="door-res-price">Cena v Kč<input id="dPrice" type="number" min="0" max="10000" inputmode="numeric" value="${esc(price)}"></label>` : ''}
+          ${ask ? `<label class="door-res-price">Základní cena v Kč<input id="dPrice" type="number" min="0" max="10000" inputmode="numeric" value="${esc(price)}"></label>` : ''}
+          ${!failed && r.unit > r.total ? `<p class="door-res-sum">${kc(r.unit)} − sleva Queero+ ${kc(r.unit - r.total)} = <b>${kc(r.total)}</b></p>` : ''}
           ${failed ? `<p class="door-res-ev">${esc(errText(failed))}</p>` : ''}</div>
         <div class="door-res-act">${failed ? '' : `<button class="btn btn-grad btn-xl" data-a="sell-confirm">Prodat za ${kc(r.total)} a pustit dovnitř</button>`}<button class="btn btn-ghost btn-xl" data-a="next">Další</button></div>
       </div>`, 'warn');
@@ -441,12 +442,22 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { if ($('#modal.open')) closeModal(); else if (!res.hidden) hideResult(); }
   });
-  // Doplněná cena přepočítá nabídku prodeje.
-  document.addEventListener('change', async (e) => {
+  // Doplněná cena přepočítá nabídku už při psaní; do té doby nejde prodat za starou částku.
+  let priceT;
+  document.addEventListener('input', (e) => {
     if (e.target.id !== 'dPrice' || !st.card) return;
     const card = st.card, price = e.target.value;
-    const member = await rpc('door_member', { p_code: card }).catch(() => null);
-    if (member && st.card === card) offerSale(card, member, price);
+    st.sale = null;
+    const go = $('[data-a=sell-confirm]');
+    if (go) { go.disabled = true; go.textContent = 'Počítám…'; }
+    clearTimeout(priceT);
+    priceT = setTimeout(async () => {
+      const member = await rpc('door_member', { p_code: card }).catch(() => null);
+      if (!member || st.card !== card) return;
+      await offerSale(card, member, price);
+      const box = $('#dPrice');
+      if (box) { box.focus(); }
+    }, 600);
   });
   let searchT;
   document.addEventListener('input', (e) => {
