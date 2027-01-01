@@ -15,7 +15,7 @@
     ready: false, navOpen: false, session: null, account: null, tab: (location.hash || '').slice(1),
     support: null, stats: null, operations: null, events: null, past: false, members: null, q: '',
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
-    content: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
+    content: null, biz: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
   };
   const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
@@ -27,6 +27,8 @@
   const LOOKING = { date: 'Rande', friends: 'Přátelé', tonight: 'Dnes večer', chat: 'Chat', relationship: 'Vztah', networking: 'Networking' };
   const TABS = [
     ['prehled', 'Přehled', 'home', ['admin', 'moderator', 'tester']],
+    ['reklamy', 'Reklamy', 'sparkle', ['admin']],
+    ['podniky', 'Podniky', 'pin', ['admin']],
     ['akce', 'Akce', 'calendar', ['admin']],
     ['clenove', 'Členové', 'users', ['admin']],
     ['seznamka', 'Seznamka', 'heart', ['admin', 'moderator']],
@@ -121,14 +123,17 @@
     return `${['Neděle', 'Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota'][d.getDay()]} ${dmy(iso)}`;
   };
 
+  const biz = window.QueeroAdminBusiness({ sb, st, esc, I, modal: (...a) => modal(...a), closeModal: () => closeModal(), toast: (t) => toast(t), reload: (...a) => reload(...a), load: (...a) => load(...a), draw: () => draw(), pageHead, loadingView, emptyView, segTabs });
+
   /* ---------- Workspace navigation ---------- */
   const NAV_GROUPS = [
     ['', ['prehled']],
     ['Komunita', ['clenove','seznamka','nahlaseni']],
+    ['Byznys', ['reklamy','podniky']],
     ['Provoz', ['akce','obsah','nastaveni']],
     ['Nástroje', ['testovani','zaznam']],
   ];
-  const sectionData = {podpora:'support',prehled:'stats',akce:'events',clenove:'members',seznamka:'profiles',nahlaseni:'reports',obsah:'content',testovani:'testers',zaznam:'audit',nastaveni:'access'};
+  const sectionData = {podpora:'support',prehled:'stats',akce:'events',reklamy:'biz',podniky:'biz',clenove:'members',seznamka:'profiles',nahlaseni:'reports',obsah:'content',testovani:'testers',zaznam:'audit',nastaveni:'access'};
   const errors = {};
   function renderTableLabels(root) {
     for(const table of root.querySelectorAll('.a-table')) {
@@ -194,7 +199,7 @@
     bottomBar(allowed, true);
     navOpen(st.navOpen);
     const view = {komunita:()=>pageHead('Komunita a ověřování')+'<section id="qReview"></section>',podpora: supportView, prehled: overviewView, akce: eventsView, clenove: membersView, seznamka: profilesView,
-      nahlaseni: reportsView, obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
+      nahlaseni: reportsView, reklamy: () => biz.adsView(), podniky: () => biz.venuesView(), obsah: contentView, testovani: testingView, zaznam: auditView, nastaveni: accessView}[st.tab];
     const key=sectionData[st.tab];
     if(errors[key]){
       app.innerHTML=`<section class="a-empty"><h1 class="a-h">${allowed.find(t=>t[0]===st.tab)[1]}</h1><p class="muted">Data se nepodařilo načíst. Zkus to znovu.</p><button class="btn btn-grad" data-a="retry-section" data-key="${key}">${I('refresh')} Zkusit znovu</button></section>`;
@@ -915,7 +920,7 @@
       if(!changed)return;
       Object.keys(loading).forEach(k=>delete loading[k]);
       Object.keys(errors).forEach(k=>delete errors[k]);
-      Object.assign(st,{support:null,stats:null,operations:null,events:null,members:null,profiles:null,reports:null,content:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
+      Object.assign(st,{support:null,stats:null,operations:null,events:null,members:null,profiles:null,reports:null,content:null,biz:null,testers:null,audit:null,access:null,account:null,navOpen:false,imports:undefined});
       closeModal();draw();
       setTimeout(async()=>{await loadAccount();draw();},0);
     });

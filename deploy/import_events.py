@@ -115,6 +115,8 @@ class Page(HTMLParser):
             self._in_h1 = True
         if tag in ('br', 'p', 'div', 'li', 'tr', 'h1', 'h2', 'h3', 'section', 'article'):
             self.text.append('\n')
+            if self._in_h1:
+                self.h1 += ' '  # <br> v nadpisu nesmí slepit slova
 
     def handle_endtag(self, tag):
         if tag == 'script':
@@ -151,6 +153,7 @@ def parse(html_text):
 def clean(s, n=None):
     s = re.sub(r'\s+', ' ', html.unescape(s or '')).strip()
     s = re.sub(r'^20\d\d/\d\d/\d\d\s*[|,·•:–—-]*\s*', '', s)  # Heaven lepí datum před název
+    s = re.sub(r'([a-záčďéěíňóřšťúůýž])(20\d\d)(?!\d)', r'\1 \2', s)  # „year2027“ → „year 2027“
     return s[:n] if n else s
 
 

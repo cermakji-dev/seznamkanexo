@@ -601,6 +601,8 @@
     const date = `${week}(?:0?${day}\\.\\s?(?:0?${month}\\.|${names[month - 1]})(?:\\s?${d.getFullYear()})?|${d.getFullYear()}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')})`;
     const time = '(?:\\s*[|,·•–-]?\\s*(?:od\\s+)?\\d{1,2}[:.]\\d{2}(?:\\s*(?:–|—|-|až|do)\\s*\\d{1,2}[:.]\\d{2})?)?';
     return String(text || '').trim()
+      // Slepený rok z importu („year2027“) dostane mezeru.
+      .replace(/([a-záčďéěíňóřšťúůýž])(20\d\d)(?!\d)/g, '$1 $2')
       // Heaven lepí datum rovnou před název („2027/01/02Y2K“).
       .replace(/^20\d\d\/\d\d\/\d\d\s*[|,·•:–—-]*\s*/, '')
       .replace(new RegExp(`^${date}(?!\\d)${time}\\s*[|,·•:–—-]*\\s*`, 'i'), '')
