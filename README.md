@@ -25,6 +25,7 @@ Seznamka běží naostro na Supabase (projekt `nexo`, Frankfurt). Ostatní čás
 - RPC: `nearby`, `swipe`, `conversations`, `mark_read`, `mark_taps_seen`, `heartbeat`, `delete_account`.
 - Realtime na `messages`, `taps`, `matches`. Fotky v bucketu `photos` (zápis jen do vlastní složky).
 - **Registrace:** dokud není nastavený e-mail, zakládá účty funkce `test_signup` bez ověření (jen když je web otevřený). Ověření e-mailu a obnovu hesla zapne na serveru `sudo bash /var/www/nexo/deploy/setup-email.sh`: zeptá se na SMTP, pošle zkušební zprávu a teprve potom testovací registraci vypne. Šablony jsou v `assets/mail/`.
+- **Čištění stylů:** `deploy/build.py` při sestavení vynechá pravidla pro třídy, které se nevyskytují ve skriptech ani HTML dané stránky (`deploy/css_prune.py`). Název třídy proto musí být ve skriptu celý, nebo složený jako `'zacatek-' + hodnota`.
 - **Test soukromí databáze:** `bash tests/db/security.sh` postaví databázi ze všech migrací a zkouší se dostat k cizím datům.
 - 8 ukázkových profilů (`is_demo = true`) — lajkují zpět a v chatu automaticky odpoví. Smazání: `delete from auth.users where email like 'demo.%@nexo.invalid';`
 - Schéma je v migracích projektu (Supabase Dashboard → Database → Migrations).

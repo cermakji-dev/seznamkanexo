@@ -248,6 +248,24 @@ def main():
         check('profil: stažení dolů zavře a uklidí', not opened() and pg.evaluate("document.body.style.overflow") == '' and not pg.errors, '; '.join(pg.errors[:2]))
         ctx.close()
 
+        # 3h) První otevření: přihlášený vidí kostru stránky ještě před skripty, odhlášený ne; QR knihovna se dotáhne sama
+        ctx, pg = page(b, 390, mobile=True, init="localStorage.setItem('sb-test-auth-token','{}');")
+        held = []
+        pg.route('**/dist/app.*.js', lambda r: held.append(r))
+        pg.goto(B + '/app/#okoli', wait_until='commit'); pg.wait_for_selector('.d-skel i', state='visible', timeout=5000)
+        check('kostra: vidět před načtením skriptů', pg.is_visible('.app-bar') and pg.locator('.d-person-card').count() == 0)
+        for r in held: r.continue_()
+        pg.wait_for_selector('.d-person-card', timeout=5000)
+        check('kostra: po načtení zmizí', pg.locator('.d-skel').count() == 0 and not pg.evaluate("'boot' in document.documentElement.dataset") and not pg.errors, '; '.join(pg.errors[:2]))
+        go(pg, '/app/#profil', 700)
+        pg.evaluate("window.qrcode=undefined"); pg.click('[data-d=member-card]'); pg.wait_for_timeout(600)
+        check('členská karta: QR kód se vykreslí', pg.locator('.d-member-card svg path').count() == 1 and not pg.errors)
+        ctx.close()
+        ctx, pg = page(b, 390, mobile=True, init="localStorage.setItem('mock-logged-out','1');localStorage.setItem('sb-test-auth-token','{}');")
+        go(pg, '/app/')
+        check('kostra: po vypršení přihlášení je čisté přihlášení', pg.is_visible('#dAuth') and pg.locator('.d-skel').count() == 0 and not pg.evaluate("'boot' in document.documentElement.dataset"))
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

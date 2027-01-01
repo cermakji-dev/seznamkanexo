@@ -3,6 +3,11 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
 /* Tři režimy vzhledu: světlý, tmavý, barevný (+ podle systému = světlý/tmavý).
    Načítá se v <head> synchronně, aby stránka neproblikla. Volba je společná pro web, seznamku,
    administraci i Vstup (stejný localStorage). */
+// Přihlášený uživatel seznamky uvidí hned kostru stránky, ne prázdnou obrazovku (css/warmth.css, .d-skel).
+try {
+  if (/\/app\/(index\.html)?$/.test(location.pathname) && !/token_hash|code=/.test(location.search) && Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)))
+    document.documentElement.dataset.boot = ['', '#okoli'].includes(location.hash) ? 'grid' : 'view';
+} catch {}
 (() => {
   const KEY = 'nexo-theme';
   const THEMES = ['light', 'dark', 'color'];

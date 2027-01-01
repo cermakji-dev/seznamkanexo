@@ -6,7 +6,7 @@
   <title>Queero Seznamka</title>
   <meta name="description" content="Queero Seznamka — lidé v okolí, swipe, matche a chat v reálném čase. Pro LGBTQ+ komunitu v celé České republice." />
   <meta name="theme-color" content="#0b0a10" />
-  <script src="../dist/theme.ce2a201fcb.js"></script>
+  <script src="../dist/theme.1444044937.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Queero" />
@@ -15,7 +15,8 @@
   <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
   <link rel="preload" href="../assets/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/fonts/hanken-grotesk-latin-ext.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../dist/app.d871e44d0f.css" />
+  <link rel="stylesheet" href="../dist/app.d9b60df5b5.css" />
+  <link rel="prefetch" id="qrLib" href="../dist/qrcode.4297319baa.js" as="script" />
 </head>
 <body class="dating-app access-locked">
   <div class="bg-glow" aria-hidden="true"></div>
@@ -37,7 +38,8 @@
   </header>
 
   <main class="container d-page">
-    <div id="dating-root"><div class="d-loading" role="status" aria-label="Načítám Queero"><span class="spin"></span></div></div>
+    <div id="dating-root"><div class="d-loading" role="status" aria-label="Načítám Queero"><span class="spin"></span></div>
+      <div class="d-skel" aria-hidden="true"><b></b><u></u><s></s><div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><nav></nav></div></div>
     <noscript><p>Pro používání seznamky povol JavaScript.</p></noscript>
   </main>
 
@@ -45,8 +47,7 @@
   <div class="modal-root" id="modal"></div>
 
   <script src="../dist/supabase.7668c3cd3f.js"></script>
-  <script src="../dist/qrcode.4297319baa.js"></script>
   <script src="../js/config.js"></script>
-  <script src="../dist/app.e519801796.js"></script>
+  <script src="../dist/app.582dc62880.js"></script>
 </body>
 </html>

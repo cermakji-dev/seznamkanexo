@@ -1246,6 +1246,10 @@
   function draw() {
     if (!st.mounted || !st.root) return;
     social.privacy();
+    const waiting = window.supabase && !st.loadError && (!st.booted || st.loadingAccount);
+    // Do načtení účtu zůstává kostra stránky z app/index.html.
+    if (waiting && 'boot' in document.documentElement.dataset && st.root.querySelector('.d-skel')) return;
+    delete document.documentElement.dataset.boot;
     if (!window.supabase) { st.root.innerHTML = `<div class="empty glass">${I('x')}<h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a obnov stránku.</p></div>`; return; }
     if (st.loadError) { st.root.innerHTML = `<div class="empty glass"><h3>Seznamku se nepodařilo načíst</h3><p class="muted">Zkontroluj připojení a zkus to znovu.</p><button class="btn btn-grad" data-d="retry-load">Zkusit znovu</button></div>`; return; }
     if (!st.booted || st.loadingAccount) { st.root.innerHTML = `<div class="d-loading"><span class="spin"></span></div>`; return; }
@@ -1840,9 +1844,18 @@
     </div>`;
   }
 
+  // Knihovna na QR kód se stahuje na pozadí (prefetch v app/index.html) a spustí se, až je potřeba.
+  function loadQr() {
+    if (window.qrcode) return Promise.resolve();
+    return loadQr.task ||= new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = $('#qrLib')?.href || ''; s.onload = resolve; s.onerror = () => { loadQr.task = null; s.remove(); resolve(); };
+      document.head.append(s);
+    });
+  }
   async function memberCard() {
     const owner = uid();
-    const { data, error } = await sb.rpc('my_card');
+    const [{ data, error }] = await Promise.all([sb.rpc('my_card'), loadQr()]);
     if (owner !== uid()) return;
     if (error || !data?.code || !window.qrcode) return toast('Kartu se nepodařilo načíst. Zkus to znovu.');
     const q = window.qrcode(0, 'M');

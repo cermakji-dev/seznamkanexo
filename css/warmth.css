@@ -845,3 +845,20 @@ html[data-theme] body.dating-app .d-fly .d-profile-initials { display:grid; plac
   html[data-theme] body.dating-app .modal-profile.is-pulled { border-radius:18px 18px 0 0; }
   html[data-theme] body.dating-app .modal-profile::before { content:''; position:absolute; z-index:4; top:calc(env(safe-area-inset-top) + 5px); left:50%; width:36px; height:4px; margin-left:-18px; border-radius:4px; background:#fff; opacity:.75; box-shadow:0 0 3px #0006; pointer-events:none; }
 }
+
+/* Kostra stránky: ukáže se hned po stažení stylů, než naběhnou skripty a účet (js/theme.js, js/dating.js). */
+.d-skel { display:none; }
+html[data-boot] #dating-root > .d-loading { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+html[data-boot] .d-skel { display:block; }
+.d-skel :is(b,u,s,i) { display:block; border-radius:12px; background:var(--w-surface,var(--panel)); border:1px solid var(--w-border,var(--line)); }
+.d-skel b { width:118px; height:28px; margin:6px 0 20px; }
+.d-skel u { height:46px; }
+.d-skel s { width:96px; height:12px; margin:14px 0 18px; }
+.d-skel > div { display:grid; gap:4px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.d-skel i { aspect-ratio:118/188; border-radius:10px; }
+html[data-boot=view] .d-skel :is(u,s,i) { display:none; }
+html[data-boot=view] .d-skel i:first-child { display:block; grid-column:1/-1; aspect-ratio:1; }
+.d-skel nav { position:fixed; left:0; right:0; bottom:0; height:calc(60px + env(safe-area-inset-bottom)); background:var(--w-surface,var(--panel)); border-top:1px solid var(--w-border,var(--line)); }
+@media (min-width:721px) { .d-skel nav { display:none; } .d-skel { max-width:690px; margin:auto; } .d-skel > div { gap:12px; grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (prefers-reduced-motion:no-preference) { html[data-boot] .d-skel { animation:d-skel 1.4s ease-in-out .5s infinite alternate; } }
+@keyframes d-skel { to { opacity:.55; } }

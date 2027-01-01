@@ -8,6 +8,9 @@ Upravuj vždy css/ a js/, nikdy dist/. Název souboru obsahuje otisk zdrojů, pr
 v mezipaměti rok. js/config.js se nespojuje: na serveru ho nahrazuje /etc/nexo/config.js."""
 import glob, hashlib, os, re, subprocess, sys
 
+sys.dont_write_bytecode = True
+from css_prune import prune
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ESBUILD = '0.28.2'
 V = 'js/vendor/'
@@ -28,6 +31,13 @@ BUNDLES = {
     'admin.js': js('content portrait icons private-photos giphy-client circle modal-focus admin staff-back'),
     'door.js': js('icons modal-focus door staff-back'),
 }
+# Ke každým stylům stránka a skripty, které její prvky vytvářejí (podle nich se pozná nepoužité pravidlo).
+USED_BY = {
+    'site.css': ('index.html', ['site.js', 'theme.js']),
+    'app.css': ('app/index.html', ['app.js', 'theme.js']),
+    'admin.css': ('admin/index.html', ['admin.js', 'theme.js']),
+    'door.css': ('vstup/index.html', ['door.js', 'theme.js']),
+}
 PAGES = ['index.html', 'app/index.html', 'admin/index.html', 'vstup/index.html']
 
 def read(path):
@@ -38,9 +48,14 @@ def source(name):
     # středník odděluje skripty, kdyby některý končil bez něj
     return ('\n;\n' if name.endswith('.js') else '\n').join(read(f) for f in BUNDLES[name])
 
+def markup(name):
+    page, scripts = USED_BY[name]
+    return re.sub(r'dist/[\w.]+', '', read(page)) + '\n'.join(source(s) for s in scripts)
+
 def out_name(name):
     stem, ext = name.rsplit('.', 1)
-    return f'{stem}.{hashlib.sha256((ESBUILD + source(name)).encode()).hexdigest()[:10]}.{ext}'
+    text = ESBUILD + source(name) + (read('deploy/css_prune.py') + markup(name) if ext == 'css' else '')
+    return f'{stem}.{hashlib.sha256(text.encode()).hexdigest()[:10]}.{ext}'
 
 def link(html, names):
     for name, out in names.items():
@@ -66,9 +81,12 @@ def build():
                            input=source(name).encode(), capture_output=True)
         if r.returncode or not r.stdout:
             sys.exit(f'{name}: {r.stderr.decode()}')
+        data = r.stdout
+        if name in USED_BY:
+            data = prune(data.decode(), markup(name)).encode()
         with open(path, 'wb') as f:
-            f.write(r.stdout)
-        print(f'dist/{out}  {len(r.stdout) // 1024} KB')
+            f.write(data)
+        print(f'dist/{out}  {len(data) // 1024} KB' + (f' (z {len(r.stdout) // 1024} KB)' if len(data) < len(r.stdout) else ''))
     for p in PAGES:
         html, new = read(p), link(read(p), names)
         if html != new:
