@@ -42,6 +42,23 @@
         <div class="field pt-wide"><span>Fotka podniku (JPG, PNG, WebP do 5 MB)</span>${v.photo ? `<img class="pt-photo" src="${esc(v.photo)}" alt=""><label class="pt-check"><input type="checkbox" name="remove_photo"> Odebrat fotku</label>` : ''}<input type="hidden" name="photo" value="${esc(v.photo)}"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" aria-label="Nahrát fotku"></div>
       </div><button class="btn btn-grad">Uložit</button></form>`;
   }
+  function eventsView() {
+    if (st.eventsFor !== st.venue) {
+      const venue = st.venue;
+      st.eventsFor = venue; st.events = null;
+      rpc('partner_events', { p_venue: venue }).then((d) => { if (st.eventsFor === venue) { st.events = d || []; draw(); } }).catch(() => { if (st.eventsFor === venue) { st.events = []; draw(); } });
+    }
+    return `<form class="pt-box" data-form="event"><h2>Nová akce</h2>
+      <p class="muted">Objeví se hned na stránce podniku a v programu.</p>
+      <div class="pt-grid">
+        <label class="field"><span>Název</span><input name="title" required minlength="3" maxlength="120"></label>
+        <label class="field"><span>Začátek</span><input name="starts_at" type="datetime-local" required></label>
+        <label class="field"><span>Vstupné (nepovinné)</span><input name="price_note" maxlength="120" placeholder="Např. 125 Kč"></label>
+        <label class="field"><span>Obrázek (nepovinný)</span><input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label class="field pt-wide"><span>Popis (nepovinný)</span><textarea name="description" rows="3" maxlength="600"></textarea></label>
+      </div><button class="btn btn-grad">Přidat akci</button></form>
+      <div class="pt-box"><h2>Vypsaný program</h2>${st.events === null ? '<p class="muted">Načítám…</p>' : st.events.map((e) => `<p class="pt-event"><span><b>${esc(e.title)}</b> · ${new Date(e.starts_at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>${e.own ? `<button type="button" class="btn btn-ghost" data-act="hide-event" data-id="${e.id}">Skrýt</button>` : ''}</p>`).join('') || '<p class="muted">Zatím nic.</p>'}</div>`;
+  }
   function adItem(a) {
     const running = a.status === 'approved' && a.starts <= today() && a.ends >= today();
     const over = a.status === 'approved' && a.ends < today();
@@ -75,12 +92,12 @@
     }
     const h = st.home, admin = h.admin;
     if (!h.venues.length) { app.innerHTML = `<h1>Queero pro podniky</h1><p>K účtu ${esc(st.user.email)} zatím není přiřazený žádný podnik.</p><p><a class="link" href="/#provozovatel">Napiš nám o přístup</a></p>`; return; }
-    const tabs = [['info', 'Údaje'], ['ads', 'Reklamy']];
+    const tabs = [['info', 'Údaje'], ['events', 'Program'], ['ads', 'Reklamy']];
     app.innerHTML = `<h1>Queero pro podniky</h1>
       ${admin ? '<p><a class="link" href="/admin/#reklamy">Schvalování, ceník a přístupy najdeš v administraci</a></p>' : ''}
       <nav class="pt-tabs" aria-label="Části portálu">${tabs.map(([k, l]) => `<button type="button" data-tab="${k}" aria-current="${st.tab === k}">${l}</button>`).join('')}</nav>
       ${h.venues.length > 1 ? `<label class="field pt-venue"><span>Podnik</span><select id="venue">${h.venues.map((v) => `<option value="${v}" ${v === st.venue ? 'selected' : ''}>${NAMES[v]}</option>`).join('')}</select></label>` : `<h2>${NAMES[st.venue]}</h2>`}
-      ${st.tab === 'ads' ? adsView() : infoView()}`;
+      ${st.tab === 'ads' ? adsView() : st.tab === 'events' ? eventsView() : infoView()}`;
     preview();
   }
   function preview() {
@@ -109,6 +126,13 @@
         if (fd.get('file')?.size) value.photo = await V.upload(sb, st.venue, fd.get('file'));
         await rpc('partner_save_info', { p_venue: st.venue, p_value: value });
       }, 'Uloženo, na webu po obnovení stránky.');
+    } else if (kind === 'event') {
+      run(button, async () => {
+        const event = { title: fd.get('title'), description: fd.get('description'), price_note: fd.get('price_note'), starts_at: new Date(fd.get('starts_at')).toISOString() };
+        if (fd.get('file')?.size) event.image_url = await V.upload(sb, st.venue, fd.get('file'));
+        await rpc('partner_add_event', { p_venue: st.venue, p_event: event });
+        st.eventsFor = null;
+      }, 'Akce přidána.');
     } else if (kind === 'ad') {
       const placements = fd.getAll('placements');
       if (!placements.length) { toast('Vyber aspoň jedno místo.'); return; }
@@ -124,6 +148,8 @@
   app.addEventListener('click', (ev) => {
     const tab = ev.target.closest('[data-tab]');
     if (tab) { st.tab = tab.dataset.tab; draw(); return; }
+    const hide = ev.target.closest('[data-act=hide-event]');
+    if (hide && confirm('Skrýt tuhle akci?')) run(hide, async () => { await rpc('partner_remove_event', { p_id: hide.dataset.id }); st.eventsFor = null; }, 'Skryto.');
     const b = ev.target.closest('[data-act=stop]');
     if (b && confirm('Ukončit tuhle reklamu? Znovu spustit nepůjde.')) run(b, () => rpc('partner_stop_ad', { p_id: Number(b.closest('.pt-ad').dataset.id) }), 'Ukončeno.');
   });

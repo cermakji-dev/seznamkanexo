@@ -24,3 +24,5 @@ html[data-theme] body.partner :is(input:not([type=checkbox]):not([type=file]), t
 html[data-theme] body.partner textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
 html[data-theme] body.partner select option { background: var(--panel-solid); color: var(--fg); }
 .pt-venue + .pt-box { margin-top: 14px; }
+
+.pt-event { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--rule); padding-top: 10px; }

@@ -17,7 +17,7 @@
     profiles: null, pq: '', pfilter: 'all', reports: null, reportsAll: false,
     content: null, biz: null, ctab: 'home', testers: null, audit: null, aq: '', access: null,
   };
-  const VENUES = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
+  const VENUES = { ...window.QueeroVenues.names, nexo: 'Queero' };
   const PLANS = { free: 'Free', adfree: 'Ad-Free', plus: 'Queero+' };
   const ROLES = { admin: 'Správce', moderator: 'Moderátor', tester: 'Tester', door: 'Vstup' };
   const ROLE_HINT = { admin: 'všechno', moderator: 'seznamka a nahlášení', tester: 'testování a vstup', door: 'jen kontrola vstupenek' };
@@ -874,6 +874,8 @@
       };
       if (row.ends_at && row.ends_at <= row.starts_at) { err.textContent = 'Konec musí být po začátku.'; err.hidden = false; return; }
       if (row.priority_until && row.priority_until >= row.starts_at) { err.textContent = 'Přednost pro členy musí skončit před začátkem akce.'; err.hidden = false; return; }
+      // Vstupenky se přes Queero prodávají jen do klubů, jinde se platí na místě.
+      if (!['heaven', 'pitch', 'friends', 'nexo'].includes(row.venue)) row.bookable = false;
       const q = f.dataset.id ? sb.from('events').update(row).eq('id', f.dataset.id) : sb.from('events').insert(row);
       const { error } = await q;
       if (error) { err.textContent = errText(error); err.hidden = false; return; }

@@ -90,7 +90,12 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const planName = (id = curPlan()) => D.plans.find((p) => p.id === id).name;
   const hash = (str) => [...str].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero' };
+  const venueName = { heaven: 'Heaven Club', pitch: 'The Pitch', friends: 'Friends', nexo: 'Queero', b52: 'B52 bar', pianobar: 'Piano Bar', saints: 'The Saints', flirt: 'Café Bar Flirt', hacko: 'Bar Club H46', butbar: 'BUT Bar', lemon: 'Lemon Music Club', ikarus: 'Bar Ikarus', qcafe: 'Q Café', kacecko: 'KáCéčko', triocasci: 'Tři ocásci', stud: 'STUD', ostrava: 'Ostravský měsíc hrdosti' };
+  // Co o sobě podniky uvádějí na vlastním webu. Portál pro podniky to umí přepsat.
+  const VENUE_FACTS = {
+    b52: { hours: 'Denně 17:00–24:00, Pá a So do 03:00', regular: 'Út | Karaoke' },
+    qcafe: { hours: 'Út–So 15:00–02:00' },
+  };
 
 
   function toast(msg) {
@@ -156,7 +161,7 @@
   function saveChip(c) { try { localStorage.setItem('nexo-chip', JSON.stringify(c)); } catch {} }
   function renderChrome(route) {
     const href = (r) => (r === 'seznamka' ? 'app/' : `#${r}`);
-    const section = VENUE_TITLE[route] ? 'mista' : route; // stránky klubů patří pod Místa
+    const section = VENUE_TITLE[route] || Object.values(placeKeys).includes(route) ? 'mista' : route; // stránky podniků patří pod Místa
     $('#nav').innerHTML = NAV.map(([r, l]) => `<a href="${href(r)}" class="${section === r ? 'active' : ''}">${l}</a>`).join('');
     const tabs = [['', 'Domů', 'home'], ...NAV.slice(0, 3), ['ucet', 'Účet', 'user']];
  $('#tabbar').innerHTML = tabs.map(([r, l, ic]) => `<a href="${href(r)}" class="${section === r ? 'active' : ''}">${I(ic)}<span>${l}</span></a>`).join('');
@@ -186,7 +191,7 @@
   function directory() {
     const list = [
       ...clubs().map((c) => ({ city: 'Praha', kind: 'kluby', name: c.t, address: c.where, copy: c.lead, today: c.today, photo: c.v, url: `#${c.v}`, action: 'Program' })),
-      ...venuePlaces().map(([city, title, address, copy, url, hours]) => ({ city, kind: SPOLKY.includes(title) ? 'spolky' : 'bary', name: title, address, copy, hours, photo: placeKeys[title], url, action: 'Web' })),
+      ...venuePlaces().map(([city, title, address, copy, url, hours]) => ({ city, kind: SPOLKY.includes(title) ? 'spolky' : 'bary', name: title, address, copy, hours, photo: placeKeys[title], url: `#${placeKeys[title]}`, action: 'Program' })),
     ];
     return list.sort((a, b) => a.name.localeCompare(b.name, 'cs'));
   }
@@ -304,7 +309,7 @@
     return `<a class="${cls}" download="Queero-${new Date(start).toLocaleDateString('sv-SE')}.ics" href="data:text/calendar;charset=utf-8,${encodeURIComponent(body.map(fold).join('\r\n'))}">Do kalendáře</a>`;
   }
   const venueCalendar = (e, note) => calendarLink({ id: e.id, start: e.starts_at, end: e.ends_at, title: e.title, note,
-    where: [venueName[e.venue], C[e.venue]?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
+    where: [venueName[e.venue], venueData(e.venue)?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
 
   const placeKeys={'B52 bar':'b52','Piano Bar':'pianobar','The Saints':'saints','Café Bar Flirt':'flirt','Bar Club H46':'hacko','BUT Bar':'butbar','Lemon Music Club':'lemon','Bar Ikarus':'ikarus','Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
   const places=[
@@ -332,7 +337,7 @@
  ['2027-08-02T00:00+02:00','2027-08-09T00:00+02:00','Prague Pride Festival','Praha · 2.–8. srpna 2027','Týden queer kultury, setkávání a oslav hrdosti. Termín platí pro celý festival. Konkrétní časy a trasu průvodu sleduj u pořadatele.','https://festival.praguepride.com/',true]
  ];
  for(const e of live.events||[]){
-  if(!['heaven','pitch','friends','nexo'].includes(e.venue)) continue;
+  if(!venueName[e.venue]) continue;
   dates.push([e.starts_at,e.ends_at||e.starts_at,eventTitle(e),venueName[e.venue],(e.members_only?'Jen pro členy. ':'')+(withoutDate(e.description,e)||'Program a vstup najdeš u pořadatele.'),'#'+venueRoute(e),false,e]);
  }
  const events=dates.filter(e=>Date.parse(e[1])>now&&Number.isFinite(Date.parse(e[0]))).sort((a,b)=>Date.parse(a[0])-Date.parse(b[0]));
@@ -419,6 +424,7 @@
     pitch() { return venuePage('pitch'); },
 
     friends() { return venuePage('friends'); },
+    ...Object.fromEntries(Object.values(placeKeys).map((k) => [k, () => venuePage(k)])),
 
     /* ----- Členství ----- */
     clenstvi() {
@@ -730,14 +736,22 @@
 
   const venuePhoto = (key, cls) => /^https?:\/\//.test(C.photos?.[key] || '') ? `<img class="${cls}" src="${esc(C.photos[key])}" alt="" loading="lazy" decoding="async" />` : '';
   // Bary a kavárny s tím, co si samy upravily v portálu pro podniky.
-  const venuePlaces = () => places.map((p) => { const own = C.venue_info?.[placeKeys[p[1]]] || {}; return [p[0], p[1], own.address || p[2], own.copy || p[3], /^https:\/\//.test(own.url || '') ? own.url : p[4], own.hours || '']; });
+  const venuePlaces = () => places.map((p) => { const own = C.venue_info?.[placeKeys[p[1]]] || {}; return [p[0], p[1], own.address || p[2], own.copy || p[3], /^https:\/\//.test(own.url || '') ? own.url : p[4], own.hours || VENUE_FACTS[placeKeys[p[1]]]?.hours || '']; });
+  // Stránka podniku: kluby mají vlastní obsah, ostatní se poskládají z přehledu míst a toho, co si upravily.
+  function venueData(v) {
+    if (VENUE_TITLE[v]) return C[v];
+    const p = venuePlaces().find((x) => placeKeys[x[1]] === v);
+    if (!p) return null;
+    const own = C.venue_info?.[v] || {};
+    return { lead: p[3], where: p[2], web: p[4], hours: p[5], regular: own.regular || VENUE_FACTS[v]?.regular || '' };
+  }
   // Kolotoč na úvodu: kluby s programem i další bary a kavárny, každý stejně velkou kartu.
   // Začíná pokaždé jinde, aby nikdo nebyl napořád první.
   const carouselStart = Math.random();
   function clubCarousel() {
     const cards = clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}">${venuePhoto(p.v, 'h-club-photo')}<span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`);
     venuePlaces().filter((p) => !['KáCéčko', 'STUD', 'Ostravský měsíc hrdosti'].includes(p[1])).forEach(([city, title, address, copy, url, hours], i) => {
-      cards.push(`<a class="h-club is-place is-tone${i % 5}" href="${esc(url)}" target="_blank" rel="noopener">${venuePhoto(placeKeys[title], 'h-club-photo')}<span class="h-club-info"><b>${esc(city)}</b><span>${esc(address)}</span>${hours ? `<span>${esc(hours)}</span>` : ''}</span><span class="h-club-name">${esc(title.split(' · ')[0])}</span><span class="h-club-desc">${esc(copy)}</span></a>`);
+      cards.push(`<a class="h-club is-place is-tone${i % 5}" href="#${placeKeys[title]}">${venuePhoto(placeKeys[title], 'h-club-photo')}<span class="h-club-info"><b>${esc(city)}</b><span>${esc(address)}</span>${hours ? `<span>${esc(hours)}</span>` : ''}</span><span class="h-club-name">${esc(title.split(' · ')[0])}</span><span class="h-club-desc">${esc(copy)}</span></a>`);
     });
     const from = Math.floor(carouselStart * cards.length);
     return `<section class="h-carousel" aria-label="Kluby a bary">
@@ -769,7 +783,9 @@
   const VENUE_TITLE = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends' };
   const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   function venuePage(v) {
-    const V = C[v];
+    const V = venueData(v);
+    const tone = VENUE_TITLE[v] ? '' : ` is-tone${Object.values(placeKeys).indexOf(v) % 5}`;
+    const name = VENUE_TITLE[v] || venueName[v];
     const evs = (live.events || []).filter((e) => e.venue === v || (v === 'pitch' && e.venue === 'nexo'));
     const tel = (V.phone || '').replace(/\s+/g, '');
     const site = (V.web || '').replace(/^https?:\/\/(www\.)?/, '').replace(/\/.*$/, '');
@@ -782,17 +798,17 @@
       ['Otevřeno', lines(V.hours).map(esc).join('<br>')],
       ['Adresa', V.where ? `<a class="link" href="https://mapy.cz/zakladni?q=${encodeURIComponent(V.where)}" target="_blank" rel="noopener">${esc(V.where)}</a>` : ''],
       ['Kontakt', contact.join('<br>')],
-      ['S Queero+', esc(V.plus)],
+      ['S Queero+', esc(V.plus || '')],
     ].filter(([, x]) => x);
     const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
-      <header class="club-band is-${v}"><div class="container">
+      <header class="club-band is-${v}${tone}"><div class="container">
           <a class="link m-back" href="#mista">← Všechna místa</a>
-          <h1 class="club-name">${VENUE_TITLE[v]}</h1>
+          <h1 class="club-name${name.length > 11 ? ' is-long' : ''}">${esc(name)}</h1>
           <p class="v-lead">${esc(V.lead)}</p>
           <dl class="v-facts">${facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>
       </div></header>
-      <section class="container page is-${v}">
+      <section class="container page is-${v}${tone}">
         ${venuePhoto(v, 'club-photo')}
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}

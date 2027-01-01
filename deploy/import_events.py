@@ -42,6 +42,7 @@ SOURCES = {
               'links': r'^/akce/\d+-[^/?#]+/?$'},
     'friends': {'base': 'https://www.friendsclub.cz', 'lists': ['/', '/program/', '/cs/program/'],
                 'links': r'^/(?:cs/)?(?:program|akce|events?)/[^?#]+$'},
+    'pianobar': {'base': 'https://piano-bar.cz', 'lists': ['/events/'], 'links': r'^/events/[^/?#]+/?$'},
 }
 # Podnik, který dal souhlas se stahováním, i když robots.txt obecně zakazuje roboty (např. 'friends').
 ALLOW_DESPITE_ROBOTS = set(filter(None, os.environ.get('NEXO_IMPORT_ALLOW', '').split(',')))
@@ -306,6 +307,13 @@ def detail_event(url, html_text, today):
             title = title.capitalize()
     text = p.plain
     when = find_when(text, today)
+    labelled = re.search(r'\bDate:\s*(\d{1,2})\.\s*(\d{1,2})\.\s*(20\d\d)', text)
+    if labelled:  # Piano Bar: „Date: 3. 1. 2027“ a „Time:19:00“
+        hm = re.search(r'\bTime:\s*([01]?\d|2[0-3])[:.]([0-5]\d)', text)
+        day = dt.date(int(labelled.group(3)), int(labelled.group(2)), int(labelled.group(1)))
+        when = (to_utc_iso(day, int(hm.group(1)), int(hm.group(2))) if hm else to_utc_iso(day), None)
+    if title and re.match(r'(?i)soukrom|zavřeno', title):
+        return None  # uzavřená společnost není akce pro veřejnost
     url_day = url_date(url)
     if url_day and (not when or when[0][:10] != to_utc_iso(url_day)[:10]):
         # Datum v adrese akce (Heaven: /cs/2026-12-20/) je spolehlivější než první datum v textu.

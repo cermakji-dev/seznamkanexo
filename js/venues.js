@@ -6,7 +6,7 @@ window.QueeroVenues = {
   fields(v) {
     return this.clubs.includes(v)
       ? [['short', 'Krátký popis na úvodní kartě', 'line'], ['lead', 'Popis na stránce klubu', 'text'], ['hours', 'Otevírací doba (jeden údaj na řádek)', 'text'], ['where', 'Adresa', 'line'], ['phone', 'Telefon', 'line'], ['web', 'Web (https://…)', 'line'], ['instagram', 'Instagram (bez @)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text']]
-      : [['copy', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['address', 'Adresa', 'line'], ['url', 'Web (https://…)', 'line']];
+      : [['copy', 'Popis', 'text'], ['hours', 'Otevírací doba', 'line'], ['address', 'Adresa', 'line'], ['url', 'Web (https://…)', 'line'], ['regular', 'Každý týden: Den | Název | Poznámka, jeden na řádek', 'text']];
   },
   values(v, content) {
     const row = (key) => (content || []).find((r) => r.key === key)?.value || {};
