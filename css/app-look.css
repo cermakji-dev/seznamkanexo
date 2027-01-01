@@ -63,8 +63,40 @@ html[data-theme] body.dating-app :is(.d-thread,.d-side-thread).unread { backgrou
 html[data-theme] body.dating-app .unread:is(.d-thread,.d-side-thread) :is(b:not(.d-badge,.d-unread,[class*=badge],[class*=unread]),.d-prev) { font-weight:700; color:var(--w-text); }
 html[data-theme] body.dating-app .d-side-thread { border-radius:6px; }
 html[data-theme] body.dating-app .d-side-thread.is-active { background:var(--w-hover); box-shadow:none; }
-html[data-theme] body.dating-app .d-chat-inline:not([data-tone=rose],[data-tone=sage],[data-tone=blue]) { --chat-out:#7b2a62; --chat-out-ink:#fff; }
-html[data-theme] body.dating-app .d-chat-inline .msg:not(.me,.msg-sticker) { border-color:transparent; }
+
+/* Okno chatu: žádný rám, tvář jen v hlavičce, čas vedle bubliny, dole jediné pole */
+html[data-theme] body.dating-app .d-chat-inline[data-tone=auto] { --chat-out:#7b2a62; --chat-out-ink:#fff; --chat-bg:var(--w-bg); }
+html[data-theme=light] body.dating-app .d-chat-inline[data-tone=auto] { --chat-in:#e6e0ee; }
+html[data-theme=color] body.dating-app .d-chat-inline[data-tone=auto] { --chat-in:#efd9e9; }
+html[data-theme] body.dating-app .d-chat-stage .d-chat-inline { border:0; border-radius:0; box-shadow:none; background:var(--chat-bg); }
+html[data-theme] body.dating-app .d-chat-inline .chat-body { background:var(--chat-bg); padding-inline:16px; gap:2px; }
+html[data-theme] body.dating-app .d-chat-inline .chat-body > :first-child { margin-top:auto; }
+html[data-theme] body.dating-app .d-chat-inline .chat-head { background:var(--chat-bg); padding-block:12px; }
+html[data-theme] body.dating-app .d-chat-inline .d-chat-person { gap:12px; }
+html[data-theme] body.dating-app .d-chat-inline .d-chat-avatar .d-av { box-shadow:none; }
+html[data-theme] body.dating-app .d-chat-inline .d-chat-avatar > .dot { border-color:var(--chat-bg); }
+html[data-theme] body.dating-app .d-chat-inline .d-chat-name b { font:500 23px/1.15 var(--display); letter-spacing:-.025em; }
+html[data-theme] body.dating-app .d-chat-inline .chat-head .icon-btn { color:var(--chat-ink); }
+html[data-theme] body.dating-app .d-chat-inline .msg-face { display:none; }
+html[data-theme] body.dating-app .d-chat-inline .msg-line.is-first { margin-top:14px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-day { background:none; padding:0; margin-block:20px 2px; font-size:13px; }
+html[data-theme] body.dating-app .d-chat-inline .msg:not(.msg-sticker,.msg-card) { font-size:16px; line-height:1.4; padding:10px 15px; border:0; border-radius:20px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-line:not(.is-last) .msg:not(.me,.msg-sticker,.msg-card) { border-bottom-left-radius:6px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-line:not(.is-first) .msg:not(.me,.msg-sticker,.msg-card) { border-top-left-radius:6px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-line:not(.is-last) .msg.me:not(.msg-sticker,.msg-card) { border-bottom-right-radius:6px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-line:not(.is-first) .msg.me:not(.msg-sticker,.msg-card) { border-top-right-radius:6px; }
+html[data-theme] body.dating-app .d-chat-inline .msg-time:not(:has(*)) { position:absolute; left:calc(100% + 8px); bottom:3px; margin:0; white-space:nowrap; }
+html[data-theme] body.dating-app .d-chat-inline .is-mine .msg-time:not(:has(*)) { left:auto; right:calc(100% + 8px); }
+@media(hover:hover) and (min-width:721px) { html[data-theme] body.dating-app .d-chat-inline :is(.msg-line:hover,.msg-wrap:focus-within) .msg-time:not(:has(*)) { opacity:0; } }
+html[data-theme] body.dating-app .d-chat-inline .chat-form { background:var(--chat-bg); border-top:1px solid var(--chat-edge); gap:0; }
+html[data-theme] body.dating-app .d-chat-inline .chat-form :is(.d-attach-wrap > .round,.round-ghost) { background:none; border-color:transparent; color:var(--chat-ink); }
+html[data-theme] body.dating-app .d-chat-inline .d-compose-input { margin-left:6px; border:0; border-radius:24px; background:var(--chat-in); padding-left:12px; }
+html[data-theme] body.dating-app .d-chat-inline .d-compose-input:focus-within { box-shadow:inset 0 0 0 1.5px var(--chat-muted); }
+html[data-theme] body.dating-app .d-chat-inline .d-send { border-radius:50%; }
+html[data-theme] body.dating-app .d-chat-inline .d-compose-preview { background:var(--chat-bg); border-top:1px solid var(--chat-edge); }
+html[data-theme] body.dating-app .d-chat-inline .d-compose-reply { background:none; border:0; border-radius:0; box-shadow:none; }
+html[data-theme] body.dating-app .d-chat-inline .d-send:not(:disabled) { background:var(--chat-out); color:var(--chat-out-ink); border-radius:50%; }
+html[data-theme] body.dating-app .d-chat-inline .d-send:disabled { background:none; }
 
 @media(min-width:721px) {
   html[data-theme] body.dating-app .d-shell .d-tabs button.on { background:none; box-shadow:none; font-weight:700; }
