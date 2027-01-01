@@ -981,6 +981,7 @@
       if(!/Android/i.test(navigator.userAgent))card().catch(()=>{});
       if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))googleCard().catch(()=>{});
     }
+    window.QueeroPhotos?.session(sb, live.session?.user?.id || null);
     if(r.name==='komunita') QCircle.mount(app.querySelector('.qc-page'),sb,live.session?.user?.id);
     renderChrome(r.name);
     if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });

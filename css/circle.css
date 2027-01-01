@@ -103,3 +103,15 @@ html[data-theme] body.dating-app .d-head-actions .d-mood-select.on{border-color:
   html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile>.d-mood-chip{top:calc((100cqw) * 9 / 8 - 29px);left:4px;max-width:calc(100% - 8px);padding:2px 5px;font-size:10px}
 }
 @media(min-width:721px){html[data-theme] body.dating-app .d-grid-browse{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+
+/* Účast na akci: tlačítko, počet a fotky lidí. */
+.q-row>span{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.q-row>span>small{color:var(--muted)}
+.q-count{font-size:15px;color:var(--fg)}
+.q-people{align-items:flex-start;gap:12px}
+.q-face{display:grid;justify-items:center;gap:4px;width:60px;color:var(--text);text-decoration:none}
+.q-face span{position:relative;display:grid;place-items:center;width:52px;height:52px;border-radius:50%;overflow:hidden;background:rgb(var(--hi)/.12);border:2px solid var(--violet);font-weight:700;font-size:20px}
+.q-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.q-face img:not([src]){display:none}
+.q-face small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.q-more{align-self:center}

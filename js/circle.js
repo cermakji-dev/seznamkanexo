@@ -3,6 +3,8 @@ window.QCircle=(function circleUI(){
  const call=async(sb,op,args={})=>{const r=await sb.rpc('q_circle',{op,args});if(r.error)throw r.error;return r.data};
  const btn=(act,text,attr='')=>`<button type="button" class="chip" data-circle="${act}" ${attr}>${text}</button>`;
  const share=(label,url)=>`<a class="chip" href="app/?share=${encodeURIComponent(url)}">Do chatu</a>`+btn('share','Sdílet',`data-label="${esc(label)}" data-url="${esc(url)}"`);
+ // Účastníci jako fotky se jménem; bez fotky první písmeno.
+ const faces=(rows,me)=>rows.slice(0,12).map(p=>`<a class="q-face" href="app/?person=${esc(p.id)}"><span>${esc([...String(p.display_name||'?')][0])}${p.photo?`<img data-queero-photo="${esc(p.photo)}" data-thumb alt="">`:''}</span><small>${p.id===me?'Ty':esc(p.display_name)}</small></a>`).join('')+(rows.length>12?`<small class="q-more">a další ${rows.length-12}</small>`:'');
  const marker=(kind,id,title)=>`<div class="q-row" data-ct="${esc(id)}" data-kind="${kind}" data-title="${esc(title)}"><span></span>${share(title,'#komunita?sekce='+(kind==='rating'?'mista':kind==='group'?'skupiny':/^event:[a-f0-9-]{36}$/.test(id)?'lide':'akce')+'&tip='+encodeURIComponent(id))}<div class="q-people"></div></div>`;
  const groups={games:'Hry',sport:'Sport',furry:'Furry',travel:'Cestování',music:'Hudba'};
  const form=(offer=false)=>`<details class="q-box"><summary>${offer?'Nová potvrzená nabídka':'Uspořádat setkání'}</summary><form class="d-form" data-new="${offer?'offer':'event'}"><label class="field">Název<input name="title" required minlength="3" maxlength="70"></label>${offer?'<label class="field">Platnost do<input type="date" name="until" required></label>':'<label class="field">Veřejné místo a město<input name="place" required minlength="3" maxlength="100"></label><label class="field">Začátek v místním čase<input type="datetime-local" name="start" required></label>'}<label class="field">${offer?'Podmínky a způsob uplatnění':'Program'}<textarea name="body" maxlength="400" required></textarea></label><small>${offer?'Zveřejni pouze schválenou nabídku partnera.':'Po schválení správci uvidí členové i tvou přezdívku. Neuváděj soukromou adresu.'}</small><button class="btn btn-grad">${offer?'Zveřejnit':'Odeslat ke schválení'}</button><output></output></form></details>`;
@@ -29,11 +31,17 @@ window.QCircle=(function circleUI(){
    const offers=root.querySelector('#qOffers');
    if(offers)offers.innerHTML=data.items.filter(r=>r.kind==='offer').map(r=>`<article class="q-box"><h3>${esc(r.info.title)}</h3><p>${esc(r.info.body)}</p><small>Pro Queero+ do ${esc(r.info.until)}</small></article>`).join('')||'<p>Zatím tu nejsou žádné potvrzené partnerské slevy.</p>';
    for(const node of root.querySelectorAll('[data-ct]')){
+    node.querySelector('.q-people').innerHTML='';
     const t=node.dataset.ct,r=data.ratings[t],joined=data.joined.includes(t);
     const out=node.querySelector('span');
     if(node.dataset.kind==='rating'){
      out.innerHTML=`${r?`${r.score} / 5 · ${r.votes}×`:'Ohodnoť místo'} `+[1,2,3,4,5].map(i=>`<button type="button" data-circle="rate" data-n="${i}" aria-label="${i} z 5" aria-pressed="${i===r?.mine}">${i<=r?.mine?'★':'☆'}</button>`).join('')+(r?.mine?btn('leave','Odebrat hodnocení'):'');
-    }else out.innerHTML=joined?btn('people',node.dataset.kind==='group'?'Členové':'Kdo jde taky?')+btn('leave','Odejít'):btn('join',node.dataset.kind==='group'?'Přidat se':'Jdu taky');
+    }else{
+     const group=node.dataset.kind==='group',n=Number(data.going?.[t])||0;
+     const count=n?`<b class="q-count">${n} ${group?(n===1?'člen':n<5?'členové':'členů'):(n===1?'jde':n<5?'jdou':'jde')}</b>`:'';
+     out.innerHTML=(joined?btn('leave',group?'Odejít ze skupiny':'Nakonec nejdu'):btn('join',group?'Přidat se':'Jdu taky'))+count+(n&&!joined?`<small>Přidej se a uvidíš ${group?'kdo to je':'kdo jde'}.</small>`:'');
+     if(joined&&owner)call(sb,'people',{topic:t}).then(rows=>{if(node.isConnected)node.querySelector('.q-people').innerHTML=faces(rows,owner)}).catch(()=>{});
+    }
    }
    const tip=new URLSearchParams(location.hash.split('?')[1]).get('tip');
    if(tip&&root.dataset.scrolled!==tip){const n=[...root.querySelectorAll('[data-ct]')].find(x=>x.dataset.ct===tip);if(n){root.dataset.scrolled=tip;n.closest('article')?.scrollIntoView({block:'center'});}}
@@ -60,9 +68,6 @@ window.QCircle=(function circleUI(){
     }
     if(!owner){alert('Nejdřív se přihlas.');return;}
     if(act==='join'&&!confirm('Ostatní účastníci uvidí tvou přezdívku a odkaz na profil. Pokračovat?'))return;
-    if(act==='people'){
-     const rows=await call(sb,'people',{topic});n.querySelector('.q-people').innerHTML=rows.map(p=>`<a class="chip" href="app/?person=${esc(p.id)}">${esc(p.display_name)}</a>`).join('');return;
-    }
     if(admin){
      const card=b.closest('[data-review]'),r=root.rows[card.dataset.review];
      if(act==='show'){

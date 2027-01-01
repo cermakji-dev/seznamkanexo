@@ -26,7 +26,7 @@ BUNDLES = {
     'supabase.js': [V + 'supabase.js'],
     'qrcode.js': [V + 'qrcode.js'],
     'jsqr.js': [V + 'jsQR.js'],
-    'site.js': js('content portrait icons data staff-nav modal-focus circle app'),
+    'site.js': js('content portrait icons data staff-nav modal-focus private-photos circle app'),
     'app.js': js('portrait icons staff-nav modal-focus mobile private-photos giphy-client circle dating experience-install app-mount'),
     'app-more.js': js('choices dating-more'),
     'admin.js': js('content portrait icons private-photos giphy-client circle modal-focus admin staff-back'),
