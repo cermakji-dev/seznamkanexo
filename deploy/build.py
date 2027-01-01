@@ -27,14 +27,15 @@ BUNDLES = {
     'qrcode.js': [V + 'qrcode.js'],
     'jsqr.js': [V + 'jsQR.js'],
     'site.js': js('content portrait icons data staff-nav modal-focus circle app'),
-    'app.js': js('portrait icons staff-nav modal-focus mobile choices private-photos giphy-client circle dating experience-install app-mount'),
+    'app.js': js('portrait icons staff-nav modal-focus mobile private-photos giphy-client circle dating experience-install app-mount'),
+    'app-more.js': js('choices dating-more'),
     'admin.js': js('content portrait icons private-photos giphy-client circle modal-focus admin staff-back'),
     'door.js': js('icons modal-focus door staff-back'),
 }
 # Ke každým stylům stránka a skripty, které její prvky vytvářejí (podle nich se pozná nepoužité pravidlo).
 USED_BY = {
     'site.css': ('index.html', ['site.js', 'theme.js']),
-    'app.css': ('app/index.html', ['app.js', 'theme.js']),
+    'app.css': ('app/index.html', ['app.js', 'app-more.js', 'theme.js']),
     'admin.css': ('admin/index.html', ['admin.js', 'theme.js']),
     'door.css': ('vstup/index.html', ['door.js', 'theme.js']),
 }
@@ -50,7 +51,7 @@ def source(name):
 
 def markup(name):
     page, scripts = USED_BY[name]
-    return re.sub(r'dist/[\w.]+', '', read(page)) + '\n'.join(source(s) for s in scripts)
+    return re.sub(r'dist/[\w.-]+', '', read(page)) + '\n'.join(source(s) for s in scripts)
 
 def out_name(name):
     stem, ext = name.rsplit('.', 1)

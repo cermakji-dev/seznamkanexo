@@ -266,6 +266,41 @@ def main():
         check('kostra: po vypršení přihlášení je čisté přihlášení', pg.is_visible('#dAuth') and pg.locator('.d-skel').count() == 0 and not pg.evaluate("'boot' in document.documentElement.dataset"))
         ctx.close()
 
+        # 3i) Rozdělené skripty: Okolí se načte jednou a bez druhé části; co ji potřebuje dřív, na ni počká
+        COUNT = ";(()=>{window.near=[];const mk=supabase.createClient;supabase.createClient=(...a)=>{const c=mk(...a),r=c.rpc;c.rpc=(n,x)=>{if(n==='nearby'&&!x.p_exclude_swiped)near.push([(x.p_filters.gender||[]).length,!!window.acct]);return n==='my_account'?new Promise(k=>setTimeout(k,80)).then(()=>{window.acct=true;return r(n,x)}):r(n,x)};return c}})();"
+        start = lambda gender: "localStorage.setItem('nexo-dating-start', JSON.stringify({owner:'00000000-0000-4000-8000-0000000000ff',gender:%s}));" % gender
+        for name, init, count in (('první návštěva', '', 1), ('další návštěva', start('null'), 1), ('změněná volba z jiného zařízení', start("'women'"), 2)):
+            ctx, pg = page(b, 390, mobile=True, init=init, mock=FULL + COUNT)
+            go(pg, '/app/#okoli', 900)
+            near = pg.evaluate('near')
+            check('start Okolí: ' + name, len(near) == count and near[-1][0] == 0 and near[0][1] == (not init) and pg.locator('.d-person-card').count() > 5 and not pg.errors, f"{near} {'; '.join(pg.errors[:2])}")
+            ctx.close()
+        for path, before, after in (('/app/#okoli', '.d-person-card', '#modal.open .d-form, #modal.open form'), ('/app/#profil', '.d-shell .d-loading', '[data-d=member-card]'), ('/app/#komunita', '.d-shell .d-loading', '#communityFeed')):
+            ctx, pg = page(b, 390, mobile=True)
+            held = []
+            pg.route('**/dist/app-more.*.js', lambda r: held.append(r))
+            pg.goto(B + path, wait_until='commit'); pg.wait_for_selector(before, timeout=5000)
+            if path.endswith('okoli'): pg.locator('[data-d=filters]').first.evaluate('e => e.click()')
+            pg.wait_for_timeout(300)
+            waits = len(held) == 1 and pg.locator(after).count() == 0
+            for r in held: r.continue_()
+            pg.wait_for_selector(after, timeout=5000)
+            check('druhá část skriptů: ' + path + ' na ni počká', waits and pg.locator('.d-shell .d-main > .d-loading').count() == 0 and not pg.errors, '; '.join(pg.errors[:2]))
+            ctx.close()
+        ctx, pg = page(b, 390, mobile=True)
+        pg.route('**/dist/app-more.*.js', lambda r: r.abort())
+        go(pg, '/app/#okoli'); pg.locator('[data-d=filters]').first.evaluate('e => e.click()'); pg.wait_for_timeout(300)
+        told = 'nepodařilo načíst' in pg.inner_text('#toast') and pg.locator('.d-person-card').count() > 5
+        pg.evaluate("document.querySelector('[data-d=view][data-v=me]').click()"); pg.wait_for_timeout(300)
+        check('druhá část skriptů: výpadek se ohlásí a jde zkusit znovu', told and pg.is_visible('[data-d=retry-load]'))
+        ctx.close()
+        ctx, pg = page(b, 390, mobile=True)
+        go(pg, '/app/#okoli')
+        kept = pg.evaluate("!!localStorage.getItem('nexo-dating-start')")
+        pg.evaluate("localStorage.setItem('mock-me','none')"); pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.d-onboard, #dOnboard, form[id*=nboard]', timeout=5000)
+        check('druhá část skriptů: registrace se vykreslí', kept and not pg.errors, '; '.join(pg.errors[:2]))
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

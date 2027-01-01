@@ -134,6 +134,7 @@ js/icons.js       SVG ikony
 js/data.js        ukázková data: profily, produkty, akce, skupiny, tarify, odměny
 js/app.js         router a logika webu
 js/dating.js      seznamka (Supabase klient)
+js/dating-more.js  druhá část seznamky (profil, nastavení, registrace, Momentky, okna); stahuje se až po Okolí
 js/config.js      URL a publishable klíč Supabase (na serveru nahrazený /etc/nexo/config.js)
 js/admin.js       administrace
 js/vendor/        QR generátor a čtečka (licence v LICENSES.md)
