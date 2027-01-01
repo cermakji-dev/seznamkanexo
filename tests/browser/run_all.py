@@ -201,7 +201,10 @@ def main():
         ctx, pg = page(b, 390, 'light', mobile=True)
         go(pg, '/app/#swipe')
         css = lambda sel, prop: pg.evaluate("([s,p])=>getComputedStyle(document.querySelector(s))[p]", [sel, prop])
-        check('swipe bez fotky: žádný černý blok', css('.pcard.top .pcard-info', 'backgroundImage') == 'none' and css('.pcard.top h2', 'color') != 'rgb(255, 255, 255)')
+        def contrast(*colors):
+            lum = [sum(w * (c / 12.92 if c <= .03928 else ((c + .055) / 1.055) ** 2.4) for w, c in zip((.2126, .7152, .0722), (int(x) / 255 for x in re.findall(r'\d+', col)[:3]))) for col in colors]
+            return (max(lum) + .05) / (min(lum) + .05)
+        check('swipe bez fotky: žádný černý blok', css('.pcard.top .pcard-info', 'backgroundImage') == 'none' and contrast(css('.pcard.top h2', 'color'), css('.pcard.top .d-av', 'backgroundColor')) >= 4.5)
         check('odznak počtu je vidět', css('.d-tabs .d-badge:not([hidden])', 'backgroundColor') != css('.d-tabs .d-badge:not([hidden])', 'color'))
         go(pg, '/app/#okoli')
         pg.click('.d-person-card .d-tile'); pg.wait_for_timeout(400)
