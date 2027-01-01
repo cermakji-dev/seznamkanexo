@@ -287,8 +287,16 @@
  const calendar=(start,end,title,where,url,festival)=>url.startsWith('https:')
   ?calendarLink(festival?{start,title,where,url,days:['20270802','20270809']}:{start,end,title,where,url},'qc-more'):'';
  const event=([start,end,title,where,desc,url,festival,club])=>`<article class="qc-row qc-card${club?.image_url?' has-img':''}" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div>${club?eventImage(club):''}<div class="qc-body"><small>${esc(where)}</small><h3><button type="button" class="ev-open" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}>${esc(title)}</button></h3><p class="qc-desc">${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
- const placeKeys={'Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
+ const placeKeys={'B52 bar':'b52','Piano Bar':'pianobar','The Saints':'saints','Café Bar Flirt':'flirt','Bar Club H46':'hacko','BUT Bar':'butbar','Lemon Music Club':'lemon','Bar Ikarus':'ikarus','Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
  const places=[
+ ['Praha','B52 bar','Francouzská 55/52, Praha 10','Koktejlový bar na pomezí Vinohrad a Vršovic. Karaoke, drag show a další večery.','https://www.barb52.cz/'],
+ ['Praha','Piano Bar','Koubkova 15, Praha 2','Sousedský bar na Vinohradech s dlouhou historií a hlavně místní klientelou.','https://www.piano-bar.cz/'],
+ ['Praha','The Saints','Polská 32, Praha 2','Malý přátelský bar na Vinohradech, dobrý na začátek večera.','https://www.saintsbar.cz/'],
+ ['Praha','Café Bar Flirt','Martinská 5, Praha 1','Kavárna a bar na Starém Městě, přes den na kávu, večer na drink.','https://prague.eu/cs/objevujte/cafe-bar-flirt/'],
+ ['Brno','Bar Club H46','Křížová 5, Brno','„Háčko“ na Starém Brně, bar pro komunitu od roku 1992.','https://www.nakluky.cz/kluby/brno/bar/'],
+ ['Brno','BUT Bar','Husova 8a, Brno','Malý hudební bar v centru, smíšené a uvolněné publikum.','https://www.misterbandb.com/gay-guide/czech-republic/brno/50-bars-clubs'],
+ ['Brno','Lemon Music Club','Pekařská 7, Brno','Hudební klub s DJ a alternativnějšími večery.','https://www.nakluky.cz/kluby/brno/bar/'],
+ ['Ostrava','Bar Ikarus','Nádražní 385/34, Ostrava','Gay bar kousek od Stodolní, otevřený od roku 2000.','https://www.gayout.com/europe/czech-republic/ostrava'],
  ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
  ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
  ['Brno','Tři ocásci · Základna','třída Kpt. Jaroše 18, Brno','Veganská kavárna a komunitní prostor, kde se konají i queer setkání.','https://triocasci.cz/'],
