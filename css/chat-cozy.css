@@ -221,3 +221,6 @@ button.d-photo-card {cursor:pointer;}
 .d-photo-viewer.is-zoom .d-photo-viewer-body {display:block;}
 .d-photo-viewer.is-zoom img {max-width:none;max-height:none;width:180%;height:auto;}
 @media(max-width:720px){.dating-app .d-shell .d-pro-save .btn{width:100%;}.d-photo-viewer-body{padding-inline:6px;}}
+
+/* Místo pro fotku, než se stáhne, aby zprávy neposkakovaly. */
+html[data-theme] body.dating-app #chatBody [data-d="chat-image-retry"]{width:220px;height:220px;max-width:100%}

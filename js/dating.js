@@ -1025,6 +1025,23 @@
     if (st.view === 'chats' && !st.chat) { const shown=st.listHtml; if(chatListMarkup()===shown && st.drawnView==='chats' && $('#dChatStage')){drawBadge();drawChatSide();} else {const focusId=['dChatSearch','dChatListSearch'].includes(document.activeElement?.id)?document.activeElement.id:null;draw();if(focusId)$('#'+focusId)?.focus({preventScroll:true});} }
     else { drawBadge(); drawChatSide(); }
     if (st.convosQueued) { st.convosQueued = false; loadConvos(); }
+    else if (!result.error) void warmChats(owner);
+  }
+  // Poslední konverzace se načtou dopředu, ať se po klepnutí otevřou rovnou se zprávami.
+  async function warmChats(owner) {
+    if (st.warming || navigator.connection?.saveData) return;
+    st.warming = true;
+    try {
+      const ids = (st.convos || []).slice(0, 8).map((c) => c.other).filter(Boolean);
+      await people(ids);
+      for (const id of ids) {
+        if (owner !== uid()) return;
+        if (st.history.has(id) || st.chat?.other === id || !st.people[id]) continue;
+        const { data, error } = await chatRows(owner, id);
+        if (owner !== uid()) return;
+        if (!error && data && !st.history.has(id)) st.history.set(id, [...data].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)));
+      }
+    } catch { /* konverzace se načte až po otevření */ } finally { st.warming = false; }
   }
   function drawChatSide() {
     const list = $('#dSideChats');
@@ -2137,11 +2154,11 @@
     const seq = ++st.chatSeq; st.profileSeq++;
     const owner = uid();
     const pending = st.chatOpening = { owner, other, incoming: new Map(), updates: new Map() };
-    const cached = st.people[other] ? st.history.get(other) : null;
-    if (!cached) chatStage(chatLoadingMarkup());
+    const known = st.people[other], cached = known ? st.history.get(other) : null;
+    if (!known) chatStage(chatLoadingMarkup());
     const historyRequest = Promise.resolve(chatRows(owner, other)).catch(error => ({error}));
-    let p = cached ? st.people[other] : null;
-    if (!cached) try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
+    let p = known || null;
+    if (!known) try { p = await person(other, true); } catch (error) { if (seq === st.chatSeq) toast(esc(errText(error))); }
     if (st.chatOpening === pending) st.chatOpening = null;
     if (seq !== st.chatSeq || owner !== uid()) return;
     if (!p) {toast('Profil není dostupný');historyReplaceChatList();draw();return;}
@@ -2207,7 +2224,7 @@
     chat.more = !error && data.length >= CHAT_PAGE;
     const unchanged = cached && !error && JSON.stringify(chat.msgs) === JSON.stringify(cached);
     if (!unchanged) drawChatBody(!cached);
-    if (cached) person(other, true).then((fresh) => {
+    if (known) person(other, true).then((fresh) => {
       if (st.chat !== chat) return;
       if (!fresh) { st.history.delete(other); chat.loaded = false; toast('Profil není dostupný'); closeConversation(); historyReplaceChatList(); draw(); return; }
       chat.p = fresh; const head = $('#chatHead'); if (head) head.innerHTML = chatHead(fresh);
