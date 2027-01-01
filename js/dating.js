@@ -682,7 +682,7 @@
     const m = $('#modal');
     if (cls !== 'modal-profile') { st.profileId = null; st.profilePending = null; st.profileSeq++; }
     if (cls !== 'modal-chat' && st.chatOpening) { st.chatSeq++; st.chatOpening=null; historyReplaceChatList(); draw(); }
-    m.classList.toggle('is-replacing', m.classList.contains('open'));
+    m.classList.toggle('is-replacing', m.classList.contains('open')); m.classList.remove('is-morph');
     m.innerHTML = `<div class="modal-backdrop" data-act="close-modal"></div><div class="modal ${cls}" role="dialog" aria-modal="true"${cls === 'modal-chat' ? ' aria-label="Chat"' : cls === 'modal-profile' ? ' aria-label="Detail profilu"' : ''}><button class="modal-x" data-act="close-modal" aria-label="Zavřít">${I('x')}</button>${html}</div>`;
     m.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -692,7 +692,7 @@
     if(voiceRecording)stopVoiceRecording();
     const wasOpen=m.classList.contains('open');
     if (wasOpen) {
-      m.classList.remove('open', 'is-replacing');
+      m.classList.remove('open', 'is-replacing', 'is-morph');
       m.innerHTML = '';
       document.body.style.overflow = '';
     }
@@ -2147,7 +2147,7 @@
       await loadGrid(); if (st.profileId !== id) return;
       ids = profileList(id); i = ids.indexOf(id);
     }
-    if (i >= 0 && ids[i + step]) openProfile(ids[i + step], step);
+    if (i >= 0 && ids[i + step]) await openProfile(ids[i + step], step);
   }
   // Keep the dialog and backdrop mounted when paging through members.
   // Decode the next first photograph in advance, with a short deadline for slow networks.
@@ -2160,10 +2160,133 @@
     await Promise.race([ready,new Promise(resolve=>{timer=setTimeout(resolve,140);})]);
     clearTimeout(timer);
   }
+  /* ---------- Profil na telefonu: gesta a plynulé otevření ---------- */
+  const phone = () => window.matchMedia('(max-width: 720px)').matches;
+  // Tažením dolů se profil zavře, do strany se přejde na dalšího člověka. Více fotek se nejdřív prolistuje.
+  function bindProfileGestures(dialog) {
+    let g = null;
+    const detail = () => dialog.querySelector('.d-profile-detail:not(.d-profile-leaving)');
+    const backdrop = () => dialog.parentElement?.querySelector('.modal-backdrop');
+    const canStep = (step) => { const b = dialog.querySelector(`[data-d="profile-step"][data-step="${step}"]`); return !!b && !b.disabled; };
+    // Vodorovný posuvník pod prstem má přednost, dokud se má kam posunout.
+    const scrolls = (from, dx) => {
+      for (let n = from; n && n !== dialog; n = n.parentElement) {
+        if (n.scrollWidth <= n.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(n).overflowX)) continue;
+        if (dx < 0 ? n.scrollLeft < n.scrollWidth - n.clientWidth - 2 : n.scrollLeft > 2) return true;
+      }
+      return false;
+    };
+    const settle = (node, from) => {
+      if (!node) return;
+      node.style.transform = '';
+      if (!reducedMotion()) node.animate([{ transform: from }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    };
+    const reset = () => {
+      const was = g; g = null;
+      if (!was?.axis) return;
+      if (was.axis === 'y') { settle(dialog, `translateY(${was.move}px)`); dialog.classList.remove('is-pulled'); const b = backdrop(); if (b) b.style.opacity = ''; }
+      if (was.axis === 'x') settle(was.node, `translateX(${was.move}px)`);
+    };
+    dialog.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length !== 1) { reset(); return; }
+      if (!phone() || dialog.dataset.busy || (window.visualViewport?.scale || 1) > 1.01 || ev.target.closest('input,textarea,select,audio,iframe')) return;
+      const t = ev.touches[0];
+      g = { x: t.clientX, y: t.clientY, target: ev.target, axis: '', move: 0, last: 0, at: ev.timeStamp, speed: 0, node: detail(), id: st.profileId };
+    }, { passive: true });
+    dialog.addEventListener('touchmove', (ev) => {
+      if (!g) return;
+      const t = ev.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.axis) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
+        const edge = g.x < 24 || g.x > innerWidth - 24; // okraj patří gestu Zpět v telefonu
+        const side = Math.abs(dx) > Math.abs(dy) * 1.3 && !edge && !scrolls(g.target, dx) && (canStep(1) || canStep(-1));
+        const down = dy > Math.abs(dx) * 1.2 && (dialog.querySelector('.d-profile-layout')?.scrollTop || 0) <= 0;
+        if (!ev.cancelable || (!side && !down)) { g = null; return; }
+        g.axis = side ? 'x' : 'y';
+        if (down) dialog.classList.add('is-pulled');
+      }
+      if (ev.cancelable) ev.preventDefault();
+      const raw = g.axis === 'x' ? dx : dy, dt = ev.timeStamp - g.at;
+      if (dt > 0) { g.speed = (raw - g.last) / dt; g.last = raw; g.at = ev.timeStamp; }
+      if (g.axis === 'x') { g.move = canStep(dx < 0 ? 1 : -1) ? dx : dx * .25; g.node.style.transform = `translateX(${g.move}px)`; }
+      else {
+        g.move = Math.max(0, dy); dialog.style.transform = `translateY(${g.move}px)`;
+        const b = backdrop(); if (b) b.style.opacity = String(Math.max(0, 1 - g.move / innerHeight));
+      }
+    }, { passive: false });
+    dialog.addEventListener('touchcancel', reset, { passive: true });
+    dialog.addEventListener('touchend', async (ev) => {
+      if (!g?.axis) { g = null; return; }
+      const { axis, move, node, id } = g, speed = ev.timeStamp - g.at > 90 ? 0 : g.speed;
+      if (axis === 'y') {
+        if (move < 120 && !(move > 36 && speed > .5)) { reset(); return; }
+        g = null; dialog.dataset.busy = '1';
+        if (!reducedMotion()) {
+          const o = { duration: 190, easing: 'ease-out', fill: 'forwards' };
+          backdrop()?.animate([{ opacity: 0 }], o);
+          await dialog.animate([{ transform: `translateY(${move}px)` }, { transform: 'translateY(100%)' }], o).finished.catch(() => {});
+        }
+        if (dialog.isConnected && st.profileId === id) closeModal();
+        return;
+      }
+      const step = move < 0 ? 1 : -1;
+      if (!canStep(step) || (Math.abs(move) < 80 && !(Math.abs(move) > 30 && speed * -step > .4))) { reset(); return; }
+      g = null; dialog.dataset.busy = '1'; node.dataset.drag = move;
+      try { await stepProfile(step); } finally {
+        delete dialog.dataset.busy;
+        // Další profil se nenačetl: karta se vrátí na místo.
+        if (node.isConnected && !node.classList.contains('d-profile-leaving')) { delete node.dataset.drag; settle(node, `translateX(${move}px)`); }
+      }
+    }, { passive: true });
+  }
+  // Fotka (nebo písmeno), ze které se profil otevírá.
+  function photoSource(el, id) {
+    if (!el || !phone() || reducedMotion() || $('#modal.open')) return null;
+    const card = el.closest('.d-person-card') || (st.view === 'swipe' ? $(`.pcard.top[data-id="${CSS.escape(id)}"]`) : null) || el;
+    const node = card.querySelector('.pcard-img, .d-av');
+    const img = node?.matches('img') ? node : node?.querySelector('img');
+    return node && (!img || img.naturalWidth) ? { node, img, card } : null;
+  }
+  function flyPhoto(source) {
+    const root = $('#modal'), dialog = root.querySelector('.modal-profile'), media = dialog?.querySelector('.d-profile-media');
+    if (!source?.node.isConnected || !media || !dialog.animate) return;
+    const a = source.node.getBoundingClientRect();
+    if (a.width < 20 || a.bottom < 0 || a.top > innerHeight) return;
+    root.classList.add('is-morph'); // místo vyjetí zespodu
+    const b = media.getBoundingClientRect(), big = dialog.querySelector('.d-gallery img'), letter = dialog.querySelector('.d-profile-initials');
+    if (!b.width || !b.height || !!source.img !== !!big || (!big && !letter)) { root.classList.remove('is-morph'); return; }
+    const fly = document.createElement('div');
+    fly.className = 'd-fly'; fly.setAttribute('aria-hidden', 'true');
+    Object.assign(fly.style, { left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px' });
+    if (big) {
+      const src = source.img.getAttribute('src'), img = new Image(), box = document.createElement('div');
+      img.decoding = 'sync'; img.src = src; box.className = 'd-av'; box.append(img); fly.append(box);
+      // Než se stáhne velká fotka, zůstane v detailu její náhled.
+      if (!big.naturalWidth) {
+        big.dataset.preview = '1'; big.style.background = `url("${src}") center / cover`;
+        big.addEventListener('load', () => { big.style.background = ''; delete big.dataset.preview; }, { once: true });
+      }
+    } else fly.append(letter.cloneNode(true));
+    const s = Math.max(a.width / b.width, a.height / b.height), cx = (b.width - a.width / s) / 2, cy = (b.height - a.height / s) / 2;
+    const r = Math.max(...[source.node, source.card].map((n) => parseFloat(getComputedStyle(n).borderTopLeftRadius) || 0)) / s;
+    const o = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' };
+    root.append(fly); dialog.classList.add('is-flying');
+    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+    const span = fly.querySelector('.d-profile-initials span'), from = source.node.querySelector('span');
+    if (span && from) {
+      const c = getComputedStyle(span), k = parseFloat(getComputedStyle(from).fontSize) / s / parseFloat(c.fontSize);
+      span.animate([{ transform: `scale(${k})` }, { transform: c.transform === 'none' ? 'none' : c.transform }], o);
+    }
+    const done = () => { fly.remove(); dialog.classList.remove('is-flying'); };
+    fly.animate([
+      { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(${s})`, clipPath: `inset(${cy}px ${cx}px round ${r}px)` },
+      { transform: 'none', clipPath: 'inset(0px 0px round 0px)' },
+    ], o).finished.then(done, done);
+  }
   function swapProfileContent(html, direction) {
     const dialog = $('#modal.open .modal-profile');
     const old = dialog?.querySelector('.d-profile-detail:not(.d-profile-leaving)');
-    if (!old || !direction) { modal(html, 'modal-profile'); return; }
+    if (!old || !direction) { modal(html, 'modal-profile'); bindProfileGestures($('#modal .modal-profile')); return; }
     // A quick second navigation interrupts any previous animation cleanly.
     dialog.querySelectorAll('.d-profile-leaving').forEach((el) => el.remove());
     old.classList.remove('d-profile-entering');
@@ -2181,31 +2304,41 @@
     next.classList.add('d-profile-entering');
     next.style.setProperty('--profile-direction', direction > 0 ? 1 : -1);
     old.before(next);
+    const drag = old.dataset.drag;
+    if (drag !== undefined) {
+      // Přechod tažením: nový profil přijede z té strany, kam se táhlo.
+      const o = { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' };
+      old.style.animation = next.style.animation = 'none';
+      old.animate([{ transform: `translateX(${drag}px)` }, { transform: `translateX(${direction > 0 ? -100 : 100}%)` }], o);
+      next.animate([{ transform: `translateX(calc(${direction > 0 ? 100 : -100}% + ${drag}px))` }, { transform: 'none' }], { ...o, fill: 'none' });
+    }
     let timer;
     const cleanup = (ev) => {
       if (ev && ev.target !== next) return;
       clearTimeout(timer); next.removeEventListener('animationend', cleanup);
-      old.remove(); next.classList.remove('d-profile-entering');
+      old.remove(); next.classList.remove('d-profile-entering'); next.style.animation = '';
     };
     next.addEventListener('animationend', cleanup);
-    timer = setTimeout(cleanup, 220);
+    timer = setTimeout(cleanup, 230);
   }
-  async function openProfile(id, direction = 0) {
+  async function openProfile(id, direction = 0, from = null) {
     if (st.profilePending?.id === id && st.profilePending.seq === st.profileSeq) return;
     const seq = ++st.profileSeq;
     if(st.chatOpening){st.chatSeq++;st.chatOpening=null;historyReplaceChatList();draw();}
     const pending = st.profilePending = { id, seq };
     const self = id === uid();
-    let p;
+    let p, asked = null;
     try {
       if (self) p = { ...st.me, id: uid(), age: st.me.age_years };
       else {
+        // Oba dotazy najednou, ať se profil otevře dřív.
+        if (experience.ready) asked = experienceRpc('queero_profile_prompt', { p_peer: id }).catch(() => undefined);
         const { data, error } = await sharedRead('person:' + id, () => sb.rpc('profile_cards', { p_ids: [id] }));
         if (error) throw error;
         if (seq !== st.profileSeq) return;
         if (data?.[0]) p = st.people[id] = { ...st.people[id], ...data[0] };
       }
-      if(p&&experience.ready){try{p.prompt=self?experience.settings.prompt:await experienceRpc('queero_profile_prompt',{p_peer:id});}catch{}if(self&&experience.settings.hide_health){p.hiv_status=null;p.last_tested=null;}}
+      if(p&&experience.ready){try{const prompt=self?experience.settings.prompt:await asked;if(prompt!==undefined)p.prompt=prompt;}catch{}if(self&&experience.settings.hide_health){p.hiv_status=null;p.last_tested=null;}}
       if (!p) { if (seq === st.profileSeq) toast('Profil není dostupný'); return; }
       if (direction) await prepareProfilePhoto(p);
     } catch (error) {
@@ -2215,7 +2348,9 @@
     if (seq !== st.profileSeq) return;
     if (!self) sb.rpc('view_profile', { p_target: id });
     st.profileId = id;
+    const source = direction ? null : photoSource(from, id);
     swapProfileContent(profileDetail(p, self), direction);
+    if (source) flyPhoto(source);
     social.extras(p);
     refreshVisibleMoods();
     updateProfileNav();
@@ -3237,7 +3372,7 @@
       }
       case 'f-reset': st.filters = emptyFilters(); saveFilters(); closeModal(); resetGrid(); st.deck = null; draw(); break;
       case 'deck-mode': st.deckMode = el.dataset.k || null; st.deck = null; draw(); break;
-      case 'open-profile': openProfile(id); break;
+      case 'open-profile': openProfile(id, 0, el); break;
       case 'chat': openChat(id); break;
       case 'swipe': doSwipe(el.dataset.l === '1'); break;
       case 'like': likeProfile(id); break;

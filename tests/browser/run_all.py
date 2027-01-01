@@ -206,6 +206,48 @@ def main():
         check('detail bez fotky: písmeno místo nápisu přes jméno', pg.locator('.d-profile-no-photo .d-av-initials').count() == 1 and 'Bez profilové' not in pg.inner_text('#modal') and not pg.errors)
         ctx.close()
 
+        # 3g) Profil na telefonu: gesta dotykem a otevření z fotky
+        DL = """download: async () => { const v=document.createElement('canvas');v.width=300;v.height=400;const g=v.getContext('2d');g.fillStyle='#8a5a44';g.fillRect(0,0,300,400);return {data:await new Promise(r=>v.toBlob(r,'image/jpeg')),error:null}; }, """
+        PHOTOS = FULL.replace("photos: [], looking_for", "photos: i === 1 ? ['u/a.jpg', 'u/b.jpg'] : [`u/${i}.jpg`], looking_for", 1).replace("from: () => ({ upload:", "from: () => ({ " + DL + "upload:")
+        ctx, pg = page(b, 390, mobile=True, mock=PHOTOS)
+        cdp = ctx.new_cdp_session(pg)
+        def drag(x, y, dx, dy, steps=8, hold=0, release=True):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+            for i in range(1, steps + 1):
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * i / steps, 'y': y + dy * i / steps}]}); pg.wait_for_timeout(12)
+            pg.wait_for_timeout(hold)
+            if release: cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        pos = lambda: pg.inner_text('#dProfilePosition')
+        opened = lambda: pg.locator('#modal.open .modal-profile').count() == 1
+        go(pg, '/app/#okoli')
+        flown = pg.evaluate("""async()=>{const t=document.querySelector('.d-person-card .d-tile'),a=t.querySelector('.d-av').getBoundingClientRect();let first=null,last=null;t.click();
+          for(let i=0;i<60;i++){await new Promise(requestAnimationFrame);const f=document.querySelector('.d-fly');if(f){const r=f.getBoundingClientRect();first??=[a.width,r.width,Math.abs(a.left+a.width/2-r.left-r.width/2)];last=r.width;window.flyTop=Math.abs(r.top-document.querySelector('.d-profile-media').getBoundingClientRect().top);}}
+          return {first,last,left:document.querySelectorAll('.d-fly').length}}""")
+        check('profil: fotka vyletí z karty a zmizí po sobě', flown['first'] and flown['first'][1] < 300 and flown['last'] > 380 and pg.evaluate('flyTop') < 4 and flown['left'] == 0, str(flown))
+        pg.wait_for_timeout(200)
+        check('profil: velká fotka je vidět', pg.evaluate("(()=>{const i=document.querySelector('#dProfileGallery img');return i.naturalWidth>0&&!i.style.background&&getComputedStyle(document.querySelector('.d-profile-caption')).opacity==='1'})()"))
+        drag(200, 600, 0, 70, hold=150); pg.wait_for_timeout(350)
+        check('profil: krátké stažení se vrátí', opened() and pg.evaluate("document.querySelector('.modal-profile').style.transform") == '')
+        drag(300, 620, -170, 5); pg.wait_for_timeout(600)
+        check('profil: tažení doleva ukáže dalšího', pos().startswith('2 /') and pg.locator('.d-profile-detail').count() == 1, pos())
+        drag(300, 250, -180, 4); pg.wait_for_timeout(700)
+        check('profil: více fotek se nejdřív prolistuje', pos().startswith('2 /') and pg.inner_text('#dGalleryCounter').startswith('2'), pos())
+        drag(300, 250, -180, 4); pg.wait_for_timeout(600)
+        check('profil: za poslední fotkou je další člověk', pos().startswith('3 /'), pos())
+        drag(90, 620, 180, 4); pg.wait_for_timeout(600)
+        check('profil: tažení doprava vrátí předchozího', pos().startswith('2 /'), pos())
+        pg.click('[data-d=profile-step][data-step="-1"]'); pg.wait_for_timeout(400)
+        drag(100, 620, 200, 3); pg.wait_for_timeout(500)
+        check('profil: před prvním člověkem nic není, karta se vrátí', pos().startswith('1 /') and pg.evaluate("document.querySelector('.d-profile-detail').style.transform") == '', pos())
+        drag(200, 650, 0, -250); pg.wait_for_timeout(500)
+        top = pg.evaluate("document.querySelector('.d-profile-layout').scrollTop")
+        drag(200, 400, 0, 40, hold=150); pg.wait_for_timeout(300)
+        check('profil: posouvání textu funguje dál', top > 20 and opened(), str(top))
+        pg.evaluate("document.querySelector('.d-profile-layout').scrollTop=0")
+        drag(200, 500, 0, 220); pg.wait_for_timeout(500)
+        check('profil: stažení dolů zavře a uklidí', not opened() and pg.evaluate("document.body.style.overflow") == '' and not pg.errors, '; '.join(pg.errors[:2]))
+        ctx.close()
+
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
         ctx, pg = page(b, init="localStorage.setItem('mock-logged-out','1')", mock=closed)

@@ -142,7 +142,7 @@
     const key=wanted(img,path),late=!cached.has(key),value=await url(key,key===path?undefined:path);
     if(value&&stamp===generation&&img.dataset.queeroPhoto===path){
       // Stažená fotka jemně naběhne místo probliknutí; fotka z paměti se ukáže hned.
-      if(late&&img.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)img.addEventListener('load',()=>img.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'}),{once:true});
+      if(late&&!img.dataset.preview&&img.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)img.addEventListener('load',()=>img.animate([{opacity:0},{opacity:1}],{duration:180,easing:'ease-out'}),{once:true});
       img.src=value;
     }
   }

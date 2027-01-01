@@ -25,7 +25,7 @@
     queero_sensitive_consent: () => me.sensitive_consent_at,
     my_card: () => ({ code: 'QUEERO-M:0123456789ABCDEF0123', member_no: 42, plan: 'plus', name: 'Test' }),
     event_list: () => events, my_tickets: () => [{ id: 't1', event_id: 'e1', venue: 'pitch', title: 'Speed Dating; 25–35', starts_at: iso(now + 2 * D), qty: 1, total_czk: 152, status: 'reserved', code: 'AB3D-EF4H' }],
-    nearby: () => people, profile_cards: () => people,
+    nearby: () => people, profile_cards: (a) => people.filter((p) => !a?.p_ids || a.p_ids.includes(p.id)),
     conversations: () => people.slice(0, 4).map((p, i) => ({ other: p.id, display_name: p.display_name, photos: [], online: p.online, is_match: i < 3,
       last_body: ['Ahoj, jdeš dneska do Heavenu?', 'To zní dobře 🙂', 'Kde přesně?', 'Díky za fajn večer'][i], last_kind: 'text', last_at: iso(now - (i * 47 + 3) * 60e3),
       last_from_me: i % 2 === 1, last_read: i !== 0, unread: i === 0 ? 2 : 0, last_has_image: false })),
@@ -81,7 +81,7 @@
         session = { user: { id: ME, email: 'jakub@queero.test' } }; return { data: { session }, error: null };
       },
     },
-    rpc: async (n) => ({ data: n in rpcs ? JSON.parse(JSON.stringify(rpcs[n]())) : [], error: null }),
+    rpc: async (n, a) => ({ data: n in rpcs ? JSON.parse(JSON.stringify(rpcs[n](a))) : [], error: null }),
     from, channel, removeChannel: async () => ({}), removeAllChannels: async () => ({}),
     storage: { from: () => ({ upload: async () => ({ data: {}, error: null }), remove: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }) }) },
   }) };
