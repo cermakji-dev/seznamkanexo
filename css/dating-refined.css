@@ -396,9 +396,6 @@ body.dating-app { max-width: 100%; }
 
 /* Conversation tools and preview, kept compact inside the existing chat. */
 .d-grid-more { display: grid; justify-items: center; padding: 22px 0; }
-.d-profile-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
-.d-profile-nav .icon-btn { width: 30px; height: 30px; background: transparent; }
-.d-profile-nav .icon-btn:disabled { opacity: .35; cursor: default; }
 .dating-app .d-profile-footer .is-liked { color: var(--pink-ink); opacity: 1; }
 .dating-app .d-profile-footer .is-liked .ic { fill: currentColor; }
 .dating-app .d-profile-media .d-gallery { scroll-behavior: smooth; overscroll-behavior-x: contain; }

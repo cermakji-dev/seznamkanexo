@@ -109,3 +109,6 @@ html[data-theme] body.dating-app .d-chat-inline .d-send:disabled { background:no
 html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span { color:transparent; }
 html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span::first-letter { color:#fff; }
 html[data-theme] body.dating-app .d-main :is(.chip,.d-chk span):not(.q-sort *,.d-toolbar *) { border-radius:8px !important; }
+
+/* Pořadí profilu slyší jen čtečka obrazovky */
+#dProfilePosition { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }

@@ -1661,7 +1661,7 @@
           <p class="d-meta">${p.distance_m != null ? `<span>${I('pin')} ${fmtDist(p.distance_m)}${st.explore && !st.explore.nationwide ? '' : ' od tebe'}</span>` : ''}<span class="${p.online && !self ? 'is-on' : ''}">${self ? 'Tvůj profil' : p.online ? 'Online' : ago(p.last_active)}</span>${p.is_new ? '<span class="tag">Nový na Queero</span>' : ''}${p.is_demo ? '<span class="tag">Ukázkový profil</span>' : ''}</p>
         </div>
         ${self ? '' : `<div class="d-profile-controls">
-          ${profileList(p.id).length > 1 ? `<div class="d-profile-nav" role="group" aria-label="Procházení profilů"><button type="button" class="icon-btn" data-d="profile-step" data-step="-1" aria-label="Předchozí profil">${I('arrowLeft')}</button><span id="dProfilePosition" aria-live="polite"></span><button type="button" class="icon-btn" data-d="profile-step" data-step="1" aria-label="Další profil">${I('arrowRight')}</button></div>` : ''}
+          ${profileList(p.id).length > 1 ? '<span id="dProfilePosition" aria-live="polite"></span>' : ''}
           <button type="button" class="icon-btn d-fav ${p.favorite ? 'on' : ''}" data-d="fav" data-id="${esc(p.id)}" aria-pressed="${p.favorite ? 'true' : 'false'}" aria-label="${p.favorite ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}" title="Oblíbené">${I('star')}</button>
         </div>`}
       </header>
@@ -1701,10 +1701,12 @@
   }
   function updateProfileNav() {
     const ids = profileList(st.profileId), i = ids.indexOf(st.profileId);
-    const prev = $('[data-d="profile-step"][data-step="-1"]'), next = $('[data-d="profile-step"][data-step="1"]');
-    if (prev) prev.disabled = i <= 0;
-    if (next) next.disabled = i < 0 || (i >= ids.length - 1 && !(st.view === 'grid' && st.gridMore));
+    // Jen pro čtečky obrazovky; listuje se gestem, na počítači šipkami na klávesnici.
     const label = $('#dProfilePosition'); if (label) label.textContent = i >= 0 ? `${i + 1} / ${ids.length}` : '';
+  }
+  function canStepProfile(step) {
+    const ids = profileList(st.profileId), i = ids.indexOf(st.profileId);
+    return i >= 0 && (!!ids[i + step] || (step > 0 && st.view === 'grid' && !!st.gridMore));
   }
   async function stepProfile(step) {
     const id = st.profileId;
@@ -1734,7 +1736,7 @@
     let g = null;
     const detail = () => dialog.querySelector('.d-profile-detail:not(.d-profile-leaving)');
     const backdrop = () => dialog.parentElement?.querySelector('.modal-backdrop');
-    const canStep = (step) => { const b = dialog.querySelector(`[data-d="profile-step"][data-step="${step}"]`); return !!b && !b.disabled; };
+    const canStep = (step) => !!detail()?.querySelector('#dProfilePosition') && canStepProfile(step);
     // Vodorovný posuvník pod prstem má přednost, dokud se má kam posunout.
     const scrolls = (from, dx) => {
       for (let n = from; n && n !== dialog; n = n.parentElement) {
@@ -1756,7 +1758,7 @@
     };
     dialog.addEventListener('touchstart', (ev) => {
       if (ev.touches.length !== 1) { reset(); return; }
-      if (!phone() || dialog.dataset.busy || (window.visualViewport?.scale || 1) > 1.01 || ev.target.closest('input,textarea,select,audio,iframe')) return;
+      if (dialog.dataset.busy || (window.visualViewport?.scale || 1) > 1.01 || ev.target.closest('input,textarea,select,audio,iframe')) return;
       const t = ev.touches[0];
       g = { x: t.clientX, y: t.clientY, target: ev.target, axis: '', move: 0, last: 0, at: ev.timeStamp, speed: 0, node: detail(), id: st.profileId };
     }, { passive: true });
@@ -1767,7 +1769,7 @@
         if (Math.max(Math.abs(dx), Math.abs(dy)) < 6) return;
         const edge = g.x < 24 || g.x > innerWidth - 24; // okraj patří gestu Zpět v telefonu
         const side = Math.abs(dx) > Math.abs(dy) * 1.3 && !edge && !scrolls(g.target, dx) && (canStep(1) || canStep(-1));
-        const down = dy > Math.abs(dx) * 1.2 && (dialog.querySelector('.d-profile-layout')?.scrollTop || 0) <= 0;
+        const down = phone() && dy > Math.abs(dx) * 1.2 && (dialog.querySelector('.d-profile-layout')?.scrollTop || 0) <= 0;
         if (!ev.cancelable || (!side && !down)) { g = null; return; }
         g.axis = side ? 'x' : 'y';
         if (down) dialog.classList.add('is-pulled');
@@ -2716,7 +2718,6 @@
       case 'chat-pin': await toggleChatPin(el,id); break;
       case 'view': goView(el.dataset.v); break;
       case 'grid-more': if (st.gridError) { if (!st.grid?.length) resetGrid(); st.gridError = false; } loadGrid(); break;
-      case 'profile-step': stepProfile(Number(el.dataset.step)); break;
       case 'reload-chats': st.convos = null; st.convosError = false; loadConvos(); draw(); break;
       case 'reload': heartbeat(false); await refreshGrid(el); break;
       case 'int-tab': st.interestTab = el.dataset.k; draw(); break;

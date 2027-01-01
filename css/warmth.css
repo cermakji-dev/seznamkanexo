@@ -674,9 +674,6 @@ html[data-theme] body.dating-app .d-profile-top .d-meta {margin:0;gap:5px 12px;f
 html[data-theme] body.dating-app .d-profile-top .is-on {color:var(--w-green);}
 html[data-theme] body.dating-app .d-profile-top .is-on::before {background:var(--w-green);box-shadow:none;}
 html[data-theme] body.dating-app .d-profile-controls {display:flex;align-items:center;gap:12px;}
-html[data-theme] body.dating-app .d-profile-nav {margin:0;gap:2px;padding:2px;border:1px solid var(--w-border);border-radius:8px;background:var(--w-input);white-space:nowrap;color:var(--w-muted);}
-html[data-theme] body.dating-app .d-profile-nav .icon-btn {width:34px;height:36px;border:0;background:transparent;}
-html[data-theme] body.dating-app #dProfilePosition {min-width:44px;text-align:center;font-variant-numeric:tabular-nums;font-size:12px;}
 html[data-theme] body.dating-app .d-profile-controls .d-fav {width:42px;height:42px;background:transparent;color:var(--w-muted);border:1px solid var(--w-border)!important;}
 html[data-theme] body.dating-app .d-profile-controls .d-fav.on {background:var(--w-selected);color:var(--w-accent)!important;border-color:var(--w-accent)!important;}
 html[data-theme] body.dating-app .modal-profile .modal-x {top:21px;right:18px;width:42px;height:42px;color:var(--w-muted);background:transparent;}
@@ -685,8 +682,6 @@ html[data-theme] body.dating-app .modal-profile .modal-x {top:21px;right:18px;wi
   html[data-theme] body.dating-app .d-profile-controls {display:contents;}
   html[data-theme] body.dating-app .d-profile-identity {grid-column:1;grid-row:1;}
   html[data-theme] body.dating-app .d-profile-controls .d-fav {grid-column:2;grid-row:1;align-self:start;}
-  html[data-theme] body.dating-app .d-profile-nav {grid-column:1/-1;grid-row:2;justify-self:start;}
-  html[data-theme] body.dating-app .d-profile-nav .icon-btn {width:40px;height:40px;}
   html[data-theme] body.dating-app .modal-profile .modal-x {top:max(14px,env(safe-area-inset-top));right:10px;}
   html[data-theme] body.dating-app .d-profile-top h2 {font-size:23px;}
 }
