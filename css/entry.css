@@ -1,0 +1,37 @@
+/* Vstup do seznamky: přihlášení, registrace a tři kroky profilu. Bez rámečků, velké písmo, jedna věc na obrazovce. */
+html[data-theme] body.dating-app .d-auth-intro h1 { font-weight:500; font-size:clamp(42px,6vw,92px); letter-spacing:-.04em; line-height:1.08; }
+html[data-theme] body.dating-app .d-auth-intro p { font-size:clamp(17px,1.6vw,21px); max-width:30ch; }
+html[data-theme] body.dating-app:not(.access-locked) :is(.d-auth-entry,.d-ob) .d-auth-card { background:none; border:0; box-shadow:none; padding:0; backdrop-filter:none; }
+html[data-theme] body.dating-app :is(.d-auth-heading h2,.d-ob-head h2) { font-family:var(--display); font-weight:500; font-size:30px; letter-spacing:-.025em; line-height:1.1; margin:0; outline:0; }
+html[data-theme] body.dating-app .d-ob-head h2 { font-size:clamp(40px,11vw,56px); letter-spacing:-.04em; }
+html[data-theme] body.dating-app :is(.d-auth-entry,.d-ob) .d-form .field input:not([type=checkbox],[type=radio],[type=file]),
+html[data-theme] body.dating-app .d-ob .field :is(input:not([type=checkbox],[type=radio],[type=file]),select:not(#qAgeList)) { height:56px; font-size:17px; border-radius:10px; }
+html[data-theme] body.dating-app :is(.d-auth-entry,.d-ob) .btn { min-height:56px; border-radius:10px; font-size:16px; }
+.dating-app .d-ob { align-items:start; align-content:start; }
+.dating-app .d-ob .d-auth-card { gap:20px; }
+html[data-theme] body.dating-app .d-auth-intro h1 + p { margin-top:18px; }
+.d-ob-progress { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.d-ob-progress i { height:3px; border-radius:2px; background:rgb(var(--hi) / .16); }
+.d-ob-progress i.on { background:var(--violet); }
+.d-ob-head { display:grid; gap:8px; margin:12px 0 6px; }
+.d-ob-head p, .d-ob .d-auth-card > p { margin:0; }
+.dating-app .d-auth-card .check { display:grid; grid-template-columns:22px minmax(0,1fr); gap:12px; align-items:start; font-size:15px; line-height:1.5; }
+.dating-app .d-auth-card .check input { appearance:none; -webkit-appearance:none; width:22px; height:22px; margin:0; border:1.5px solid var(--w-muted); border-radius:6px; background:center/16px no-repeat; cursor:pointer; }
+.dating-app .d-auth-card .check input:checked { border-color:var(--w-primary); background-color:var(--w-primary); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%231e172c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+html:is([data-theme=light],[data-theme=color]) .dating-app .d-auth-card .check input:checked { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.dating-app .d-auth-card .check.d-consent { font-size:14px; }
+.d-ob .d-ob-photos { gap:8px; }
+.d-ob .d-ob-photos > :first-child { grid-column:span 2; grid-row:span 2; }
+.d-ob-extra { border-block:1px solid var(--line); }
+.d-ob-extra summary { padding:16px 0; cursor:pointer; font-weight:600; }
+.d-ob-extra .field { margin-bottom:18px; }
+.d-ob-actions { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px 20px; }
+.d-auth-help { grid-column:-2 / -1; margin:0; font-size:14px; text-align:center; }
+html[data-theme] body.dating-app .d-auth-help .link { color:var(--w-muted); }
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-auth-intro h1 { font-size:clamp(36px,11vw,46px); }
+  .dating-app .d-auth-entry { padding:24px 6px 32px; gap:32px; }
+  .dating-app .d-auth-intro { padding:0; }
+  .dating-app .d-ob { padding:16px 6px 32px; gap:28px; }
+}
+@media(min-width:901px) { html[data-theme] body.dating-app .d-auth-intro h1 { font-size:clamp(46px,4.6vw,68px); } .dating-app .d-auth-entry { align-content:center; } }

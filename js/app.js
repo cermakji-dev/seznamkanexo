@@ -324,10 +324,10 @@
     home() {
       return `
       <section class="container h-hero">
+        <h1 class="h-claim">${esc(C.home.claim)}</h1>
         <div class="h-brand">
-          <h1 class="h-claim">${esc(C.home.claim)}</h1>
           <p class="h-lead">${esc(C.home.lead)}</p>
-          <div class="hero-cta"><a class="btn btn-grad" href="app/">Otevřít seznamku</a></div>
+          <div class="hero-cta">${live.session ? '<a class="btn btn-grad" href="app/">Otevřít seznamku</a>' : '<a class="btn btn-grad" href="app/#registrace">Založit profil</a><a class="link" href="app/#prihlaseni">Už mám účet</a>'}</div>
         </div>
         <div class="h-week">
           <h2>Nejbližší akce</h2>
@@ -336,13 +336,10 @@
         </div>
       </section>
 
-      <section class="container h-sec">
-        <h2>Kluby dnes</h2>
-        <div class="h-places">
-          ${clubs().map((p) => `<a class="h-place is-${p.v}" href="#${p.v}"><span class="h-place-name">${p.t}</span><span class="h-place-desc">${esc(p.lead)}</span><span class="h-place-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span></a>`).join('')}
-        </div>
-        <p class="h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
+      <section class="h-clubs" aria-label="Kluby dnes">
+        ${clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}"><span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`).join('')}
       </section>
+      <p class="container h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
 
       <section class="container h-sec h-split">
         <h2>${esc(C.home.dating_title)}</h2>
@@ -685,12 +682,12 @@
     ].filter(([, x]) => x);
     const regular = lines(V.regular).map((l) => l.split('|').map((x) => x.trim()));
     return `
-      <section class="container page">
-        <header class="v-head">
-          <h1 class="v-name v-${v}">${VENUE_TITLE[v]}</h1>
+      <header class="club-band is-${v}"><div class="container">
+          <h1 class="club-name">${VENUE_TITLE[v]}</h1>
           <p class="v-lead">${esc(V.lead)}</p>
           <dl class="v-facts">${facts.map(([k, x]) => `<div><dt>${k}</dt><dd>${x}</dd></div>`).join('')}</dl>
-        </header>
+      </div></header>
+      <section class="container page is-${v}">
         ${regular.length ? `<h2 class="sec-title">Každý týden</h2>
         <ul class="v-regular">${regular.map(([d, n, note]) => `<li><span class="v-r-day">${esc(d)}</span><b>${esc(n || '')}</b>${note ? `<span class="muted">${esc(note)}</span>` : ''}</li>`).join('')}</ul>` : ''}
         <h2 class="sec-title">Program</h2>
@@ -699,11 +696,6 @@
         ${evs.length ? (!live.session ? `<p class="muted small w-hint">Rezervace jsou zdarma, platí se na místě u vstupu. Pro rezervaci se <button class="link" data-act="login">přihlas</button>.</p>` : `<p class="muted small w-hint">Placené vstupenky platíš na místě u vstupu. Kód a QR najdeš v <a class="link" href="#ucet">účtu</a>.</p>`) : ''}
       </section>`;
   }
-
-  /* ---------- Seznamka: akce ---------- */
-
-
-
 
   /* ---------- Události ---------- */
   document.addEventListener('click', async (ev) => {

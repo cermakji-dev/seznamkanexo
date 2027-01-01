@@ -207,40 +207,37 @@ window.QueeroMore = (core) => {
   function onboardingView() {
     const ob = st.ob || (st.ob = { step: 1, name: '', age_years: null, bio: '', looking: ['date'], position: '', tribes: [], files: [], previews: [] });
 
-    const steps = ['O tobě', 'Fotky', 'Co hledáš'];
-    const head = `<ol class="d-steps">${steps.map((t, i) => `<li class="${ob.step === i + 1 ? 'on' : ob.step > i + 1 ? 'done' : ''}"><span>${ob.step > i + 1 ? I('check') : i + 1}</span>${t}</li>`).join('')}</ol>`;
+    const title = ['O tobě', 'Fotky', 'Koho hledáš'][ob.step - 1];
+    const head = `<div class="d-ob-progress" aria-hidden="true">${[1, 2, 3].map((n) => `<i class="${n <= ob.step ? 'on' : ''}"></i>`).join('')}</div>
+      <header class="d-ob-head"><p class="muted">Krok ${ob.step} ze 3</p><h2 tabindex="-1">${title}</h2></header>`;
     let body = '';
     if (ob.step === 1) body = `
-      <h2>Vítej v Queero</h2>
-      <p class="muted small">Profil zabere dvě minuty. Ukládáme jen věk v celých letech.</p>
       <label class="field"><span>Přezdívka</span><input name="name" required maxlength="30" value="${esc(ob.name)}" autocomplete="nickname" /></label>
       ${agePicker(ob.age_years)}
-      <div class="d-rules-mini"><b>${I('shield')} Pravidla komunity</b><ul>${RULES.map(([h]) => `<li>${h}</li>`).join('')}</ul><button type="button" class="link small" data-d="rules-ob">Přečíst celá pravidla</button></div>
-      <label class="check"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> <span>Je mi 18 nebo víc a souhlasím s ${legalLink('rules', 'Pravidly komunity')}</span></label>
+      <label class="check d-consent"><input type="checkbox" name="rules" required ${ob.rules ? 'checked' : ''} /> <span>Souhlasím s ${legalLink('rules', 'Pravidly komunity')}</span></label>
       <label class="check d-consent"><input type="checkbox" name="consent" required ${ob.consent ? 'checked' : ''} /> <span>${CONSENT_TEXT()}</span></label>`;
     if (ob.step === 2) body = `
-      <h2>Ukaž se</h2>
-      <p class="muted small">Přidej fotku, na které se cítíš dobře. Hlavní fotka by měla ukazovat tvůj obličej. Z fotek před nahráním odstraníme polohu.</p>
+      <p class="muted">První fotka je hlavní, nejlíp s obličejem. Údaj o místě z fotek smažeme.</p>
       <div class="d-photos d-ob-photos">${Array.from({ length: 6 }, (_, i) => ob.previews[i]
         ? `<div class="d-photo"><img src="${ob.previews[i]}" alt="" />${i === 0 ? '<span class="tag">Hlavní</span>' : ''}<button type="button" class="d-ph-del" data-d="ob-photo-del" data-i="${i}" aria-label="Odebrat">${I('x')}</button></div>`
         : `<label class="d-photo d-photo-add ${i === ob.previews.length ? 'next' : ''}">${I('plus')}${i === ob.previews.length ? '<span>Přidat</span>' : ''}<input type="file" accept="image/*" multiple data-d="ob-photo" hidden /></label>`).join('')}</div>
-      <label class="field"><span>O mně <small class="muted">(nepovinné)</small></span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví, co hledáš, na co se tě můžou zeptat…">${esc(ob.bio)}</textarea></label>`;
+      <label class="field"><span>O mně <small class="muted">(nepovinné)</small></span><textarea name="bio" maxlength="500" rows="3" placeholder="Co tě baví a na co se tě můžou zeptat">${esc(ob.bio)}</textarea></label>`;
     if (ob.step === 3) body = `
-      <h2>Co hledáš</h2>
-      <label class="field"><span>Moje identita <small class="muted">(nepovinné, veřejné)</small></span>${pick('gender','gender',ob.gender)}</label>
       ${discoveryChoice(ob.discover_gender)}
-      <div class="field"><span>Hledám</span>${chips('looking', LOOKING, ob.looking)}</div>
-      <label class="field"><span>Pozice <small class="muted">(nepovinné)</small></span>${pick('position', 'position', ob.position)}</label>
-      <div class="field"><span>Kmeny <small class="muted">(nepovinné)</small></span>${chips('tribes', OPT.tribes, ob.tribes)}</div>
-      <p class="d-ob-loc">${I('pin')}<span>Po dokončení se tě prohlížeč zeptá na polohu. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.</span></p>`;
+      <div class="field"><span>Na co</span>${chips('looking', LOOKING, ob.looking)}</div>
+      <details class="d-ob-extra" ${ob.gender || ob.position || ob.tribes.length ? 'open' : ''}><summary>Něco víc o mně <small class="muted">(nepovinné, jde doplnit později)</small></summary>
+        <label class="field"><span>Moje identita <small class="muted">(uvidí ji ostatní)</small></span>${pick('gender','gender',ob.gender)}</label>
+        <label class="field"><span>Pozice</span>${pick('position', 'position', ob.position)}</label>
+        <div class="field"><span>Kmeny</span>${chips('tribes', OPT.tribes, ob.tribes)}</div>
+      </details>
+      <p class="d-ob-loc">${I('pin')}<span>Teď se tě prohlížeč zeptá na polohu. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.</span></p>`;
     return `<div class="d-auth d-ob"><form id="dOnboard" class="d-auth-card glass d-form" data-step="${ob.step}">
       ${head}${body}
-      ${legalLink('operator', 'Kontaktovat podporu')}
       <div class="d-ob-actions">
         ${ob.step > 1 ? `<button type="button" class="btn btn-ghost" data-d="ob-back">Zpět</button>` : `<button type="button" class="link" data-d="logout">Odhlásit</button>`}
-        <button class="btn btn-grad" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Ukládám…' : ob.step === 3 ? 'Hotovo, ukaž mi okolí' : ob.step === 2 && !ob.previews.length ? 'Přeskočit' : 'Pokračovat'}</button>
+        <button class="btn btn-grad" ${st.busy ? 'disabled' : ''}>${st.busy ? 'Ukládám…' : ob.step === 3 ? 'Dokončit' : ob.step === 2 && !ob.previews.length ? 'Zatím bez fotky' : 'Pokračovat'}</button>
       </div>
-    </form></div>`;
+    </form><p class="d-auth-help">${legalLink('operator', 'Kontaktovat podporu')}</p></div>`;
   }
   function obCollect(f) {
     const ob = st.ob, fd = new FormData(f);
@@ -299,7 +296,7 @@ window.QueeroMore = (core) => {
         <button class="d-pro-av" data-d="open-profile" data-id="${uid()}" aria-label="Náhled profilu">${avatar({ ...m, id: uid() })}</button>
         <div class="d-pro-who">
           <h2>${esc(m.display_name)}${m.age_years ? `, ${m.age_years}` : ''} ${m.incognito ? `<span class="d-pro-flag">${I('eyeOff')} Inkognito</span>` : ''}</h2>
-          <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : `Vyplněno ${sc.pct} %`}</span></div>
+          <div class="d-pro-meter"><div class="d-meter" style="--p:${sc.pct}%"><i></i></div><span>${sc.pct === 100 ? 'Profil je kompletní' : sc.pct ? `Vyplněno ${sc.pct} %` : 'Začni fotkou'}</span></div>
           ${sc.pct < 100 ? `<p class="muted small">Doplň ${sc.missing.slice(0, 3).map(([l, sec]) => `<button class="link" data-d="goto-sec" data-k="${sec}">${l}</button>`).join(', ')}.</p>` : ''}
         </div>
         <button class="btn btn-grad btn-sm d-pro-card" data-d="member-card">${I('qr')} Členská karta</button>

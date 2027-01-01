@@ -2,20 +2,20 @@
   /* ---- tmavý režim (výchozí) ---- */
   color-scheme: dark;
   --hi: 255 255 255;          /* barva jemných vrstev a čar (rgb bez alfy) */
-  --lo: 10 7 16;              /* barva skleněných ploch (hlavička, lišty) */
-  --bg: #07060b;
-  --bg2: #0d0b14;
-  --panel: rgba(22, 18, 34, 0.72);
-  --panel-solid: #14111e;
-  --surface: #1a1526;         /* pole, menu, rozbalovací seznamy */
-  --surface-2: #120f1b;       /* zástupné plochy pod fotkami */
+  --lo: 11 10 12;              /* barva skleněných ploch (hlavička, lišty) */
+  --bg: #0b0a0c;
+  --bg2: #121013;
+  --panel: rgba(23, 21, 25, 0.72);
+  --panel-solid: #161418;
+  --surface: #1b181d;         /* pole, menu, rozbalovací seznamy */
+  --surface-2: #131114;       /* zástupné plochy pod fotkami */
   --line: rgba(255, 255, 255, 0.08);
   --line2: rgba(255, 255, 255, 0.14);
   --rule: rgba(255, 255, 255, .09);
   --fg: #fff;                 /* nejsilnější text */
   --text: #f1eef8;
-  --text-2: #cfc8de;
-  --muted: #a39db4;
+  --text-2: #cdc8cf;
+  --muted: #a49fa7;
   --ink: #0a0710;             /* text na hlavní akci */
   --paper: #f3eef9;           /* hlavní akce a vybraný stav */
   --paper-hover: #fff;
@@ -645,7 +645,7 @@ select { background: var(--surface); border: 1px solid var(--line2); border-radi
    uvnitř platí tmavé barvy, aby text na fotce zůstal světlý. */
 html[data-theme="light"] :is(.d-tile, .pcard, .member-card, .art, .venue-hero, .ph-event, .d-preview-img, .d-gallery, .d-album-grid, .d-mosaic, .d-auth-art, .match-avatars) {
   --hi: 255 255 255; --lo: 10 7 16;
-  --fg: #fff; --text: #f1eef8; --text-2: #cfc8de; --muted: #a39db4;
+  --fg: #fff; --text: #f1eef8; --text-2: #cdc8cf; --muted: #a49fa7;
   --paper: #f3eef9; --ink: #0a0710; --violet: #d99bd1; --accent-ink: #e0afd9;
   --line: rgba(255, 255, 255, 0.08); --line2: rgba(255, 255, 255, 0.14);
   color: var(--text);
@@ -699,7 +699,7 @@ html[data-theme="color"] .dating-app .d-badge { background: var(--coral); color:
 /* =================== Barevný režim: doladění =================== */
 html[data-theme="color"] :is(.d-tile, .pcard, .member-card, .art, .venue-hero, .ph-event, .d-preview-img, .d-gallery, .d-album-grid, .d-mosaic, .d-auth-art, .match-avatars) {
   --hi: 255 255 255; --lo: 10 7 16;
-  --fg: #fff; --text: #f1eef8; --text-2: #cfc8de; --muted: #a39db4;
+  --fg: #fff; --text: #f1eef8; --text-2: #cdc8cf; --muted: #a49fa7;
   --paper: #f3eef9; --ink: #0a0710; --violet: #d99bd1; --accent-ink: #e0afd9;
   --line: rgba(255, 255, 255, 0.08); --line2: rgba(255, 255, 255, 0.14);
   color: var(--text);

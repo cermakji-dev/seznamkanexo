@@ -14,7 +14,7 @@ try {
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   const stored = () => { try { const v = localStorage.getItem(KEY); return THEMES.includes(v) ? v : null; } catch { return null; } };
   const current = () => stored() || (mq && mq.matches ? 'light' : 'dark');
-  const META = { light: '#f5f2f9', dark: '#07060b', color: '#f8edf5' };
+  const META = { light: '#f5f2f9', dark: '#0b0a0c', color: '#f8edf5' };
   const svg = (p) => `<svg viewBox="0 0 24 24" class="ic" aria-hidden="true">${p}</svg>`;
   const ICON = {
     light: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),

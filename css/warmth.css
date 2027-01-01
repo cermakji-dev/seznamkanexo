@@ -1,16 +1,16 @@
 /* The NEXO dating palette. Three readable palettes, shared materials and
    no animated background, live blur or tint on members' photographs. */
-html[data-theme=dark]:has(body.dating-app) { background:#0b0a10; }
+html[data-theme=dark]:has(body.dating-app) { background:#0b0a0c; }
 html[data-theme=light]:has(body.dating-app) { background:#f5f2f9; }
 html[data-theme=color]:has(body.dating-app) { background:#f8edf5; }
 html[data-theme] body.dating-app {
-  --w-bg:#0b0a10; --w-surface:#15131b; --w-soft:#211d2a; --w-text:#f1eef8;
-  --w-muted:#b4adbf; --w-border:#302b39; --w-strong:#50465e; --w-accent:#c2afff;
+  --w-bg:#0b0a0c; --w-surface:#151316; --w-soft:#211e23; --w-text:#f1eef8;
+  --w-muted:#b3adb6; --w-border:#2c292f; --w-strong:#4a454e; --w-accent:#c2afff;
   --w-primary:#f1eef8; --w-on-primary:#1e172c; --w-primary-hover:#dfd3f8;
-  --w-hover:#231e2d; --w-selected:#30263f; --w-input:#100f17;
-  --w-chat-bg:#100e16; --w-chat-in:#221e2b; --w-chat-out:#c7b5ee; --w-chat-out-ink:#261c37;
+  --w-hover:#232025; --w-selected:#30263f; --w-input:#131114;
+  --w-chat-bg:#0e0d0f; --w-chat-in:#242126; --w-chat-out:#c7b5ee; --w-chat-out-ink:#261c37;
   --w-green:#8cd3b0; --w-danger:#f1a4b4; --w-shadow:0 6px 23px #07060b35;
-  --w-glow:#21162e; --w-hi:241 238 248; --w-lo:11 10 16;
+  --w-glow:#21162e; --w-hi:241 238 242; --w-lo:11 10 12;
 }
 html[data-theme=light] body.dating-app {
   --w-bg:#f5f2f9; --w-surface:#fdfcfe; --w-soft:#eeebf3; --w-text:#302737;

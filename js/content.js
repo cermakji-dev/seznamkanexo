@@ -3,9 +3,9 @@
 window.NEXO_CONTENT_DEFAULTS = {
   home: {
     claim: 'LGBTQ+ seznamka pro celé Česko.',
-    lead: 'A program Heavenu, The Pitch a Friends, ať je kde se potkat. Základ je zdarma, od 18 let.',
+    lead: 'A program Heavenu, The Pitch a Friends, ať je kde se potkat. Základ je zdarma, od 18\u00a0let.',
     dating_title: 'Jak seznamka funguje',
-    dating_text: 'V Okolí vidíš lidi od nejbližšího a můžeš jim poslat tap. Kdo radši swipuje, má Swipe, a po matchi si píšete. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.',
+    dating_text: 'V Okolí vidíš lidi od nejbližšího a můžeš jim rovnou napsat. Kdo radši swipuje, má Swipe. Ostatní uvidí jen vzdálenost, nikdy místo, kde jsi.',
     plans_text: 'Seznamku můžeš používat zdarma. Placené tarify jdou kdykoli zrušit.',
   },
   places: {

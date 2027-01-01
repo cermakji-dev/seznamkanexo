@@ -1120,6 +1120,7 @@
     if (!st.booted || st.loadingAccount || (wanted && !st.me)) { st.root.innerHTML = loadingMarkup; return; }
     document.body.classList.toggle('access-locked', !st.session && st.closed);
     if (!st.session) { st.root.innerHTML = authView(); return; }
+    lsSet('nexo-known', true);
     if (!st.me) { st.root.innerHTML = more.onboardingView(); bindAgePicker(st.root); return; }
     const sameView = st.drawnView === st.view && st.drawnOwner === uid();
     if(sameView && st.view==='chats' && st.chat && $('#dChatStage .chat')) { drawBadge(); drawChatSide(); return; }
@@ -1160,6 +1161,8 @@
     document.title = n + k ? `(${n + k}) ${base}` : base;
   }
 
+  // Na novém zařízení začínáme registrací, kdo už tu byl, vidí přihlášení.
+  const firstMode = () => location.hash === '#prihlaseni' || (location.hash !== '#registrace' && lsGet('nexo-known', false)) ? 'login' : 'signup';
   function authView() {
     const signup = !st.closed && st.authMode === 'signup';
     const reset = st.authMode === 'reset';
@@ -1170,24 +1173,26 @@
       </section>
       <section class="d-auth-card glass">
         ${st.closed ? '<a href="../" class="queero-logo queero-gate-logo" aria-label="Queero domů">Queero</a><p class="queero-gate-note">Přístup je pouze pro existující účty.</p>' : ''}
-        <div class="d-auth-heading"><h2>${signup ? 'Vytvoř si účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
+        <div class="d-auth-heading"><h2>${signup ? 'Založit účet' : reset ? 'Obnova hesla' : 'Přihlásit se'}</h2>
           ${reset ? '<p class="muted">Pošleme ti odkaz na nové heslo.</p>' : ''}</div>
         <form id="dAuth" class="d-form">
           <label class="field"><span>E-mail</span><input name="email" type="email" required autocomplete="email" placeholder="tvuj@email.cz" /></label>
           ${!reset ? `<label class="field"><span>Heslo</span><div class="d-input-wrap"><input name="password" type="password" required minlength="8" autocomplete="${signup ? 'new-password' : 'current-password'}" placeholder="Minimálně 8 znaků" /><button type="button" class="d-pass" data-d="auth-password" aria-label="Zobrazit heslo" aria-pressed="false">${I('eye')}</button></div></label>` : ''}
           ${signup ? `<label class="check"><input type="checkbox" name="adult" required /> Je mi 18 nebo více let</label>
-          <p class="muted small">Registrací souhlasíš s ${legalLink('rules', 'Pravidly komunity')}. Jak chráníme tvoje údaje, najdeš v ${legalLink('privacy', 'Zásadách ochrany osobních údajů')}.</p>` : ''}
-          <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Registrovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
+          <p class="muted small">Co s údaji děláme, popisují ${legalLink('privacy', 'Zásady ochrany osobních údajů')}.</p>` : ''}
+          <button class="btn btn-grad btn-block" ${st.busy ? 'disabled' : ''}>${signup ? 'Pokračovat' : reset ? 'Poslat odkaz' : 'Přihlásit se'}</button>
         </form>
         ${st.emailReady && !signup && !reset ? '<p><button type="button" class="link" data-d="auth-mode" data-m="reset">Zapomenuté heslo?</button></p>' : ''}
-        ${legalLink('operator', 'Kontaktovat podporu')}
         <div class="d-auth-links">
           ${signup || reset ? `<span>Už máš účet?</span><button class="link" data-d="auth-mode" data-m="login">Přihlásit se</button>` : st.closed ? '' : `<span>Ještě nemáš účet?</span><button class="link" data-d="auth-mode" data-m="signup">Zaregistrovat se</button>`}
         </div>
       </section>
+      <p class="d-auth-help">${legalLink('operator', 'Kontaktovat podporu')}</p>
     </div>`;
   }
 
+  // Nový krok registrace začíná nahoře a čtečka přečte jeho nadpis.
+  const obFocus = () => { scrollTo(0, 0); $('#dOnboard h2')?.focus({ preventScroll: true }); };
   function chips(name, items, sel = [], type = 'checkbox') {
     const list = Array.isArray(items) ? items.map((x) => [x, x]) : Object.entries(items);
     return `<div class="d-chipset">${list.map(([k, l]) => `<label class="d-chk"><input type="${type}" name="${name}" value="${esc(k)}" ${sel.includes(k) ? 'checked' : ''} /><span>${esc(l)}</span></label>`).join('')}</div>`;
@@ -1322,9 +1327,11 @@
     results.setAttribute('aria-busy',String(st.grid===null));
     results.innerHTML=gridResultsMarkup();observeGrid();refreshVisibleMoods();
   }
+  // Kdo při registraci fotku přeskočil, dostane v Okolí připomínku, kterou jde zavřít.
+  const photoNudge = () => ((st.me.photos || []).length || lsGet('nexo-photo-later', false) ? '' : `<div class="notice d-notify d-photo-nudge">${I('image')}<span>Ostatní teď místo tebe vidí jen písmeno.</span><div><button class="btn btn-grad btn-sm" data-d="photo-nudge">Přidat fotku</button><button class="btn btn-ghost btn-sm" data-d="photo-later">Teď ne</button></div></div>`);
   function gridView() {
     if(!st.grid)loadGrid();
-    return `<div class="d-toolbar">${sortBar()}${filterToggle()}</div>`+filterBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return photoNudge()+`<div class="d-toolbar">${sortBar()}${filterToggle()}</div>`+filterBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function sortBar() {
     const current = st.filters.sort || 'distance';
@@ -1581,7 +1588,7 @@
           <span class="muted small d-prev">${c.last_from_me ? `<span class="d-tick ${c.last_read ? 'is-read' : ''}" title="${c.last_read ? 'Přečteno' : 'Odesláno'}">${I(c.last_read ? 'checkCircle' : 'check', 'ic-xs')}</span>` : ''}${c.last_kind || c.last_body || c.last_has_image ? preview(c) : 'Nový match'}</span></div>
           <div class="d-thread-r"><small class="muted">${c.last_at ? when(c.last_at) : ''}</small>${c.unread ? `<b class="d-badge">${c.unread}</b>` : ''}</div>
         </button>`).join('')}</div>`
-      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Zatím žádné zprávy</h3><p class="muted">Najdi někoho, s kým si budeš rozumět.</p>
+      : `<div class="d-empty d-empty-sm">${I('chat')}<h3>Zatím žádné zprávy</h3><p class="muted">Otevři něčí profil a napiš. Stačí i ahoj.</p>
         ${suggest.length ? `<div class="d-row d-suggest">${suggest.map((p) => `<button class="d-mini" data-d="chat" data-id="${p.id}">${avatar(p)}<small>${esc(p.display_name)}</small></button>`).join('')}</div>` : `<div class="btn-row"><button class="btn btn-ghost" data-d="view" data-v="grid">Prohlédnout okolí</button></div>`}</div>`}</section>
     </div>`;
   }
@@ -2895,6 +2902,8 @@
         break;
       }
       case 'member-card': memberCard(); break;
+      case 'photo-nudge': st.meTab = 'photos'; goView('me'); break;
+      case 'photo-later': lsSet('nexo-photo-later', true); el.closest('.notice').remove(); break;
       case 'me-tab': st.meTab = el.dataset.k;if(st.meTab==='settings'&&!st.blocked.loading&&!st.blocked.pending)st.blocked=newBlockedState();draw(); break;
       case 'blocked-reload': st.blocked.error=false;paintBlocked();loadBlockedAccounts();break;
       case 'unblock-open': unblockOpen(id);break;
@@ -2907,8 +2916,7 @@
         break;
       }
       case 'rules': rulesModal(); break;
-      case 'rules-ob': rulesModal(false); break;
-      case 'ob-back': obCollect(el.closest('form')); st.ob.step--; draw(); break;
+      case 'ob-back': obCollect(el.closest('form')); st.ob.step--; draw(); obFocus(); break;
       case 'ob-photo-del': {
         const i = Number(el.dataset.i);
         URL.revokeObjectURL(st.ob.previews[i]);
@@ -3112,7 +3120,7 @@
       const ob = st.ob;
       if (ob.step === 1 && (!Number.isInteger(ob.age_years) || ob.age_years < 18 || ob.age_years > 99)) { toast('Vyber svůj věk. Queero je od 18 let.'); f.querySelector('#qAge')?.focus(); return; }
       if (ob.step === 1 && (!ob.rules || !ob.consent)) { toast('Potvrď pravidla a souhlas s citlivými údaji.'); return; }
-      if (ob.step < 3) { ob.step++; draw(); return; }
+      if (ob.step < 3) { ob.step++; draw(); obFocus(); return; }
       if (!ob.rules || !ob.consent) { ob.step = 1; draw(); return; }
       st.busy = true; draw();
       const row = {
@@ -3128,7 +3136,7 @@
         const paths = [];
         for (const file of ob.files) paths.push(await uploadPhoto(file));
         if (paths.length) await saveMe({ photos: paths });
-      } catch (e) { toast('Fotky se nepodařilo nahrát: ' + esc(errText(e))); }
+      } catch (e) { toast('Profil je založený, ale fotky se nenahrály. Přidej je prosím znovu v Profilu. ' + esc(errText(e))); }
       ob.previews.forEach((u) => URL.revokeObjectURL(u));
       st.ob = null;
       st.busy = false;
@@ -3282,6 +3290,7 @@
   function voiceMarkup(m){return '<div class="qx-voice"><span>'+I('chat')+' Hlasová zpráva</span>'+voicePlayer(m.voice_id,st.chat?.voices?.get(m.voice_id))+'</div>';}
 
   /* ---------- Start ---------- */
+  addEventListener('hashchange',()=>{ if(!st.session && !st.closed && /^#(registrace|prihlaseni)$/.test(location.hash)) { st.authMode=firstMode(); draw(); } });
   async function refreshAccessMode(redraw=true) {
     if(!sb || st.session)return;
     let closed=true;
@@ -3305,7 +3314,7 @@
     if (error) throw error;
     st.session = data.session;
     window.QueeroPhotos.session(sb,st.session?.user?.id||null);
-    if(!st.session) await refreshAccessMode(false);
+    if(!st.session) { st.authMode=firstMode(); await refreshAccessMode(false); }
     st.filters = loadFilters();
     if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
     sb.auth.onAuthStateChange((event, session) => {

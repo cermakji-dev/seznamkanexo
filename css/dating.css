@@ -1,7 +1,7 @@
 /* ---------- Samostatná aplikace ---------- */
 .app-bar { padding-top: 10px; padding-bottom: 10px; justify-content: space-between; }
 .app-brand { display: flex; align-items: center; gap: 10px; }
-.app-tag { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: rgba(179, 63, 140, .16); color: #f0cce8; }
+.app-tag { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: rgba(179, 63, 140, .16); color: var(--accent-ink); }
 .app-web { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
 .app-web:hover { color: var(--fg); }
 .app-web .ic { width: 14px; height: 14px; }
@@ -19,9 +19,6 @@
 .d-auth-card .logo { text-align: center; font-size: 26px; }
 .d-auth-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
 .d-auth-links .link, .d-form .link { background: none; border: 0; padding: 0; }
-.d-auth-why { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; color: var(--text-2); }
-.d-auth-why li { display: flex; gap: 12px; align-items: center; }
-.d-auth-why .ic { color: var(--pink); }
 .d-form { display: grid; gap: 14px; }
 .d-form .field input, .d-form .field textarea, .d-form .field select, .d-age input {
   height: 46px; border-radius: 12px; border: 1px solid var(--line2); background: rgb(var(--hi) / .04); padding: 0 14px; color: var(--fg); font: inherit; width: 100%;
@@ -152,7 +149,6 @@
 
 @media (max-width: 860px) {
   .d-auth { grid-template-columns: 1fr; }
-  .d-auth-why { display: none; }
   .d-me { grid-template-columns: 1fr; }
 }
 @media (max-width: 720px) {
@@ -339,7 +335,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 .d-photo { aspect-ratio: 1; border-radius: 10px; }
 .d-photo-add { border: 1px dashed rgb(var(--hi) / .1); background: rgb(var(--hi) / .015); }
 .d-photo-add .ic { width: 18px; height: 18px; opacity: .45; }
-.d-photo-add.next { border-color: rgba(179, 63, 140, .5); color: #f0cce8; }
+.d-photo-add.next { border-color: rgba(179, 63, 140, .5); color: var(--accent-ink); }
 .d-photo-add.next .ic { opacity: 1; }
 .d-photo-add:hover { border-color: var(--pink); }
 .d-sec summary small { margin-right: auto; margin-left: 8px; font-weight: 400; }
@@ -417,16 +413,12 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 
 /* přihlášení: mozaika nasvícených siluet */
 .d-auth { grid-template-columns: minmax(0, 420px) minmax(0, 440px); gap: 56px; }
-.d-auth-art { margin: 0; display: grid; gap: 14px; }
 .d-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 4px; overflow: hidden; }
 .d-mosaic .d-av { aspect-ratio: 4 / 5; }
 .d-mosaic .d-av:nth-child(2), .d-mosaic .d-av:nth-child(6), .d-mosaic .d-av:nth-child(7) { filter: brightness(.55); }
-.d-auth-art figcaption { font-family: var(--display); font-weight: 500; font-size: 34px; letter-spacing: 0; color: var(--paper); }
 .d-auth-card .logo { font-size: 30px; }
 @media (max-width: 860px) {
   .d-auth { grid-template-columns: 1fr; gap: 18px; }
-  .d-auth-art { order: -1; }
-  .d-auth-art figcaption { font-size: 24px; }
   .d-mosaic { grid-template-columns: repeat(5, 1fr); }
   .d-mosaic .d-av:nth-child(n+6) { display: none; }
 }
@@ -604,18 +596,6 @@ button.d-albumcta:hover { background: rgba(179, 63, 140, .16); }
 
 /* registrace */
 .d-ob .d-auth-card { max-width: 520px; }
-.d-steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 18px; }
-.d-steps li { flex: 1; display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); padding-bottom: 10px; border-bottom: 2px solid rgb(var(--hi) / .08); }
-.d-steps li span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; border: 1px solid var(--line2); flex: none; }
-.d-steps li span .ic { width: 12px; height: 12px; }
-.d-steps li.on { color: var(--paper); border-color: var(--violet); }
-.d-steps li.on span { background: var(--sel, var(--paper)); color: var(--sel-fg, var(--ink)); border-color: var(--sel-line, var(--paper)); }
-.d-steps li.done span { background: rgba(179, 63, 140, .25); border-color: transparent; color: var(--fg); }
-.d-rules-mini { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; }
-.d-rules-mini b { display: flex; gap: 8px; align-items: center; }
-.d-rules-mini b .ic { width: 16px; height: 16px; color: var(--violet); }
-.d-rules-mini ul { margin: 8px 0; padding-left: 18px; color: var(--text-2); display: grid; gap: 2px; }
-.d-ob-photos { grid-template-columns: repeat(3, 1fr); }
 .d-ob-loc { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--text-2); margin: 4px 0 0; }
 .d-ob-loc .ic { width: 16px; height: 16px; color: var(--violet); flex: none; margin-top: 2px; }
 .d-ob-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
@@ -628,8 +608,6 @@ button.d-albumcta:hover { background: rgba(179, 63, 140, .16); }
   .d-gridhead { font-size: 13px; }
   .d-photos-album { grid-template-columns: repeat(3, 1fr); }
   .chat-head .d-menu { margin-right: 36px; }
-  .d-steps li { font-size: 0; gap: 0; justify-content: center; }
-  .d-steps li.on { font-size: 12px; gap: 6px; }
   .d-swipe .swipe-btns { gap: 10px; }
   .msg-loc, .msg-album { min-width: 0; }
 }

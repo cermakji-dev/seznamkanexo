@@ -19,7 +19,7 @@ js = lambda s: [f'js/{n}.js' for n in s.split()]
 # Pořadí souborů je důležité (styly se přebíjejí, skripty na sebe navazují).
 BUNDLES = {
     'site.css': css('fonts styles site staff-nav brand community circle'),
-    'app.css': css('fonts styles dating dating-refined staff-nav themes motion chat-cozy warmth brand experience age-wheel giphy circle'),
+    'app.css': css('fonts styles dating dating-refined staff-nav themes motion chat-cozy warmth brand experience age-wheel giphy circle entry'),
     'admin.css': css('fonts styles site dating admin staff-back brand admin-workspace circle'),
     'door.css': css('fonts styles site door staff-back brand'),
     'theme.js': js('theme'),

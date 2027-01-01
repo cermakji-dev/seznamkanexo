@@ -30,3 +30,5 @@
 .qc-card.has-img{grid-template-columns:150px 140px minmax(0,1fr)}
 .qc-card .ev-img{width:100%;height:auto;align-self:start;border-radius:10px}
 @media(max-width:620px){.qc-card.has-img{grid-template-columns:1fr}}
+/* Vzkaz u akce na vlastním řádku, tlačítka vedle sebe. */
+@media(max-width:600px){[data-ct]>span:not(:empty){flex-basis:100%}}

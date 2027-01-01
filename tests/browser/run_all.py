@@ -149,6 +149,8 @@ def main():
         out = "localStorage.setItem('mock-logged-out','1');"
         ctx, pg = page(b, init=out, mock=mail)
         go(pg, '/app/')
+        check('nové zařízení: začíná registrací', 'Založit účet' in pg.inner_text('.d-auth-card'))
+        go(pg, '/app/#prihlaseni')
         pg.click('[data-m=reset]')
         check('zapomenuté heslo', 'Obnova hesla' in pg.inner_text('.d-auth-card'))
         pg.click('[data-m=login]'); pg.click('[data-m=signup]')
@@ -172,7 +174,7 @@ def main():
         ctx.close()
         ctx, pg = page(b, init=out)
         go(pg, '/app/')
-        check('bez e-mailů se obnova hesla nenabízí', pg.locator('[data-m=reset]').count() == 0 and pg.locator('[data-m=signup]').count() == 1)
+        check('bez e-mailů se obnova hesla nenabízí', pg.locator('[data-m=reset]').count() == 0 and pg.locator('[data-m=login]').count() == 1)
         ctx.close()
 
         # 3e) Dlouhá konverzace: po částech, bez poskočení, překreslí se jen změněný řádek
@@ -332,13 +334,43 @@ def main():
                            ('2027-01-08T21:00:00', friday), ('2027-01-09T02:00:00', friday),
                            ('2027-01-10T20:00:00', ['Dnes zavřeno', 'Dnes zavřeno', 'Dnes 21:00–06:00'])):
             ctx, pg = page(b, 1280); pg.clock.set_fixed_time(when); go(pg, '/', 500)
-            got = pg.locator('.h-place-info b').all_inner_texts()
+            got = pg.locator('.h-club-info b').all_inner_texts()
             check('otevřeno dnes: ' + when[:13], got == want and not pg.errors, f"{got} {'; '.join(pg.errors[:2])}")
             ctx.close()
         ctx, pg = page(b, 390, mobile=True); go(pg, '/#shop')
         check('e-shop nenabízí smyšlené zboží', pg.locator('.product, [data-act=add]').count() == 0 and 'Zatím nic neprodáváme' in pg.inner_text('#app') and not pg.errors)
         merged = pg.evaluate("[{home:{claim:'Lidé a místa napříč Českem.'}},{home:{claim:'Vlastní věta'}}].map(x=>nexoMergeContent([{key:'home',value:x.home}]).home.claim)")
         check('obsah: starý výchozí text ustoupí, vlastní zůstane', merged == ['LGBTQ+ seznamka pro celé Česko.', 'Vlastní věta'], str(merged)); ctx.close()
+
+        # 3l) Celá cesta nového člověka: úvod, registrace, tři kroky, Okolí, první zpráva
+        def swap(m, x, y):
+            assert m.count(x) == 1, x
+            return m.replace(x, y)
+        fresh = swap(FULL, "const noMe = localStorage.getItem('mock-me') === 'none';", "let noMe = true;")
+        fresh = swap(fresh, "nexo_community_feed: () => [],", "nexo_community_feed: () => [], test_signup: (a) => { window.mockTestSignup = a; return null; },")
+        fresh = swap(fresh, "if (k === 'insert' && table === 'messages')", "if (k === 'insert' && table === 'profiles') return (row) => { window.mockProfile = row; Object.assign(me, row); noMe = false; eqId = ME; return q; };\n        if (k === 'insert' && table === 'messages')")
+        ctx, pg = page(b, 390, mobile=True, init="if(!sessionStorage.j){localStorage.setItem('mock-logged-out','1');sessionStorage.j=1}", mock=fresh)
+        go(pg, '/')
+        pg.click('.hero-cta .btn'); pg.wait_for_selector('#dAuth [name=adult]', timeout=5000)
+        check('cesta: z úvodu rovnou na registraci', '#registrace' in pg.url)
+        pg.fill('#dAuth [name=email]', 'novy@queero.test'); pg.fill('#dAuth [name=password]', 'heslo12345'); pg.check('#dAuth [name=adult]'); pg.click('#dAuth .btn-grad')
+        pg.wait_for_selector('#dOnboard', timeout=5000)
+        pg.fill('#dOnboard [name=name]', 'Jakub'); pg.select_option('#qAgeList', '27'); pg.check('#dOnboard [name=rules]'); pg.check('#dOnboard [name=consent]')
+        nxt = '.d-ob-actions .btn-grad'
+        pg.click(nxt); pg.wait_for_selector('#dOnboard[data-step="2"]')
+        check('cesta: nový krok začíná nahoře u nadpisu', pg.evaluate("scrollY === 0 && document.activeElement.textContent === 'Fotky'"))
+        pg.click('[data-d=ob-back]'); kept = pg.evaluate("[document.querySelector('[name=name]').value, document.querySelector('[name=age_years]').value, document.querySelector('[name=consent]').checked]")
+        check('cesta: Zpět nic nesmaže', kept == ['Jakub', '27', True], str(kept))
+        pg.click(nxt); pg.click(nxt); pg.wait_for_selector('#dOnboard[data-step="3"]'); pg.click('#dOnboard label:has([value=men])'); pg.click(nxt)
+        pg.wait_for_selector('.d-person-card', timeout=5000)
+        row = pg.evaluate('mockProfile')
+        check('cesta: profil se uloží', row['display_name'] == 'Jakub' and row['age_years'] == 27 and row['discover_gender'] == 'men' and bool(row['rules_accepted_at']) and bool(row['sensitive_consent_at']), str(row))
+        pg.click('[data-d=photo-nudge]'); pg.wait_for_timeout(200)
+        check('cesta: připomínka vede k fotkám', pg.locator('.d-photo-add').count() > 0)
+        pg.evaluate("location.hash='#okoli'"); pg.wait_for_selector('.d-person-card'); pg.click('[data-d=photo-later]')
+        pg.locator('.d-person-card .d-tile').nth(2).click(); pg.click('#modal [data-d=chat]'); pg.fill('#dChatInput', 'Ahoj!'); pg.click('#dChatForm .d-send'); pg.wait_for_timeout(400)
+        check('cesta: první zpráva odejde', pg.evaluate("mockMessages.at(-1).body") == 'Ahoj!' and not [e for e in pg.errors if 'Transition' not in e], '; '.join(pg.errors[:3]))
+        ctx.close()
 
         # 4) Právní stránky bez přihlášení (uzavřený provoz)
         closed = FULL.replace('queero_access_closed: () => false', 'queero_access_closed: () => true')
