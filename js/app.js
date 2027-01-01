@@ -267,6 +267,22 @@
   const venueCalendar = (e, note) => calendarLink({ id: e.id, start: e.starts_at, end: e.ends_at, title: e.title, note,
     where: [venueName[e.venue], C[e.venue]?.where].filter(Boolean).join(', '), url: location.origin + location.pathname + '#' + (note ? 'ucet' : venueRoute(e)) }, 'btn btn-ghost btn-block');
 
+  const placeKeys={'B52 bar':'b52','Piano Bar':'pianobar','The Saints':'saints','Café Bar Flirt':'flirt','Bar Club H46':'hacko','BUT Bar':'butbar','Lemon Music Club':'lemon','Bar Ikarus':'ikarus','Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
+  const places=[
+ ['Praha','B52 bar','Francouzská 55/52, Praha 10','Koktejlový bar na pomezí Vinohrad a Vršovic. Karaoke, drag show a další večery.','https://www.barb52.cz/'],
+ ['Praha','Piano Bar','Koubkova 15, Praha 2','Sousedský bar na Vinohradech s dlouhou historií a hlavně místní klientelou.','https://www.piano-bar.cz/'],
+ ['Praha','The Saints','Polská 32, Praha 2','Malý přátelský bar na Vinohradech, dobrý na začátek večera.','https://www.saintsbar.cz/'],
+ ['Praha','Café Bar Flirt','Martinská 5, Praha 1','Kavárna a bar na Starém Městě, přes den na kávu, večer na drink.','https://prague.eu/cs/objevujte/cafe-bar-flirt/'],
+ ['Brno','Bar Club H46','Křížová 5, Brno','„Háčko“ na Starém Brně, bar pro komunitu od roku 1992.','https://www.nakluky.cz/kluby/brno/bar/'],
+ ['Brno','BUT Bar','Husova 8a, Brno','Malý hudební bar v centru, smíšené a uvolněné publikum.','https://www.misterbandb.com/gay-guide/czech-republic/brno/50-bars-clubs'],
+ ['Brno','Lemon Music Club','Pekařská 7, Brno','Hudební klub s DJ a alternativnějšími večery.','https://www.nakluky.cz/kluby/brno/bar/'],
+ ['Ostrava','Bar Ikarus','Nádražní 385/34, Ostrava','Gay bar kousek od Stodolní, otevřený od roku 2000.','https://www.gayout.com/europe/czech-republic/ostrava'],
+ ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
+ ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.','https://www.praguepride.com/program/'],
+ ['Brno','Tři ocásci · Základna','třída Kpt. Jaroše 18, Brno','Veganská kavárna a komunitní prostor, kde se konají i queer setkání.','https://triocasci.cz/'],
+ ['Brno','STUD','Brno · různá místa','Prozkoumej kalendář brněnského spolku. Místo setkání si ověř u konkrétní akce.','https://www.stud.cz/akce'],
+ ['Ostrava','Ostravský měsíc hrdosti','Ostrava · různá místa','Kultura, vzdělávání i setkání napříč městem. Podívej se, co chystají místní pořadatelé.','https://www.mesic-hrdosti.cz/']
+ ];
   function community({live,esc,venueName,venueRoute,params,venuePhoto=()=>'',now=Date.now()}) {
  const pride='https://www.praguepride.com/';
  const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)}</a>`;
@@ -287,22 +303,6 @@
  const calendar=(start,end,title,where,url,festival)=>url.startsWith('https:')
   ?calendarLink(festival?{start,title,where,url,days:['20270802','20270809']}:{start,end,title,where,url},'qc-more'):'';
  const event=([start,end,title,where,desc,url,festival,club])=>`<article class="qc-row qc-card${club?.image_url?' has-img':''}" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}><div class="qc-when">${festival?'2.–8. 8. 2027':day(start)}<br><b>${festival?'Festival':clock(start)+(start!==end?' – '+clock(end):'')}</b></div>${club?eventImage(club):''}<div class="qc-body"><small>${esc(where)}</small><h3><button type="button" class="ev-open" data-act="${club?'event':'qc-open'}"${club?` data-id="${club.id}"`:''}>${esc(title)}</button></h3><p class="qc-desc">${esc(desc)}</p>${link(url,url.startsWith('#')?'Program podniku':'Detail u pořadatele')}${calendar(start,end,title,where,url,festival)}${QCircle.marker('event','event:'+Date.parse(start)+':'+title.slice(0,100),title)}</div></article>`;
- const placeKeys={'B52 bar':'b52','Piano Bar':'pianobar','The Saints':'saints','Café Bar Flirt':'flirt','Bar Club H46':'hacko','BUT Bar':'butbar','Lemon Music Club':'lemon','Bar Ikarus':'ikarus','Q Café':'qcafe','KáCéčko':'kacecko','Tři ocásci · Základna':'triocasci','STUD':'stud','Ostravský měsíc hrdosti':'ostrava'};
- const places=[
- ['Praha','B52 bar','Francouzská 55/52, Praha 10','Koktejlový bar na pomezí Vinohrad a Vršovic. Karaoke, drag show a další večery.','https://www.barb52.cz/'],
- ['Praha','Piano Bar','Koubkova 15, Praha 2','Sousedský bar na Vinohradech s dlouhou historií a hlavně místní klientelou.','https://www.piano-bar.cz/'],
- ['Praha','The Saints','Polská 32, Praha 2','Malý přátelský bar na Vinohradech, dobrý na začátek večera.','https://www.saintsbar.cz/'],
- ['Praha','Café Bar Flirt','Martinská 5, Praha 1','Kavárna a bar na Starém Městě, přes den na kávu, večer na drink.','https://prague.eu/cs/objevujte/cafe-bar-flirt/'],
- ['Brno','Bar Club H46','Křížová 5, Brno','„Háčko“ na Starém Brně, bar pro komunitu od roku 1992.','https://www.nakluky.cz/kluby/brno/bar/'],
- ['Brno','BUT Bar','Husova 8a, Brno','Malý hudební bar v centru, smíšené a uvolněné publikum.','https://www.misterbandb.com/gay-guide/czech-republic/brno/50-bars-clubs'],
- ['Brno','Lemon Music Club','Pekařská 7, Brno','Hudební klub s DJ a alternativnějšími večery.','https://www.nakluky.cz/kluby/brno/bar/'],
- ['Ostrava','Bar Ikarus','Nádražní 385/34, Ostrava','Gay bar kousek od Stodolní, otevřený od roku 2000.','https://www.gayout.com/europe/czech-republic/ostrava'],
- ['Praha','Q Café','Opatovická 12, Praha 1','Kafe ve dvou, nebo večerní drink? Vezmi to přes Národní třídu. Před návštěvou mrkni na otevírací dobu.','https://q-cafe.cz/'],
- ['Praha','KáCéčko','Železná 18, Praha 1','Komunitní centrum Prague Pride. V programu najdeš otevřená odpoledne, podpůrné skupiny i tanec.',pride+'program/'],
- ['Brno','Tři ocásci · Základna','třída Kpt. Jaroše 18, Brno','Veganská kavárna a komunitní prostor, kde se konají i queer setkání.','https://triocasci.cz/'],
- ['Brno','STUD','Brno · různá místa','Prozkoumej kalendář brněnského spolku. Místo setkání si ověř u konkrétní akce.','https://www.stud.cz/akce'],
- ['Ostrava','Ostravský měsíc hrdosti','Ostrava · různá místa','Kultura, vzdělávání i setkání napříč městem. Podívej se, co chystají místní pořadatelé.','https://www.mesic-hrdosti.cz/']
- ];
  const tips=[
  ['STI bez příznaků','Proč má test smysl, i když se cítíš dobře','Sexuálně přenosné infekce (STI, také STD) nemusí být vidět ani bolet. Z toho, jak vypadáš ty nebo druhý člověk, se infekce poznat nedá.','Při domlouvání testu řekni, kdy ke kontaktu došlo a jaký byl. Vhodný čas pro odběr se liší podle infekce i typu testu. Při potížích se obrať na lékaře.','WHO · Přehled infekcí','https://www.who.int/health-topics/sexually-transmitted-infections'],
  ['Testování','Stačí odběr krve?','Jeden test nepokrývá všechny infekce. Podle typu kontaktu může být vhodný vzorek moči nebo výtěr z krku či konečníku.','V ordinaci můžeš začít větou „Měl jsem orální sex. Dává u mě smysl i výtěr z krku?“ Pro výběr testu je důležitý konkrétní kontakt, ne nálepka orientace.','CDC · Typy testů','https://www.cdc.gov/sti/testing/'],
@@ -348,9 +348,7 @@
         </div>
       </section>
 
-      <section class="h-clubs" aria-label="Kluby dnes">
-        ${clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}">${venuePhoto(p.v, 'h-club-photo')}<span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`).join('')}
-      </section>
+      ${clubCarousel()}
       <p class="container h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
 
       <section class="container h-sec h-split">
@@ -677,6 +675,41 @@
   }
 
   const venuePhoto = (key, cls) => /^https?:\/\//.test(C.photos?.[key] || '') ? `<img class="${cls}" src="${esc(C.photos[key])}" alt="" loading="lazy" decoding="async" />` : '';
+  // Kolotoč na úvodu: kluby s programem i další bary a kavárny, každý stejně velkou kartu.
+  // Začíná pokaždé jinde, aby nikdo nebyl napořád první.
+  const carouselStart = Math.random();
+  function clubCarousel() {
+    const cards = clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}">${venuePhoto(p.v, 'h-club-photo')}<span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`);
+    places.filter((p) => !['KáCéčko', 'STUD', 'Ostravský měsíc hrdosti'].includes(p[1])).forEach(([city, title, address, copy, url], i) => {
+      cards.push(`<a class="h-club is-place is-tone${i % 5}" href="${esc(url)}" target="_blank" rel="noopener">${venuePhoto(placeKeys[title], 'h-club-photo')}<span class="h-club-info"><b>${esc(city)}</b><span>${esc(address)}</span></span><span class="h-club-name">${esc(title.split(' · ')[0])}</span><span class="h-club-desc">${esc(copy)}</span></a>`);
+    });
+    const from = Math.floor(carouselStart * cards.length);
+    return `<section class="h-carousel" aria-label="Kluby a bary">
+        <button type="button" class="h-arrow is-prev" data-act="car-prev" aria-label="Předchozí podniky">‹</button>
+        <div class="h-clubs">${[...cards.slice(from), ...cards.slice(0, from)].join('')}</div>
+        <button type="button" class="h-arrow is-next" data-act="car-next" aria-label="Další podniky">›</button>
+      </section>`;
+  }
+  // Posun o jednu kartu, na konci se vrací na začátek.
+  function turnCarousel(step) {
+    const track = document.querySelector('.h-carousel .h-clubs');
+    if (!track?.firstElementChild) return;
+    const card = track.firstElementChild.getBoundingClientRect().width, max = track.scrollWidth - track.clientWidth;
+    let to = track.scrollLeft + step * card;
+    if (step > 0 && track.scrollLeft >= max - 4) to = 0;
+    else if (step < 0 && track.scrollLeft <= 4) to = max;
+    track.scrollTo({ left: to, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  // Sám se točí, dokud na něj nikdo nesahá (myš, dotyk, klávesnice) a je vidět.
+  let carouselTouched = 0;
+  ['pointerdown', 'touchstart', 'wheel'].forEach((type) => document.addEventListener(type, (ev) => { if (ev.target.closest?.('.h-carousel')) carouselTouched = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    const box = document.querySelector('.h-carousel');
+    if (!box || document.hidden || box.matches(':hover') || box.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) return;
+    if (Date.now() - carouselTouched < 8000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = box.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight) turnCarousel(1);
+  }, 4000);
   const VENUE_TITLE = { heaven: 'Heaven', pitch: 'The Pitch', friends: 'Friends' };
   const lines = (t) => String(t || '').split('\n').map((x) => x.trim()).filter(Boolean);
   function venuePage(v) {
@@ -720,6 +753,8 @@
     const id = el.dataset.id;
     switch (act) {
       case 'close-modal': closeModal(); break;
+      case 'car-prev': carouselTouched = Date.now(); turnCarousel(-1); break;
+      case 'car-next': carouselTouched = Date.now(); turnCarousel(1); break;
       case 'qc-open': {
         const inner = ev.target.closest('a,button');
         if (inner && !inner.classList.contains('ev-open')) break;

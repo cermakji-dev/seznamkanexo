@@ -410,7 +410,7 @@ def main():
                            ('2027-01-08T21:00:00', friday), ('2027-01-09T02:00:00', friday),
                            ('2027-01-10T20:00:00', ['Dnes zavřeno', 'Dnes zavřeno', 'Dnes 21:00–06:00'])):
             ctx, pg = page(b, 1280); pg.clock.set_fixed_time(when); go(pg, '/', 500)
-            got = pg.locator('.h-club-info b').all_inner_texts()
+            got = [pg.inner_text(f'.h-club.is-{v} .h-club-info b') for v in ('heaven', 'pitch', 'friends')]
             check('otevřeno dnes: ' + when[:13], got == want and not pg.errors, f"{got} {'; '.join(pg.errors[:2])}")
             ctx.close()
         ctx, pg = page(b, 390, mobile=True); go(pg, '/#shop')

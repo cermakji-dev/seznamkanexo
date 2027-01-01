@@ -373,3 +373,22 @@ html:is([data-theme=light], [data-theme=color]) .site { --heaven: #88336f; --pit
 .club-photo { display: block; width: 100%; max-height: 460px; object-fit: cover; border-radius: 16px; margin-bottom: 36px; }
 .qc-place-photo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; margin-bottom: 12px; }
 @media (max-width: 700px) { .h-club-photo { width: calc(100% + 28px); margin: -22px -14px 18px; } }
+
+/* Kolotoč podniků. */
+.h-carousel { position: relative; }
+.h-carousel .h-clubs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.h-carousel .h-clubs::-webkit-scrollbar { display: none; }
+.h-carousel .h-club { flex: 0 0 33.3334%; min-width: 0; scroll-snap-align: start; }
+.h-carousel .h-club.is-place .h-club-name { font-size: clamp(40px, 4.2vw, 72px); overflow-wrap: anywhere; }
+.h-club.is-tone0 { --club-bg: #1f3d6b; --club-hi: #284d86; }
+.h-club.is-tone1 { --club-bg: #6b4a16; --club-hi: #845c1d; }
+.h-club.is-tone2 { --club-bg: #16565c; --club-hi: #1d6c73; }
+.h-club.is-tone3 { --club-bg: #45286b; --club-hi: #563385; }
+.h-club.is-tone4 { --club-bg: #6b2748; --club-hi: #85315a; }
+.h-arrow { position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; display: grid; place-items: center; padding: 0 0 5px; border: 1px solid rgb(255 255 255 / .35); border-radius: 50%; background: rgb(0 0 0 / .45); color: #fff; font-size: 34px; line-height: 1; cursor: pointer; }
+.h-arrow:hover { background: rgb(0 0 0 / .7); }
+.h-arrow:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.h-arrow.is-prev { left: 12px; }
+.h-arrow.is-next { right: 12px; }
+@media (max-width: 1000px) { .h-carousel .h-club { flex-basis: 50%; } }
+@media (max-width: 700px) { .h-carousel .h-club { flex-basis: 86%; } .h-carousel .h-club.is-place .h-club-name { font-size: clamp(44px, 13vw, 64px); } .h-arrow { width: 40px; height: 40px; font-size: 28px; } .h-arrow.is-prev { left: 6px; } .h-arrow.is-next { right: 6px; } }
