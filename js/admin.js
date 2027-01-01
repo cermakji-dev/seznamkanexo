@@ -46,7 +46,7 @@
   const dt = (iso) => new Date(iso);
   const day = (iso) => ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][dt(iso).getDay()];
   const dmy = (iso) => `${dt(iso).getDate()}. ${dt(iso).getMonth() + 1}. ${dt(iso).getFullYear()}`;
-  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit' });
   const when = (iso) => (iso ? `${day(iso)} ${dmy(iso)} ${hm(iso)}` : '');
   const ago = (iso) => {
     if (!iso) return 'nikdy';

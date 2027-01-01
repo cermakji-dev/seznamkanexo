@@ -287,6 +287,28 @@ def main():
         check('swipe: když server odmítne, karta se vrátí', top() == '04' and not pg.errors, top())
         ctx.close()
 
+        # 3g3) Vzhled na nejmenším telefonu: nic se neláme uprostřed slova a nepřekrývá
+        ctx, pg = page(b, 320, mobile=True, init="localStorage.setItem('mock-plan','free');")
+        go(pg, '/app/#swipe'); pg.click('[data-d=super]'); pg.wait_for_timeout(400)
+        check('320px: hláška nerozláme odkaz', pg.evaluate("(()=>{const a=document.querySelector('#toast.show a');return !!a&&a.getBoundingClientRect().height<30})()"))
+        go(pg, '/app/#momentky')
+        check('320px: nadpis Momentky je na jednom řádku', pg.evaluate("document.querySelector('.d-view-head h1').getBoundingClientRect().height") < 50)
+        go(pg, '/app/#okoli')
+        check('320px: řazení se nepřekrývá', pg.evaluate("[...document.querySelectorAll('.q-sort .chip')].every(e=>e.scrollWidth<=e.clientWidth+1)"))
+        go(pg, '/#komunita?sekce=novinky')
+        check('320px: vybraná záložka je vidět', pg.evaluate("(()=>{const r=document.querySelector('.qc nav [aria-current]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()"))
+        go(pg, '/vstup/')
+        check('320px: odhlášení u vstupu je vidět celé', pg.evaluate("document.querySelector('[data-a=logout]').getBoundingClientRect().right<=innerWidth"))
+        ctx.close()
+        for theme in ('dark', 'light', 'color'):
+            ctx, pg = page(b, 390, theme, mobile=True)
+            go(pg, '/app/#profil')
+            check(f'{theme}: tlačítko na profilové kartě je čitelné', pg.evaluate("getComputedStyle(document.querySelector('.d-pro-card')).backgroundColor") == 'rgb(255, 255, 255)')
+            go(pg, '/'); home = pg.evaluate("document.querySelector('#app').innerText.match(/The Pitch, (\\d\\d:\\d\\d)/)?.[1]")
+            go(pg, '/#komunita'); hub = pg.evaluate("document.querySelector('.qc-card .qc-when b').innerText.slice(0,5)")
+            check(f'{theme}: stejná akce má na webu všude stejný čas', bool(home) and home == hub, f'{home} {hub}')
+            ctx.close()
+
         # 3h) První otevření: přihlášený vidí kostru stránky ještě před skripty, odhlášený ne; QR knihovna se dotáhne sama
         ctx, pg = page(b, 390, mobile=True, init="localStorage.setItem('sb-test-auth-token','{}');")
         held = []

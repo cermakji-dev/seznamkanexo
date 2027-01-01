@@ -45,9 +45,11 @@
     return m;
   };
   const dt = (iso) => new Date(iso);
-  const dayShort = (iso) => ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][dt(iso).getDay()];
-  const dmy = (iso) => `${dt(iso).getDate()}. ${dt(iso).getMonth() + 1}.`;
-  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const prague = (iso) => new Date(dt(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Prague' }) + 'T12:00');
+  const dayShort = (iso) => ['Ne', 'Po', 'Út', 'St', 'Čt', 'Pá', 'So'][prague(iso).getDay()];
+  const dmy = (iso) => `${prague(iso).getDate()}. ${prague(iso).getMonth() + 1}.`;
+  // Akce se konají v Praze: čas i den ukazujeme pražský, i když je návštěvník v jiném pásmu.
+  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit' });
   const STATUS = { reserved: ['Platba u vstupu', 'st-res'], paid: ['Zaplaceno', 'st-paid'], checked_in: ['Odbaveno', 'st-in'], cancelled: ['Zrušeno', 'st-cx'] };
 
   async function loadAccount() {
@@ -862,12 +864,20 @@
     return { name, params: new URLSearchParams(qs || '') };
   }
   let lastRoute = null;
+  // Vybraná záložka je na telefonu vždy vidět, i když je v řadě až za okrajem.
+  function showActiveTab() {
+    app.querySelectorAll('nav [aria-current]').forEach((tab) => {
+      const nav = tab.parentElement;
+      nav.scrollLeft += tab.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - tab.offsetWidth) / 2;
+    });
+  }
   function render() {
     const r = route();
     const locked = !live.session && (!live.booted || live.closed);
     document.body.classList.toggle('access-locked',locked);
     if (locked && LEGAL_ROUTES[r.name] && live.booted) {
       app.innerHTML = legalPage(r.name);
+      showActiveTab();
       document.title = `${LEGAL_ROUTES[r.name]} — Queero`;
       window.scrollTo({ top: 0, behavior: 'instant' });
       return;
@@ -886,6 +896,7 @@
     const sameRoute = lastRoute === r.name;
     const pageScroll = sameRoute ? window.scrollY : null;
     app.innerHTML = view(r.params);
+    showActiveTab();
     if(r.name==='ucet'&&live.session){
       const box=app.querySelector('#qMemberQr');
       if(box)sb.rpc('my_card').then(({data})=>{if(box.isConnected&&data?.code)box.innerHTML=realQr(data.code,124);});

@@ -48,8 +48,8 @@ window.QueeroMore = (core) => {
     const selected=moodLabel(st.ownMood)?st.ownMood.mood:null;
     modal('<div class="d-mood-dialog d-mood-now"><h2>Na co máš teď náladu?</h2><p class="muted">Ostatní to uvidí na tvém profilu. Po hodině zmizí sama.</p>' +
       (st.me?.incognito ? '<p class="notice">V inkognitu není tvoje nálada viditelná.</p>' : '') +
-      (selected ? '<p class="d-mood-current"><span>'+MOODS[selected][0]+' <b>'+MOODS[selected][1]+'</b><small>'+moodLeft(st.ownMood)+'</small></span><button class="btn btn-grad btn-sm" data-d="mood-set" data-k="'+selected+'" '+(st.me?.incognito?'disabled':'')+'>Další hodinu</button></p>' : '') +
-      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[emoji,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span class="d-mood-icon" aria-hidden="true">'+emoji+'</span><span class="d-mood-label">'+label+'</span></button>').join('')+'</div>'+(selected?'<button class="link d-mood-clear" data-d="mood-set" data-k="">'+I('eyeOff')+' Skrýt moji náladu</button>':'')+'</div>', 'modal-mood');
+      (selected ? '<p class="d-mood-current"><span>'+I(MOODS[selected][0])+' <b>'+MOODS[selected][1]+'</b><small>'+moodLeft(st.ownMood)+'</small></span><button class="btn btn-grad btn-sm" data-d="mood-set" data-k="'+selected+'" '+(st.me?.incognito?'disabled':'')+'>Další hodinu</button></p>' : '') +
+      '<div class="d-mood-options">'+Object.entries(MOODS).map(([k,[icon,label]])=>'<button class="d-mood-option '+(selected===k?'on':'')+'" data-d="mood-set" data-k="'+k+'" aria-pressed="'+(selected===k)+'" '+(st.me?.incognito?'disabled':'')+'><span class="d-mood-icon" aria-hidden="true">'+I(icon)+'</span><span class="d-mood-label">'+label+'</span></button>').join('')+'</div>'+(selected?'<button class="link d-mood-clear" data-d="mood-set" data-k="">'+I('eyeOff')+' Skrýt moji náladu</button>':'')+'</div>', 'modal-mood');
   }
   function hubHeartMarkup(r) {
     if(typeof r.heart_count!=='number') return '';

@@ -164,3 +164,6 @@ body.door .door-bar { position: relative; flex: none; }
 .door-body { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 900px) { .door-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .door-code input { min-width: 0; }
+
+.door-cam:not(.on) .door-frame { height: 84%; max-width: 84%; }
+@media (max-width: 359px) { .door-bar .app-name { display: none; } }

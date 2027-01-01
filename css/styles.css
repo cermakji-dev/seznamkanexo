@@ -179,7 +179,7 @@ p { margin: 0 0 .8em; }
 .badge { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--grad); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
 .plan-chip { display: inline-flex; gap: 6px; align-items: center; height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
 .plan-chip .ic { width: 17px; height: 17px; }
-.plan-chip.plus { border-color: rgba(197, 91, 160, .5); box-shadow: 0 0 20px rgba(197, 91, 160, .18); font-family: var(--display); letter-spacing: .1em; }
+.plan-chip.plus { border-color: rgba(197, 91, 160, .5); font-family: var(--display); }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -563,7 +563,8 @@ select { background: var(--surface); border: 1px solid var(--line2); border-radi
 .footer .tagline { margin-top: 6px; font-size: 10px; }
 .tabbar { display: none; }
 .toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 30px); opacity: 0; pointer-events: none; z-index: 200;
-  display: flex; gap: 8px; align-items: center; padding: 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(179, 63, 140, .4); box-shadow: var(--shadow); transition: .3s; font-size: 14px; max-width: calc(100% - 40px); }
+  display: flex; gap: 8px; align-items: center; padding: 12px 18px; border-radius: 14px; background: var(--surface); border: 1px solid rgba(179, 63, 140, .4); box-shadow: var(--shadow); transition: .3s; font-size: 14px; width: max-content; max-width: calc(100% - 32px); }
+.toast .link { flex: none; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast .ic { color: var(--gold-ink); width: 18px; height: 18px; }
 

@@ -279,8 +279,8 @@
     return m;
   };
 
-  const MOODS = Object.freeze({chat: ['💬','Chuť si popovídat'], coffee: ['☕','Zajít na kávu'], date: ['❤️','Chuť na rande'], walk: ['🌿','Jít na procházku'], night: ['🌙','Něco podniknout večer'], friends: ['👋','Poznat nové přátele']});
-  const moodLabel = (record) => record && Object.hasOwn(MOODS, record.mood) && Date.parse(record.expires_at) > Date.now() ? MOODS[record.mood].join(' ') : '';
+  const MOODS = Object.freeze({chat: ['chat','Chuť si popovídat'], coffee: ['coffee','Zajít na kávu'], date: ['heart','Chuť na rande'], walk: ['walk','Jít na procházku'], night: ['moon','Něco podniknout večer'], friends: ['wave','Poznat nové přátele']});
+  const moodLabel = (record) => record && Object.hasOwn(MOODS, record.mood) && Date.parse(record.expires_at) > Date.now() ? I(MOODS[record.mood][0]) + ' ' + MOODS[record.mood][1] : '';
   const moodLeft = (record) => {
     const min = Math.max(1, Math.ceil((Date.parse(record.expires_at) - Date.now()) / 60000));
     return min >= 60 ? `ještě ${Math.floor(min / 60)} h` : `ještě ${min} min`;
@@ -421,7 +421,7 @@
     return (p.tags || []).filter(t => { const key = normalizeInterest(t); if (!own.has(key) || seen.has(key)) return false; seen.add(key); return true; });
   }
   const orderedConvos = (rows) => [...rows].sort((a,b) => Number(st.pins.has(b.other))-Number(st.pins.has(a.other)));
-  const pinMark = (id) => st.pins.has(id) ? '<span class="d-pin-mark" title="Připnutá konverzace" aria-label="Připnutá konverzace">📌</span>' : '';
+  const pinMark = (id) => st.pins.has(id) ? '<span class="d-pin-mark" title="Připnutá konverzace" aria-label="Připnutá konverzace">' + I('tack') + '</span>' : '';
   const moodMarkup = (id) => '<span class="d-mood-chip" data-mood-user="' + esc(id) + '" hidden></span>';
   function paintMoods() {
     document.querySelectorAll('[data-mood-user]').forEach(node => {
@@ -429,12 +429,12 @@
       const record = id === uid() ? st.ownMood : st.moods.get(id);
       const label = moodLabel(record);
       // V detailu profilu je vidět i zbývající čas, na kartičce jen nálada.
-      node.textContent = label && node.closest('.d-profile-body') ? `${label} · ${moodLeft(record)}` : label;
+      node.innerHTML = label && node.closest('.d-profile-body') ? `${label} · ${moodLeft(record)}` : label;
       node.hidden = !label || (id === uid() && !!st.me?.incognito);
     });
     document.querySelectorAll('[data-own-mood]').forEach(node => {
       const active = !st.me?.incognito && !!moodLabel(st.ownMood);
-      node.textContent = active ? `${MOODS[st.ownMood.mood][0]} ${moodLeft(st.ownMood)}` : 'Moje nálada';
+      node.innerHTML = active ? `${I(MOODS[st.ownMood.mood][0])} ${moodLeft(st.ownMood)}` : 'Moje nálada';
       const button = node.closest('button');
       button.hidden = !st.socialReady;
       button.classList.toggle('on', active);
@@ -2039,7 +2039,7 @@
         <div class="d-menu-pop" id="chatMenu" hidden>
           ${experience.ready?`<button data-d="chat-search-messages">${I('search')} Hledat ve zprávách</button><button data-d="chat-mute" data-id="${esc(p.id)}">${I('moon')} ${mutedChat(p.id)?'Zapnout oznámení':'Ztlumit oznámení'}</button>`:''}
           <button data-d="chat-tone-open">${I('heart')} Barvy konverzace</button>
-          ${st.socialReady && (st.pins.has(p.id) || st.convos?.some(c=>c.other===p.id)) ? `<button data-d="chat-pin" data-id="${esc(p.id)}">📌 ${st.pins.has(p.id)?'Odepnout konverzaci':'Připnout konverzaci'}</button>` : ''}
+          ${st.socialReady && (st.pins.has(p.id) || st.convos?.some(c=>c.other===p.id)) ? `<button data-d="chat-pin" data-id="${esc(p.id)}">${I('tack')} ${st.pins.has(p.id)?'Odepnout konverzaci':'Připnout konverzaci'}</button>` : ''}
           ${p.i_shared_album ? `<button data-d="album-revoke" data-id="${p.id}">${I('lock')} Zrušit sdílení alba</button>` : `<button data-d="album-share" data-id="${p.id}">${I('lock')} Sdílet soukromé album</button>`}
           ${p.is_match ? `<button data-d="unmatch" data-id="${p.id}">${I('heart')} Zrušit match</button>` : ''}
           <button data-d="block" data-id="${p.id}">${I('x')} Blokovat</button>

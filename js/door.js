@@ -25,7 +25,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const kc = (n) => `${Math.round(n || 0).toLocaleString('cs-CZ')} Kč`;
   const dt = (iso) => new Date(iso);
-  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
+  const hm = (iso) => dt(iso).toLocaleTimeString('cs-CZ', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit' });
   const dayName = (iso) => {
     const d = dt(iso), n = new Date();
     if (d.toDateString() === n.toDateString()) return 'Dnes';
@@ -181,7 +181,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       ${scan.stream ? `<button class="btn btn-ghost btn-sm door-cam-stop" data-a="cam-stop">${I('x')} Vypnout kameru</button>` : ''}
       <form class="door-code" id="dCode" autocomplete="off">
         <label class="sr" for="dCodeIn">Kód vstupenky</label>
-        <input id="dCodeIn" name="code" placeholder="Kód ze vstupenky, např. AB3D-7KQX" autocapitalize="characters" spellcheck="false" maxlength="40" inputmode="text" />
+        <input id="dCodeIn" name="code" placeholder="Kód vstupenky" autocapitalize="characters" spellcheck="false" maxlength="40" inputmode="text" />
         <button class="btn btn-grad">Ověřit</button>
       </form>`;
   }
