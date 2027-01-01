@@ -156,7 +156,8 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       <span class="door-event-ch">Změnit</span>
     </button>
     <div class="door-counts" id="counts">${countsHtml()}</div>
-    <button class="door-sell-open" data-a="sell">Prodat vstupenku</button>`;
+    ${st.selling ? '<div class="door-selling" role="status"><span>Naskenuj QR z karty Queero kupujícího</span><button class="link" data-a="sell-cancel">Zrušit</button></div>'
+      : '<button class="door-sell-open" data-a="sell">Prodat vstupenku</button>'}`;
   }
   function countsHtml() {
     const e = st.event;
@@ -219,6 +220,8 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     catch (e) { st.busy = false; hideResult(); toast(esc(errText(e))); return; }
     st.busy = false;
     const ok = r.result === 'member';
+    if (ok) st.card = code;
+    if (ok && st.selling) { hideResult(); beep('ok'); sellModal(code); return; }
     const tickets = ok ? (r.tickets || []).map((t) => t.status === 'checked_in'
       ? `<p class="door-res-ev">${esc(t.title)}: už je uvnitř</p>`
       : `<button class="btn btn-grad btn-xl" data-a="open" data-code="${esc(t.code)}">${esc(t.title)}, ${t.qty}× vstupenka</button>`).join('') : '';
@@ -226,7 +229,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
         <div class="door-res-top"><p class="door-res-title">${I(ok ? 'check' : 'x')} ${ok ? 'Platný člen' : 'Neplatná karta'}</p>
           <p class="door-res-sub">${ok ? `${esc(PLANS[r.plan] || r.plan)}, člen č. ${String(r.member_no).padStart(6, '0')}` : 'Tenhle kód k žádnému účtu nepatří.'}</p></div>
         <div class="door-res-mid">${ok ? `<p class="door-res-name">${esc(r.name)}</p>` : ''}</div>
-        <div class="door-res-act">${tickets}<button class="btn btn-ghost btn-xl" data-a="next">Další</button></div>
+        <div class="door-res-act">${tickets}${ok && st.event ? '<button class="btn btn-ghost btn-xl" data-a="sell-card">Prodat vstupenku</button>' : ''}<button class="btn btn-ghost btn-xl" data-a="next">Další</button></div>
       </div>`, ok ? 'ok' : 'bad');
     beep(ok ? 'ok' : 'bad');
     res.querySelector('[data-a=next]')?.focus();
@@ -234,6 +237,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   async function verify(code, markPaid = false, confirm = false) {
     if (st.busy) return;
     if (/^\s*QUEERO-M:/i.test(code)) return verifyMember(code.trim());
+    if (st.selling) { st.busy = false; scan.paused = false; toast('To není karta Queero. Kupující ji má v účtu.'); return; }
     st.busy = true; scan.paused = true;
     if (!confirm) showResult(`<div class="door-res-in"><span class="spin"></span></div>`, 'wait');
     let r;
@@ -299,20 +303,26 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   }
 
   /* ---------- prodej u dveří ---------- */
-  function sellModal() {
+  // Prodej začíná skenem karty Queero. Po něm se rovnou ukáže, komu a za kolik.
+  function startSale() {
+    if (!st.event) return;
+    st.selling = true; st.mode = 'scan'; draw();
+    if (!scan.stream) { scan.denied = false; startScan(); }
+  }
+  function sellModal(card) {
     const e = st.event;
     if (!e) return;
-    st.sale = null;
+    st.selling = false; st.sale = null; st.card = card;
+    draw();
     modal(`<form id="dSell" class="door-sell" autocomplete="off">
       <h2>Prodej vstupenky</h2><p class="muted">${esc(e.title)}</p>
-      <label class="field"><span>E-mail účtu Queero</span><input name="email" type="email" required inputmode="email" autocapitalize="none" spellcheck="false"></label>
       <fieldset><legend>Počet</legend>${[1, 2, 3, 4].map((n) => `<label><input type="radio" name="qty" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</fieldset>
       <label class="field" id="dPrice" hidden><span>Akce nemá cenu. Kolik za kus? (Kč)</span><input name="price" type="number" min="0" max="10000" inputmode="numeric"></label>
       <div id="dSale" aria-live="polite"></div>
     </form>`, 'modal-pick');
-    $('#dSell input[name=email]').focus();
+    saleReset(0);
   }
-  // Jakmile je e-mail celý, systém sám pozná tarif a spočítá cenu. Prodej zapíše až potvrzení.
+  // Systém sám pozná tarif z karty a spočítá cenu. Prodej zapíše až potvrzení.
   const priceKey = () => `nexo-door-price-${st.event.id}`;
   let saleT, saleSeq = 0;
   function saleReset(delay = 450) {
@@ -324,11 +334,11 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   }
   function saleArgs(form) {
     const fd = new FormData(form), price = fd.get('price');
-    return { p_event: st.event.id, p_email: String(fd.get('email')).trim(), p_qty: Number(fd.get('qty')), p_unit_price: price === '' ? null : Number(price) };
+    return { p_event: st.event.id, p_card: st.card, p_qty: Number(fd.get('qty')), p_unit_price: price === '' ? null : Number(price) };
   }
   async function salePreview() {
     const form = $('#dSell');
-    if (!form || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(form.elements.email.value.trim())) return;
+    if (!form) return;
     const args = saleArgs(form), seq = ++saleSeq;
     let r, failed;
     try { r = await rpc('door_sell', { ...args, p_confirm: false, p_check_in: false }); } catch (e) { failed = e; }
@@ -457,7 +467,9 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
         break;
       }
       case 'open': closeModal(); verify(el.dataset.code); break;
-      case 'sell': sellModal(); break;
+      case 'sell': startSale(); break;
+      case 'sell-cancel': st.selling = false; draw(); break;
+      case 'sell-card': { const card = st.card; hideResult(); sellModal(card); break; }
       case 'sell-confirm': await sell(el.dataset.in === '1'); break;
       case 'checkin': el.disabled = true; await verify(el.dataset.code, true, true); break;
       case 'next': hideResult(); break;
@@ -524,7 +536,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       if (!changed) return;
       st.accountSeq++;
       stopScan(); closeModal(); hideResult();
-      st.account = null; st.events = null; st.event = null; st.guests = null; st.current = null; st.q = '';
+      st.selling = false; st.account = null; st.events = null; st.event = null; st.guests = null; st.current = null; st.q = '';
       bar.innerHTML = '';
       draw();
       // Supabase's auth listener must finish before calling other Supabase APIs.

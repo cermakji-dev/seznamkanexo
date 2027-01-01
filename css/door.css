@@ -191,3 +191,4 @@ body.door .door-bar { position: relative; flex: none; }
 #dSale { display: grid; gap: 10px; }
 .door-sell [hidden] { display: none !important; }
 .door-sell .btn { box-shadow: none; border-radius: 6px; }
+.door-selling { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-block: 2px solid var(--violet); font-weight: 600; }
