@@ -222,7 +222,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       // Vstupenka na vybranou akci se rovnou ověří, jinak se nabídne prodej.
       const mine = (r.tickets || []).filter((t) => t.title === st.event.title && Date.parse(t.starts_at) === Date.parse(st.event.starts_at));
       const ticket = mine.find((t) => t.status !== 'checked_in') || mine[0];
-      if (ticket) return verify(ticket.code);
+      if (ticket) { st.fromCard = { card: code, member: r, code: ticket.code }; return verify(ticket.code); }
       st.card = code;
       return offerSale(code, r);
     }
@@ -277,6 +277,8 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       default: kind = 'bad'; title = 'Neznámý výsledek';
     }
     const icon = { ok: 'check', done: 'checkCircle', warn: 'clock', bad: 'x' }[kind];
+    const more = st.fromCard && st.fromCard.code === r.code && !wrong && ['ready', 'unpaid', 'already', 'checked_in'].includes(r.result);
+    if (more) actions += '<button class="btn btn-ghost btn-xl" data-a="sell-more">Prodat další vstupenku</button>';
     showResult(`<div class="door-res-in">
         <div class="door-res-top">
           <p class="door-res-title">${I(icon)} ${title}</p>
@@ -289,7 +291,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     beep({ ok: 'ok', done: 'ok', warn: 'warn', bad: 'bad' }[kind]);
     res.querySelector('[data-a=checkin], [data-a=next]')?.focus();
     clearTimeout(st.autoNext);
-    if (kind === 'done') st.autoNext = setTimeout(hideResult, 2600);
+    if (kind === 'done' && !more) st.autoNext = setTimeout(hideResult, 2600);
   }
   function showResult(html, kind) {
     res.className = `door-result is-${kind}`;
@@ -299,7 +301,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   }
   function hideResult() {
     clearTimeout(st.autoNext);
-    res.hidden = true; res.innerHTML = ''; st.current = null; st.card = null; st.sale = null;
+    res.hidden = true; res.innerHTML = ''; st.current = null; st.card = null; st.sale = null; st.fromCard = null;
     document.body.classList.remove('door-has-result');
     scan.paused = false; scan.last = '';
     const i = $('#dCodeIn'); if (i && st.mode === 'scan' && !scan.stream) i.focus();
@@ -308,10 +310,11 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
   /* ---------- karta bez vstupenky: nabídnout prodej ---------- */
   const priceKey = () => `nexo-door-price-${st.event.id}`;
   let saleSeq = 0;
-  async function offerSale(card, member, price) {
+  async function offerSale(card, member, price, qty = 1) {
+    st.card = card; st.member = member; st.qty = qty;
     if (price === undefined) { try { price = localStorage.getItem(priceKey()) || ''; } catch { price = ''; } }
     const seq = ++saleSeq;
-    const args = { p_event: st.event.id, p_card: card, p_qty: 1, p_unit_price: price === '' ? null : Number(price) };
+    const args = { p_event: st.event.id, p_card: card, p_qty: qty, p_unit_price: price === '' ? null : Number(price) };
     let r, failed;
     try { r = await rpc('door_sell', { ...args, p_confirm: false, p_check_in: false }); } catch (e) { failed = e; }
     if (seq !== saleSeq || st.card !== card) return; // mezitím se skenuje dál
@@ -319,10 +322,12 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     // Akce bez vyplněné ceny (převzatá z webu klubu): částku doplní obsluha.
     const ask = !failed && (!r.unit || args.p_unit_price !== null);
     showResult(`<div class="door-res-in">
-        <div class="door-res-top"><p class="door-res-title">${I('clock')} Nemá vstupenku</p><p class="door-res-sub">${esc(st.event.title)}</p></div>
+        <div class="door-res-top"><p class="door-res-title">${I('clock')} ${!failed && r.has ? 'Další vstupenka' : 'Nemá vstupenku'}</p><p class="door-res-sub">${esc(st.event.title)}</p></div>
         <div class="door-res-mid"><p class="door-res-name">${esc(member.name)}</p><p class="door-res-ev">${member.plan === 'plus' ? 'Má Queero+' : 'Bez Queero+'}</p>
+          <div class="door-res-qtys" role="group" aria-label="Počet vstupenek">${[1, 2, 3, 4].map((n) => `<button type="button" data-a="sale-qty" data-n="${n}" aria-pressed="${n === qty}">${n}×</button>`).join('')}</div>
           ${ask ? `<label class="door-res-price">Základní cena v Kč<input id="dPrice" type="number" min="0" max="10000" inputmode="numeric" value="${esc(price)}"></label>` : ''}
-          ${!failed && r.unit > r.total ? `<p class="door-res-sum">${kc(r.unit)} − sleva Queero+ ${kc(r.unit - r.total)} = <b>${kc(r.total)}</b></p>` : ''}
+          ${!failed && r.unit ? `<p class="door-res-sum">${qty}× ${kc(r.unit)}${r.unit * qty > r.total ? ` − sleva Queero+ ${kc(r.unit * qty - r.total)}` : ''} = <b>${kc(r.total)}</b></p>` : ''}
+          ${!failed && member.plan === 'plus' && r.unit ? `<p class="door-res-ev">${r.unit * qty > r.total ? 'Sleva platí jen na jednu vstupenku.' : 'Sleva Queero+ už je na téhle akci využitá.'}</p>` : ''}
           ${failed ? `<p class="door-res-ev">${esc(errText(failed))}</p>` : ''}</div>
         <div class="door-res-act">${failed ? '' : `<button class="btn btn-grad btn-xl" data-a="sell-confirm">Prodat za ${kc(r.total)} a pustit dovnitř</button>`}<button class="btn btn-ghost btn-xl" data-a="next">Další</button></div>
       </div>`, 'warn');
@@ -437,6 +442,8 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
       case 'sell-confirm': el.disabled = true; await sell(); el.disabled = false; break;
       case 'checkin': el.disabled = true; await verify(el.dataset.code, true, true); break;
       case 'next': hideResult(); break;
+      case 'sell-more': if (st.fromCard) await offerSale(st.fromCard.card, st.fromCard.member); break;
+      case 'sale-qty': st.sale = null; await offerSale(st.card, st.member, $('#dPrice')?.value, Number(el.dataset.n)); break;
     }
   });
   document.addEventListener('keydown', (e) => {
@@ -454,7 +461,7 @@ if (location.hostname === 'nexo.juren-solutions.eu') location.replace('https://q
     priceT = setTimeout(async () => {
       const member = await rpc('door_member', { p_code: card }).catch(() => null);
       if (!member || st.card !== card) return;
-      await offerSale(card, member, price);
+      await offerSale(card, member, price, st.qty);
       const box = $('#dPrice');
       if (box) { box.focus(); }
     }, 600);

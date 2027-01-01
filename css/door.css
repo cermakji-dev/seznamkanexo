@@ -171,3 +171,6 @@ body.door .door-bar { position: relative; flex: none; }
 .door-res-price { display: grid; gap: 6px; justify-items: center; }
 .door-res-price input { width: 160px; height: 48px; text-align: center; border-radius: 6px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 20px; }
 .door-res-sum { font-size: 18px; }
+.door-res-qtys { display: flex; justify-content: center; gap: 8px; margin: 10px 0; }
+.door-res-qtys button { width: 56px; height: 48px; border-radius: 6px; border: 1px solid currentColor; background: none; color: inherit; font: 600 17px var(--body); cursor: pointer; }
+.door-res-qtys button[aria-pressed=true] { background: #fff; border-color: #fff; color: #14101a; }
