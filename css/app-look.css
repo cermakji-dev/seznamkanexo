@@ -184,3 +184,12 @@ html[data-theme] body.dating-app .d-view-head h1 { overflow-wrap:normal; }
 html[data-theme] body.dating-app .d-range-edges { font-size:11px; }
 html[data-theme] body.dating-app .deck .pcard:not(.top,.is-gone) { transform:scale(.95); }
 html[data-theme] body.dating-app .d-person-card .d-tile > .d-mood-chip { font-size:11px !important; }
+
+/* Nálada na malé kartičce: celý text, klidně na dva řádky. Roste od spodního okraje fotky nahoru, jméno nepřekryje. */
+@media(max-width:720px) {
+  html[data-theme] body.dating-app .d-grid-browse .d-person-card .d-tile > .d-mood-chip {
+    top:calc((100cqw) * 9 / 8 - 5px); transform:translateY(-100%); white-space:normal; line-height:1.25; text-align:left;
+  }
+}
+/* Text pod fotkou přijíždějícího profilu není vidět, proto se dopočítá až po animaci. */
+html[data-theme] body.dating-app .d-profile-entering .d-profile-body { content-visibility:auto; contain-intrinsic-size:auto 600px; }

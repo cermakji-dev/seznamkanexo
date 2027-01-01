@@ -309,6 +309,23 @@ def main():
             check(f'{theme}: stejná akce má na webu všude stejný čas', bool(home) and home == hub, f'{home} {hub}')
             ctx.close()
 
+        # 3g4) Nálady na malých kartičkách; fotky se ukazují přesně tak, jak jsou uložené, bez vodoznaku
+        MOOD = FULL.replace('nexo_profile_moods: () => []', 'nexo_profile_moods: (a) => a.p_ids.map((id,i)=>({user_id:id,mood:["chat","coffee","date","walk","night","friends"][i%6],expires_at:new Date(Date.now()+3e6).toISOString()}))', 1)
+        for w in (390, 320):
+            ctx, pg = page(b, w, mobile=True, mock=MOOD)
+            go(pg, '/app/#okoli', 900)
+            check(f'{w}px: nálada je vidět celá a nepřekrývá jméno', pg.evaluate("(()=>{const a=[...document.querySelectorAll('.d-tile .d-mood-chip:not([hidden])')];return a.length>5&&a.every(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().bottom<=e.closest('.d-tile').querySelector('.d-tile-info').getBoundingClientRect().top+1)})()"))
+            ctx.close()
+        PHOTO = FULL.replace("photos: [], looking_for", "photos: [`u/${i}.jpg`], looking_for", 1).replace("from: () => ({ upload:", "from: () => ({ download: async () => ({data:window.__ph||=await new Promise(r=>{const c=document.createElement('canvas');c.width=300;c.height=400;c.getContext('2d').fillRect(0,0,300,400);c.toBlob(r,'image/jpeg')}),error:null}), upload:", 1)
+        ctx, pg = page(b, 390, mobile=True, mock=PHOTO, init="window.blobs=new Map();{const c=URL.createObjectURL;URL.createObjectURL=b=>{const u=c.call(URL,b);blobs.set(u,b);return u}}")
+        go(pg, '/app/#okoli', 900); pg.locator('.d-person-card .d-tile').first.click(); pg.wait_for_timeout(900)
+        SAME = "(()=>{const u=document.querySelector('.d-gallery img').src;return u.startsWith('blob:')&&window.blobs.get(u)===window.__ph})()"
+        check('fotka: bez vodoznaku', pg.evaluate(SAME))
+        touch = ctx.new_cdp_session(pg)
+        touch.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 190, 'y': 400}]}); pg.wait_for_timeout(700)
+        check('fotka: podržení prstu ji nezmění', pg.evaluate(SAME) and not pg.errors, '; '.join(pg.errors[:2]))
+        ctx.close()
+
         # 3h) První otevření: přihlášený vidí kostru stránky ještě před skripty, odhlášený ne; QR knihovna se dotáhne sama
         ctx, pg = page(b, 390, mobile=True, init="localStorage.setItem('sb-test-auth-token','{}');")
         held = []

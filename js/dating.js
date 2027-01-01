@@ -1725,7 +1725,7 @@
   }
   // Sousední profily se načtou i s fotkou předem, aby přechod na nic nečekal.
   const cardReady = new Map();
-  function warmCards(ids) {
+  function warmCards(ids, wait = 0) {
     const owner = uid(), want = ids.filter((id) => id && id !== owner);
     if (!want.length) return Promise.resolve();
     const cards = sharedRead('people:' + [...want].sort().join(','), () => sb.rpc('profile_cards', { p_ids: want }));
@@ -1739,7 +1739,8 @@
       if (text !== undefined) p.prompt = text;
       const ready = { at: Date.now(), owner };
       cardReady.set(id, ready);
-      if (p.photos?.[0]) photoUrl(p.photos[0]).then((src) => { if (src) { ready.image = new Image(); ready.image.src = src; ready.image.decode?.().catch(() => {}); } });
+      // Stažení a rozbalení fotky počká, až přechod mezi profily dojede.
+      if (p.photos?.[0]) new Promise((go) => setTimeout(go, wait)).then(() => owner === uid() ? photoUrl(p.photos[0]) : null).then((src) => { if (src) { ready.image = new Image(); ready.image.src = src; ready.image.decode?.().catch(() => {}); } });
       return p;
     })).then((list) => list[0]).catch(() => undefined);
   }
@@ -1967,7 +1968,7 @@
       gallery.addEventListener('dblclick', (ev) => { if (!self && ev.target.matches('img')) { ev.preventDefault(); likeProfile(id); } });
     }
     const ids = profileList(id), index = ids.indexOf(id);
-    if (!self) warmCards([ids[index + 1], ids[index - 1]].filter((n) => n && !isWarm(n)));
+    if (!self) warmCards([ids[index + 1], ids[index - 1]].filter((n) => n && !isWarm(n)), direction ? 320 : 0);
     // Doplnění mřížky počká, až animace doběhne.
     if (st.view === 'grid' && index >= ids.length - 3 && st.gridMore && !st.gridError) setTimeout(() => { if (st.view === 'grid' && st.gridMore && !st.gridError) loadGrid(); }, direction ? 400 : 0);
   }

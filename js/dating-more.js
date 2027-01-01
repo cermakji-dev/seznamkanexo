@@ -466,7 +466,7 @@ window.QueeroMore = (core) => {
       try {
         const res = await fetch(signed);
         if (!res.ok) return signed;
-        albumUrls.set(path, URL.createObjectURL(await window.QueeroPhotos.stamp(await res.blob())));
+        albumUrls.set(path, URL.createObjectURL(await res.blob()));
       } catch { return signed; }
     }
     return albumUrls.get(path);

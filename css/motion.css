@@ -195,7 +195,8 @@ body.dating-app:has(.d-shell) {
   padding-right: 0;
 }
 .dating-app .d-shell .d-main:has(> .d-swipe)::-webkit-scrollbar { display: none; }
-.dating-app .d-main:has(> .d-swipe) > :not(.d-swipe) { flex-shrink: 0; }
+/* Jmenovitě, ne :not(): obecné pravidlo nutilo prohlížeč přepočítat celou stránku při každé změně profilu. */
+.dating-app .d-main:has(> .d-swipe) > :is(.d-view-head, .notice) { flex-shrink: 0; }
 .dating-app .d-main > .d-swipe {
   width: 100%;
   flex: 1 1 auto;
