@@ -283,7 +283,7 @@
  ['Brno','STUD','Brno · různá místa','Prozkoumej kalendář brněnského spolku. Místo setkání si ověř u konkrétní akce.','https://www.stud.cz/akce'],
  ['Ostrava','Ostravský měsíc hrdosti','Ostrava · různá místa','Kultura, vzdělávání i setkání napříč městem. Podívej se, co chystají místní pořadatelé.','https://www.mesic-hrdosti.cz/']
  ];
-  function community({live,esc,venueName,venueRoute,params,venuePhoto=()=>'',now=Date.now()}) {
+  function community({live,esc,venueName,venueRoute,params,venuePhoto=()=>'',list=places,now=Date.now()}) {
  const pride='https://www.praguepride.com/';
  const link=(url,label)=>`<a class="qc-more" href="${esc(url)}" ${url.startsWith('https:')?'target="_blank" rel="noopener noreferrer"':''}>${esc(label)}</a>`;
  const dates=[
@@ -313,25 +313,25 @@
  const tab=Object.hasOwn(tabs,params?.get('sekce'))?params.get('sekce'):'akce';
  const route=k=>'#komunita?sekce='+k;
  const next=events[0];
- const city=places.some(p=>p[0]===params.get('mesto'))?params.get('mesto'):'Vše';
+ const city=list.some(p=>p[0]===params.get('mesto'))?params.get('mesto'):'Vše';
  const localDate=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
  const monday=new Date(localDate(now)+'T12:00Z');
  monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
  const index=Math.floor(monday.getTime()/604800000);
- const place=([city,title,address,copy,url])=>`<article class="qc-box">${venuePhoto(placeKeys[title],'qc-place-photo')}<small>${city}</small><h3>${title}</h3><b>${address}</b><p>${copy}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
+ const place=([city,title,address,copy,url])=>`<article class="qc-box">${venuePhoto(placeKeys[title],'qc-place-photo')}<small>${city}</small><h3>${title}</h3><b>${esc(address)}</b><p>${esc(copy)}</p>${link(url,'Web a program')}${address.includes(',')?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(address),'Mapa'):''}${address.includes(',')?QCircle.marker('rating',title,title):''}</article>`;
  const article=([tag,title,intro,body,label,url])=>`<details class="qc-box"><summary><small>${tag}</small><h3>${title}</h3></summary><p>${intro}</p><p>${body}</p>${link(url,label)}</details>`;
  let html='';
  if(tab==='akce')html=`<div class="qc-cover"><p>Akce klubů a Prague Pride. Vstupné a změny si ověř u pořadatele. Další kalendáře:</p>${link(pride+'program/','KáCéčko')}${link('https://festival.praguepride.com/','Prague Pride')}${link(pride+'co-delame/qalendar/','Qalendar')}</div>${live.eventsErr?'<p>Klubový program se nepodařilo načíst.</p>':''}${events.map(event).join('')||'<p>Další termíny najdeš v kalendářích pořadatelů.</p>'}`;
  if(tab==='lide')html='<h2>Setkání od členů</h2><div id="qLocal"></div>';
  if(tab==='skupiny')html='<h2>Najdi lidi podle zájmů</h2><div class="qc-grid">'+QCircle.groups()+'</div>';
  if(tab==='vyhody')html=`<h2>Partnerské výhody Queero+</h2><div id="qOffers"></div>`;
- if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav>${QCircle.map(city)}<div class="qc-grid">${places.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${['Vše','Praha'].includes(city)?['Heaven Club','Friends','The Pitch'].map((name,i)=>`<article class="q-box">${link('#'+['heaven','friends','pitch'][i],name)}${QCircle.marker('rating',name,name)}</article>`).join(''):''}${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
+ if(tab==='mista')html=`<h2>Kavárny, centra a spolky</h2><nav>${['Vše','Praha','Brno','Ostrava'].map(c=>`<a href="${route(tab)}&mesto=${encodeURIComponent(c)}" ${city===c?'aria-current="true"':''}>${c}</a>`).join('')}</nav>${QCircle.map(city)}<div class="qc-grid">${list.filter(p=>city==='Vše'||city===p[0]).map(place).join('')}</div>${['Vše','Praha'].includes(city)?['Heaven Club','Friends','The Pitch'].map((name,i)=>`<article class="q-box">${link('#'+['heaven','friends','pitch'][i],name)}${QCircle.marker('rating',name,name)}</article>`).join(''):''}${link('https://www.qhub.cz/sit-podpory/','Další komunitní skupiny a pomoc')}`;
  if(tab==='zdravi')html=`<h2>Sexuální zdraví</h2><p>Krátké čtení o STI, prevenci a testování. Individuální doporučení ti dá zdravotník.</p>${link('https://www.hiv-testovani.cz/','Najít testování v ČR')}<div>${tips.map(article).join('')}</div>`;
- if(tab==='novinky')html=`<div class="qc-cover"><h2>Týden od ${day(monday)}</h2></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(places[index%places.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
- return `<section class="container qc qc-page"><h1>Komunita</h1><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
+ if(tab==='novinky')html=`<div class="qc-cover"><h2>Týden od ${day(monday)}</h2></div>${events.filter(e=>localDate(Date.parse(e[0]))<localDate(monday.getTime()+7*86400000)).map(event).join('')||link(route('akce'),'Nejbližší akce')}<h2>Tip týdne</h2>${place(list[index%list.length])}${article(tips[index%tips.length])}<h2>Novinky do e-mailu</h2><p>Měsíční newsletter „Pěkně za tepla“ vydává Prague Pride. Odběr potvrdíš přímo na jejich webu ve formuláři Newsletter.</p>${link(pride,'Odebírat u Prague Pride')}`;
+ return `<section class="container qc qc-page"><h1>Komunita</h1><div data-ad-slot="komunita"></div><nav aria-label="Komunita">${Object.entries(tabs).map(([k,v])=>`<a href="${route(k)}" ${tab===k?'aria-current="page"':''}>${v}</a>`).join('')}</nav>${html}<div class="qc-end">${link('#provozovatel','Poslat tip na místo nebo akci')}</div></section>`;
 }
   const views = {
-    komunita(params) { return community({live,esc,venueName,venueRoute,params,venuePhoto}); },
+    komunita(params) { return community({live,esc,venueName,venueRoute,params,venuePhoto,list:venuePlaces()}); },
     home() {
       return `
       <div class="pride-corner" aria-hidden="true">${['#ff2a2a', '#ff9500', '#fff01f', '#2bff6a', '#2f8bff', '#c14dff'].map((c, i) => `<i style="--laser:${c};--n:${i}"></i>`).join('')}</div>
@@ -349,6 +349,7 @@
       </section>
 
       ${clubCarousel()}
+      <div class="container" data-ad-slot="web"></div>
       <p class="container h-more">Mimo kluby: <a class="link" href="#komunita?sekce=mista">kavárny a spolky</a>, <a class="link" href="#komunita?sekce=zdravi">testování a sexuální zdraví</a>, <a class="link" href="#komunita?sekce=lide">setkání od členů</a></p>
 
       <section class="container h-sec h-split">
@@ -515,7 +516,7 @@
       <h2>Jak dlouho je uchováváme</h2>
       <p>Po dobu, kdy máš účet. Když účet smažeš (Profil → Nastavení → Smazat účet), smažeme hned profil, fotky, polohu, zprávy, lajky a matche. Záznamy o nahlášeních a zásazích moderátorů uchováváme nejdéle 3 roky kvůli ochraně ostatních uživatelů a případnému sporu.</p>
       <h2>Cookies a úložiště v prohlížeči</h2>
-      <p>Používáme jen nezbytné úložiště v prohlížeči: přihlášení, zvolený vzhled, filtry a rozepsané zprávy. Nepoužíváme reklamní ani analytické cookies, proto po tobě nechceme souhlas s cookies.</p>
+      <p>Používáme jen nezbytné úložiště v prohlížeči: přihlášení, zvolený vzhled, filtry a rozepsané zprávy. U reklam podniků počítáme jen celkový počet zobrazení a kliknutí. Nepoužíváme reklamní ani analytické cookies, proto po tobě nechceme souhlas s cookies.</p>
       <h2>Tvoje práva</h2>
       <ul><li>Vidět a opravit svoje údaje (většinu přímo v profilu).</li>
         <li>Účet a údaje smazat, kdykoli a bez udání důvodu. Tím zároveň odvoláš souhlas.</li>
@@ -675,13 +676,15 @@
   }
 
   const venuePhoto = (key, cls) => /^https?:\/\//.test(C.photos?.[key] || '') ? `<img class="${cls}" src="${esc(C.photos[key])}" alt="" loading="lazy" decoding="async" />` : '';
+  // Bary a kavárny s tím, co si samy upravily v portálu pro podniky.
+  const venuePlaces = () => places.map((p) => { const own = C.venue_info?.[placeKeys[p[1]]] || {}; return [p[0], p[1], own.address || p[2], own.copy || p[3], /^https:\/\//.test(own.url || '') ? own.url : p[4], own.hours || '']; });
   // Kolotoč na úvodu: kluby s programem i další bary a kavárny, každý stejně velkou kartu.
   // Začíná pokaždé jinde, aby nikdo nebyl napořád první.
   const carouselStart = Math.random();
   function clubCarousel() {
     const cards = clubs().map((p) => `<a class="h-club is-${p.v}" href="#${p.v}">${venuePhoto(p.v, 'h-club-photo')}<span class="h-club-info">${p.today ? `<b>${p.today === 'zavřeno' ? 'Dnes zavřeno' : `Dnes ${esc(p.today)}`}</b>` : ''}<span>${esc(p.where)}</span></span><span class="h-club-name">${p.t}</span><span class="h-club-desc">${esc(p.lead)}</span></a>`);
-    places.filter((p) => !['KáCéčko', 'STUD', 'Ostravský měsíc hrdosti'].includes(p[1])).forEach(([city, title, address, copy, url], i) => {
-      cards.push(`<a class="h-club is-place is-tone${i % 5}" href="${esc(url)}" target="_blank" rel="noopener">${venuePhoto(placeKeys[title], 'h-club-photo')}<span class="h-club-info"><b>${esc(city)}</b><span>${esc(address)}</span></span><span class="h-club-name">${esc(title.split(' · ')[0])}</span><span class="h-club-desc">${esc(copy)}</span></a>`);
+    venuePlaces().filter((p) => !['KáCéčko', 'STUD', 'Ostravský měsíc hrdosti'].includes(p[1])).forEach(([city, title, address, copy, url, hours], i) => {
+      cards.push(`<a class="h-club is-place is-tone${i % 5}" href="${esc(url)}" target="_blank" rel="noopener">${venuePhoto(placeKeys[title], 'h-club-photo')}<span class="h-club-info"><b>${esc(city)}</b><span>${esc(address)}</span>${hours ? `<span>${esc(hours)}</span>` : ''}</span><span class="h-club-name">${esc(title.split(' · ')[0])}</span><span class="h-club-desc">${esc(copy)}</span></a>`);
     });
     const from = Math.floor(carouselStart * cards.length);
     return `<section class="h-carousel" aria-label="Kluby a bary">
@@ -982,6 +985,7 @@
       if(!/iPhone|iPad|iPod/i.test(navigator.userAgent))googleCard().catch(()=>{});
     }
     window.QueeroPhotos?.session(sb, live.session?.user?.id || null);
+    if (sb) window.QueeroAds?.use(sb, live.session?.user?.id || null);
     if(r.name==='komunita') QCircle.mount(app.querySelector('.qc-page'),sb,live.session?.user?.id);
     renderChrome(r.name);
     if (!sameRoute && lastRoute !== null) window.scrollTo({ top: 0, behavior: 'instant' });

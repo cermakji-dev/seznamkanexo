@@ -1353,7 +1353,7 @@
   const photoNudge = () => ((st.me.photos || []).length || lsGet('nexo-photo-later', false) ? '' : `<div class="notice d-notify d-photo-nudge">${I('image')}<span>Ostatní teď místo tebe vidí jen písmeno.</span><div><button class="btn btn-grad btn-sm" data-d="photo-nudge">Přidat fotku</button><button class="btn btn-ghost btn-sm" data-d="photo-later">Teď ne</button></div></div>`);
   function gridView() {
     if(!st.grid)loadGrid();
-    return photoNudge()+`<div class="d-toolbar">${sortBar()}${filterToggle()}</div>`+filterBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
+    return photoNudge()+`<div class="d-toolbar">${sortBar()}${filterToggle()}</div>`+filterBar()+`<div class="q-row q-extra"><button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button><a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a></div><div data-ad-slot="dating"></div><div id="dGridResults" aria-busy="${st.grid===null}">${gridResultsMarkup()}</div>`;
   }
   function sortBar() {
     const current = st.filters.sort || 'distance';
@@ -3399,6 +3399,7 @@
     if (error) throw error;
     st.session = data.session;
     window.QueeroPhotos.session(sb,st.session?.user?.id||null);
+    window.QueeroAds?.use(sb,st.session?.user?.id||null);
     if(!st.session) { st.authMode=firstMode(); await refreshAccessMode(false); }
     st.filters = loadFilters();
     if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
@@ -3408,6 +3409,7 @@
       if (event === 'SIGNED_OUT' && previous) { try { for (const key of Object.keys(localStorage)) if (key.startsWith('nexo-draft:' + previous + ':')) localStorage.removeItem(key); localStorage.removeItem(START_KEY); } catch {} earlyGrid = null; }
       st.session = session;
       window.QueeroPhotos.session(sb,session?.user?.id||null);
+      window.QueeroAds?.use(sb,session?.user?.id||null);
       if(!session && changed){st.closed=true;st.authMode='login';setTimeout(()=>refreshAccessMode(true),0);}
       if (changed) { social.reset();stopLive();forgetChats();st.loadingAccount=!!session;st.me=null;st.convos=null;st.people={};st.deck=null;st.interest=null;st.album=null;st.albumShares=null;st.ob=null;experience=experienceDefaults();experienceSeq++;stopVoiceRecording();applySoundRole(null,session?.user?.id);window.NexoMobile?.setOwner(session?.user?.id || null); soundSnapshot=null; closeConversation();closeModal(); requests.clear(); st.deckRequest = null; st.convosQueued = false; st.convoSeq++; st.convosLoading = false; st.chatOpening = null; st.loadError = false; viewScroll.clear(); st.meTab = 'profile'; st.swipePending = null; appearanceRevision++; st.drawnView = null; st.drawnOwner = null; st.accountSeq++; window.NexoStaffNav?.update(null); resetGrid(); st.filters = loadFilters(); st.likedProfiles.clear(); st.chatFeatures = false; st.photoModes=false; hubClearPhotos(); st.hub=newHub(); st.blocked=newBlockedState(); st.chatSearch=''; st.socialReady=false; st.ownMood=null; st.pins=new Set(); st.moods=new Map(); st.moodFetched=new Map(); st.moodLoading=new Set(); for(const row of st.outbox.values()) removeOutbox(row); }
       if (event === 'SIGNED_OUT') { stopLive(); forgetChats(); st.convoSeq++; st.convosLoading = false; st.convosError = false; st.unreadMsgs = 0; st.me = null; st.grid = st.deck = st.convos = st.interest = st.album = st.albumShares = null; st.taps = []; st.people = {}; st.plan = 'free'; st.ob = null; closeModal(); draw(); }

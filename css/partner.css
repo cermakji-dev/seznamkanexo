@@ -1,0 +1,26 @@
+.pt { max-width: 820px; padding-block: 32px 80px; }
+.pt h1 { margin-bottom: 18px; }
+.pt-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.pt-tabs button { padding: 10px 16px; border: 1px solid var(--line2); border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; font: inherit; }
+.pt-tabs button[aria-current="true"] { border-color: var(--violet); background: rgb(var(--hi) / .1); }
+.pt-venue { max-width: 320px; }
+.pt-box { margin-bottom: 24px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; }
+.pt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block: 14px; }
+.pt-grid .field, .pt-actions .field { display: grid; gap: 6px; margin: 0; }
+.pt-wide { grid-column: 1 / -1; }
+.pt fieldset { border: 0; padding: 0; margin: 0; }
+.pt-check { display: inline-flex; align-items: center; gap: 8px; margin-right: 18px; }
+.pt-check input { width: auto; }
+.pt-photo { width: 100%; max-width: 360px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; }
+.pt-ad { padding-block: 14px; border-top: 1px solid var(--line); }
+.pt-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.pt-status.is-approved { color: #4ecb7a; }
+.pt-status.is-pending { color: #e0a82e; }
+.pt-status.is-rejected { color: #ef6a6a; }
+.pt-list { padding: 0; list-style: none; }
+.pt-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-block: 8px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 600px) { .pt-grid { grid-template-columns: 1fr; } .pt-box { padding: 14px; } }
+html[data-theme] body.partner :is(input:not([type=checkbox]):not([type=file]), textarea, select) { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--line2); border-radius: 12px; background: rgb(var(--hi) / .04); color: var(--fg); font: inherit; font-size: 16px; }
+html[data-theme] body.partner textarea { resize: vertical; min-height: 96px; line-height: 1.45; }
+html[data-theme] body.partner select option { background: var(--panel-solid); color: var(--fg); }
+.pt-venue + .pt-box { margin-top: 14px; }

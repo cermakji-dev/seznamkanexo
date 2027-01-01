@@ -119,3 +119,13 @@ html[data-theme] body.dating-app .d-head-actions .d-mood-select.on{border-color:
 html[data-theme] body :is(.q-row,.q-people) :is(small,b){font-family:inherit;font-weight:400;letter-spacing:normal;text-transform:none}
 html[data-theme] body .q-row b.q-count{font-weight:600}
 html[data-theme] body .q-row>span>small{font-size:14px}
+
+/* Queero Ads */
+.q-ad { display: flex; align-items: stretch; gap: 14px; margin: 16px auto; padding: 12px; border: 1px solid var(--line2); border-radius: 14px; background: rgb(var(--hi) / .04); color: var(--fg); text-decoration: none; text-align: left; }
+.q-ad:hover { border-color: var(--violet); }
+.q-ad img { width: 120px; height: 80px; flex: none; object-fit: cover; border-radius: 9px; }
+.q-ad span { display: grid; align-content: center; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.q-ad small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.q-ad b { font-size: 16px; }
+.q-ad em { font-style: normal; font-size: 14px; color: var(--muted); }
+@media (max-width: 500px) { .q-ad img { width: 84px; height: 84px; } }
