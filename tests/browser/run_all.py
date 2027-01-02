@@ -303,7 +303,7 @@ def main():
         for theme in ('dark', 'light', 'color'):
             ctx, pg = page(b, 390, theme, mobile=True)
             go(pg, '/app/#profil')
-            check(f'{theme}: tlačítko na profilové kartě je čitelné', pg.evaluate("getComputedStyle(document.querySelector('.d-pro-card')).backgroundColor") == 'rgb(255, 255, 255)')
+            check(f'{theme}: tlačítko na profilové kartě je čitelné', pg.evaluate("(()=>{const s=getComputedStyle(document.querySelector('.d-pro-card')),L=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]},a=L(s.color),b=L(s.backgroundColor);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()") >= 4.5)
             go(pg, '/'); home = pg.evaluate("document.querySelector('#app').innerText.match(/The Pitch, (\\d\\d:\\d\\d)/)?.[1]")
             go(pg, '/#komunita'); hub = pg.evaluate("document.querySelector('.qc-card .qc-when b').innerText.slice(0,5)")
             check(f'{theme}: stejná akce má na webu všude stejný čas', bool(home) and home == hub, f'{home} {hub}')

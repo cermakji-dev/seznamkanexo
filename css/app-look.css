@@ -5,25 +5,8 @@ html[data-theme] body.dating-app .d-view-head h1 { font:500 clamp(42px,4.6vw,64p
 html[data-theme] body.dating-app .d-side-head h2 { font-weight:500; font-size:28px; letter-spacing:-.03em; }
 
 /* Lidé bez fotky: barva a velké písmeno jako na plakátu klubu */
-html[data-theme] body.dating-app .d-av.d-av-initials { background:#64204f; color:#fff; }
-html[data-theme] body.dating-app .d-av.d-av-tone-1 { background:#7a1828; }
-html[data-theme] body.dating-app .d-av.d-av-tone-2 { background:#1e3a66; }
-html[data-theme] body.dating-app .d-av.d-av-tone-3 { background:#17503f; }
-html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials { container-type:size; place-items:end start; }
-html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span { font:600 min(92cqw,84cqh)/.74 var(--body); letter-spacing:-.06em; margin:0 0 .06em .03em; transform:none; white-space:nowrap; }
-html[data-theme] body.dating-app .pcard .d-av.d-av-initials,
-html[data-theme] body.dating-app .d-int .d-av.d-av-initials { place-items:start; }
-html[data-theme] body.dating-app .pcard .d-av.d-av-initials span { font-size:min(88cqw,62cqh); line-height:1; margin:-.02em 0 0 .05em; }
-html[data-theme] body.dating-app .d-int .d-av.d-av-initials span { font-size:min(84cqw,58cqh); line-height:1; margin:-.02em 0 0 .06em; }
-html[data-theme] body.dating-app .d-swipe .pcard:has(.d-av-initials) :is(.pcard-info,h2,p,.pcard-meta),
-html[data-theme] body.dating-app .d-int .d-tile:has(.d-av-initials) .d-tile-info :is(b,small),
-html[data-theme] body.dating-app .d-profile-media:has(.d-profile-no-photo) .d-profile-caption,
-html[data-theme] body.dating-app .d-profile-media:has(.d-profile-no-photo) .d-profile-caption :is(h2,p,span,small) { color:#fff; }
-html[data-theme] body.dating-app .d-swipe .pcard:has(.d-av-initials) .tags > span { background:rgb(0 0 0 / .28); color:#fff; }
 html[data-theme] body.dating-app :is(.pcard,.d-int .d-tile,.d-profile-media) .dot { background:#66d99a; }
 
-html[data-theme] body.dating-app :is(.d-profile-no-photo,.d-fly) .d-profile-initials { place-items:end; overflow:hidden; }
-html[data-theme] body.dating-app :is(.d-profile-no-photo,.d-fly) .d-profile-initials span { font:600 clamp(190px,30vw,340px)/.74 var(--body); letter-spacing:-.06em; transform:none; margin:0 .06em .04em 0; color:rgb(255 255 255 / .2); }
 html[data-theme] body.dating-app .round-like { background:#7b2a62; color:#fff; }
 
 /* Mřížka lidí: bez rámečku kolem karty */
@@ -35,7 +18,6 @@ html[data-theme] body.dating-app .d-person-card .d-card-actions { padding-inline
 html[data-theme] body.dating-app .pcard { border-radius:10px; box-shadow:none; }
 html[data-theme] body.dating-app .pcard-info h2 { font-weight:500; font-size:clamp(36px,10vw,46px); letter-spacing:-.04em; line-height:1; }
 html[data-theme] body.dating-app .d-int .d-tile { border-radius:6px; }
-html[data-theme] body.dating-app .d-int .d-tile:has(.d-av-initials) { background:#2b0e23; }
 
 /* Přepínače: podtržení místo krabičky */
 html[data-theme] body.dating-app :is(.seg,.hub-tabs,.q-sort) { background:none; border:0; border-bottom:1px solid var(--w-border); border-radius:0; padding:0; }
@@ -51,11 +33,6 @@ html[data-theme] body.dating-app :is(.d-chk input:checked + span,.d-filters .chi
 
 /* Výzvy a hlavička profilu */
 html[data-theme] body.dating-app .d-main .d-notify { background:none; border:0; border-block:1px solid var(--w-border); border-radius:0; padding:16px 0; }
-html[data-theme] body.dating-app .d-pro-head { background:#64204f; color:#fff; border:0; border-radius:10px; padding:20px; column-gap:22px; }
-html[data-theme] body.dating-app .d-pro-head .d-pro-av { border:0; }
-html[data-theme] body.dating-app .d-pro-head .d-pro-preview { background:none; color:#fff; border-color:rgb(255 255 255 / .45); }
-html[data-theme] body.dating-app .d-pro-head :is(h2,p,small,span:not(.d-av span),.link,.d-pro-who *) { color:#fff; }
-html[data-theme] body.dating-app .d-pro-head .d-pro-who h2 { font:500 clamp(36px,4vw,52px)/1 var(--display); letter-spacing:-.04em; }
 
 /* Zprávy: linky, nepřečtené poznáš podle tučného písma a počtu */
 html[data-theme] body.dating-app .d-messenger-list .d-thread { border-radius:0; border-bottom:1px solid var(--w-border); padding-inline:0; }
@@ -106,8 +83,6 @@ html[data-theme] body.dating-app .d-chat-inline .d-send:disabled { background:no
 }
 
 /* Jméno ze dvou slov: na velké ploše jen první písmeno */
-html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span { color:transparent; }
-html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span::first-letter { color:#fff; }
 html[data-theme] body.dating-app .d-main :is(.chip,.d-chk span):not(.q-sort *,.d-toolbar *) { border-radius:8px !important; }
 
 /* Pořadí profilu slyší jen čtečka obrazovky */
@@ -148,19 +123,9 @@ html[data-theme] body.dating-app .d-messenger-welcome { background:none; border:
 html[data-theme] body.dating-app .d-messenger-welcome-copy > .ic { display:none; }
 
 /* Hlavička profilu je vždy tmavá, proto i ovládání na ní je ve všech motivech světlé */
-html[data-theme] body.dating-app .d-pro-head .d-meter { background:rgb(255 255 255 / .24); }
-html[data-theme] body.dating-app .d-pro-head .d-meter i { background:#fff; }
-html[data-theme] body.dating-app .d-pro-head .d-pro-card { background:#fff; color:#1b1622; border-color:#fff; }
-@media(min-width:721px) {
-  html[data-theme] body.dating-app .d-pro-head { display:flex; flex-wrap:wrap; align-items:center; gap:18px 22px; }
-  html[data-theme] body.dating-app .d-pro-head .d-pro-who { flex:1 1 calc(100% - 130px); }
-  html[data-theme] body.dating-app .d-pro-head :is(.d-pro-card,.d-pro-preview) { width:auto; min-height:42px; margin:0; }
-  html[data-theme] body.dating-app .d-pro-head .d-pro-card { margin-right:-10px; }
-}
 
 /* Ověřený profil: švestková místo modré, na fotce bílá */
 html[data-theme]:is([data-theme=light],[data-theme=color]) body.dating-app .d-ver { background:#7b2a62; color:#fff; }
-html[data-theme] body.dating-app :is(.pcard,.d-int,.d-profile-caption,.d-pro-head) .d-ver { background:#fff; color:#64204f !important; }
 html[data-theme] body.dating-app .d-swipe .pcard .tags > span { background:rgb(255 255 255 / .2); color:#fff; border-color:transparent; }
 
 /* Nadpisy oken mají stejné písmo */
@@ -193,3 +158,13 @@ html[data-theme] body.dating-app .d-person-card .d-tile > .d-mood-chip { font-si
 }
 /* Text pod fotkou přijíždějícího profilu není vidět, proto se dopočítá až po animaci. */
 html[data-theme] body.dating-app .d-profile-entering .d-profile-body { content-visibility:auto; contain-intrinsic-size:auto 600px; }
+
+/* Bez fotky: klidná neutrální plocha s malým písmenem, žádné barevné bloky */
+html[data-theme] body.dating-app .d-av.d-av-initials { background:var(--w-surface); color:var(--w-muted, var(--text-2)); display:grid; place-items:center; }
+html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span { color:transparent; font:500 34px/1 var(--body); letter-spacing:0; transform:none; margin:0; }
+html[data-theme] body.dating-app :is(.d-tile,.pcard) .d-av.d-av-initials span::first-letter { color:var(--w-muted, var(--text-2)); }
+html[data-theme] body.dating-app .pcard .d-av.d-av-initials span { font-size:64px; }
+html[data-theme] body.dating-app :is(.d-profile-no-photo,.d-fly) .d-profile-initials span { font:500 64px/1 var(--body); color:var(--w-muted, var(--text-2)); transform:none; }
+html[data-theme] body.dating-app .d-int.is-fresh .d-tile::after { box-shadow:none; }
+/* Hlavička profilu bez barevné karty */
+html[data-theme] body.dating-app .d-pro-head.d-pro-head { background:none; border:0; box-shadow:none; border-bottom:1px solid var(--w-border); border-radius:0; padding:0 0 18px; }

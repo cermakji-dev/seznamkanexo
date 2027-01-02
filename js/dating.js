@@ -1233,7 +1233,7 @@
   }
 
   function shell() {
-    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'sparkle'], ['community','Momentky','image'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
+    const tabs = [['grid', 'Okolí', 'users'], ['swipe', 'Swipe', 'heart'], ['interest', 'Zájem', 'eye'], ['community','Momentky','image'], ['chats', 'Zprávy', 'chat'], ['me', 'Profil', 'user']];
     let body = '';
     if (st.view === 'grid') body = gridView();
     if (st.view === 'swipe') body = swipeView();
@@ -1251,8 +1251,8 @@
         <div class="d-side-list" id="dSideChats">${sideChatRows()}</div>
       </aside>
       <section class="d-main" tabindex="0" aria-label="Hlavní obsah">
-        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<div class="d-head-actions"><button type="button" class="d-mood-select" data-d="mood-open" ${st.socialReady?'':'hidden'}>${I('sparkle')} <span data-own-mood>Moje nálada</span></button><button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button></div>` : st.view==='community'&&more?more.hubActions():''}</header>
-        ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && ['grid', 'swipe'].includes(st.view) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
+        <header class="d-view-head"><h1>${current[1]}</h1>${st.view === 'grid' ? `<div class="d-head-actions"><button type="button" class="d-mood-select" data-d="mood-open" ${st.socialReady?'':'hidden'}><span data-own-mood>Moje nálada</span></button><button type="button" class="icon-btn d-reload" data-d="reload" aria-label="Obnovit okolí" title="Obnovit okolí">${I('refresh')}</button></div>` : st.view==='community'&&more?more.hubActions():''}</header>
+        ${(st.geo === 'denied' || st.geo === 'unsupported') && !st.explore && (st.view === 'swipe' || (st.view === 'grid' && !photoNudge())) ? `<div class="notice">${I('pin')}<span>Bez polohy neuvidíš vzdálenosti. <button class="link" data-d="locate">Povolit polohu</button> nebo <button class="link" data-d="explore">vybrat lokalitu</button>.</span></div>` : ''}
         ${st.me.incognito && ['grid', 'swipe'].includes(st.view) ? `<div class="notice notice-quiet">${I('eyeOff')}<span>Jsi v inkognitu: v Okolí ani ve Swipu tě nikdo nevidí a po prohlížení nezůstane stopa. <button class="link" data-d="incognito">Vypnout</button></span></div>` : ''}
         ${body}
       </section>
@@ -1363,7 +1363,7 @@
     const n = activeFilters(st.filters);
     if (n) return `<div class="d-empty">${I('filter')}<h3>Na tyhle filtry teď nikdo nesedí</h3><p class="muted">Máš zapnuté filtry (${n}). Zkus je uvolnit, nebo se podívej do jiné lokality.</p><div class="btn-row"><button class="btn btn-grad" data-d="f-reset">Zrušit filtry</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
     if (!st.coords && !st.explore) return `<div class="d-empty">${I('pin')}<h3>Potřebujeme vědět, kde jsi</h3><p class="muted">Okolí řadí lidi podle vzdálenosti. Tvoji přesnou polohu nikomu neukážeme, jen kolik jste od sebe daleko.</p><div class="btn-row"><button class="btn btn-grad" data-d="locate">${I('pin')} Povolit polohu</button><button class="btn btn-ghost" data-d="explore">Vybrat lokalitu</button></div></div>`;
-    return `<div class="d-empty">${I('sparkle')}<h3>Zatím tu nikdo není</h3><p class="muted">Zkus se podívat do jiné lokality nebo sem pozvi kamaráda. Queero postupně roste.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
+    return `<div class="d-empty"><h3>Zatím tu nikdo není</h3><p class="muted">Zkus se podívat do jiné lokality nebo sem pozvi kamaráda. Queero postupně roste.</p><div class="btn-row"><button class="btn btn-grad" data-d="invite">${I('share')} Pozvat kamarády</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`;
   }
 
   const KM_STEPS = [1, 2, 3, 5, 10, 15, 25, 50, 100, 150, 200, 300, null];
@@ -1459,7 +1459,7 @@
     return `<div class="d-swipe">
       <div class="seg d-seg">${modes.map(([k, l]) => `<button class="${st.deckMode === k ? 'on' : ''}" data-d="deck-mode" data-k="${k ?? ''}">${l}</button>`).join('')}</div>
       <div class="deck">${top ? st.deck.slice(0, 3).reverse().map((p, i, a) => swipeCard(p, i === a.length - 1)).join('')
-        : `<div class="deck-empty glass">${I('sparkle')}<h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou lokalitu.'}</p>
+        : `<div class="deck-empty glass"><h3>Pro teď máš prohlédnuto</h3><p class="muted">${st.interest?.likes?.length ? `Čeká na tebe ${st.interest.likes.length}× lajk. Podívej se, kdo to je.` : 'Noví lidé přibývají hlavně večer. Mezitím se podívej, kdo je zrovna poblíž, nebo zkus jinou lokalitu.'}</p>
           <div class="btn-row">${st.interest?.likes?.length ? `<button class="btn btn-grad" data-d="view" data-v="interest">${I('heart')} Kdo mě lajkl</button>` : ''}<button class="btn btn-ghost" data-d="view" data-v="grid">Ukázat okolí</button><button class="btn btn-ghost" data-d="explore">${I('compass')} Jiná lokalita</button></div></div>`}</div>
       ${top ? `<div class="swipe-btns">
         <button class="round round-sm ${isPlus() ? '' : 'is-locked'}" data-d="undo" aria-label="Vrátit poslední swipe" title="Vrátit poslední swipe (Queero+)">${I('undo')}</button>
@@ -1508,7 +1508,7 @@
     const since = (x) => (new Date(x.at || x.created_at).getTime() > st.seen ? ' is-fresh' : '');
     let body = '';
     if (t === 'likes') {
-      body = it.likes.length ? `<p class="muted small d-int-lead">Tihle lidé ti dali like a ty jsi je ještě neswipnul. Lajkni zpátky a je z toho match.</p>
+      body = it.likes.length ? `<p class="muted small d-int-lead">Dali ti like. Když ho opětuješ, je z toho match.</p>
         <div class="d-grid d-grid-int">${it.likes.map((x) => { const p = st.people[x.id]; return p ? `<div class="d-int${since(x)}">${tile(p, x.super ? '⭐ Super like' : ago(x.at))}
           <div class="d-int-act"><button class="round round-xs" data-d="int-swipe" data-id="${p.id}" data-l="0" aria-label="Přeskočit">${I('x')}</button><button class="round round-xs round-like" data-d="int-swipe" data-id="${p.id}" data-l="1" aria-label="Líbí se mi zpátky">${I('heart')}</button></div></div>` : ''; }).join('')}</div>`
         : emptyInt('heart', 'Zatím žádné nové lajky', 'Lajky přibývají s dobrými fotkami a vyplněným profilem.', profileScore().pct < 100 ? `<button class="btn btn-ghost" data-d="view" data-v="me">Doplnit profil</button>` : `<button class="btn btn-ghost" data-d="view" data-v="swipe">Jít swipovat</button>`);
@@ -1520,7 +1520,7 @@
     }
     if (t === 'taps') {
       body = st.taps.length ? `<div class="d-grid d-grid-int">${st.taps.map((x) => `<div class="d-int${x.seen ? '' : ' is-fresh'}">${tile(x.p, `${I(TAPS[x.kind][0], 'ic-xs')} ${TAPS[x.kind][1]}, ${ago(x.created_at)}`)}</div>`).join('')}</div>`
-        : emptyInt('sparkle', 'Žádné tapy', 'Tap je nejrychlejší způsob, jak dát najevo zájem. Pošli ho z detailu profilu.', '');
+        : emptyInt('flame', 'Žádné tapy', 'Tap je nejrychlejší způsob, jak dát najevo zájem. Pošli ho z detailu profilu.', '');
     }
     if (t === 'favorites') {
       body = it.favorites.length ? `<div class="d-grid d-grid-int">${it.favorites.map((x) => { const p = st.people[x.id]; return p ? `<div class="d-int">${tile(p, p.online ? 'online' : ago(p.last_active))}</div>` : ''; }).join('')}</div>`
