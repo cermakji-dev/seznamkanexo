@@ -30,7 +30,6 @@
         <h3 class="d-place-heading">Pra\u017Esk\xE9 \u010Dtvrti</h3>
         ${me.map(([e],t)=>`<button class="${s.explore?.name===e?"on":""}" data-d="explore-set" data-i="${t}">${i(e)}</button>`).join("")}
       </div></div>`,"modal-explore")}function ye(){const e=s.filters;j(`<form id="dFilters" class="d-form d-filters-form"><h2>${b("filter")} Filtry</h2>
-      ${_t()}
       ${A()?'<label class="check"><input type="checkbox" name="qShared" '+(s.filters.qShared?"checked":"")+"> Queero+ \xB7 pouze spole\u010Dn\xE9 z\xE1jmy</label>":""}
       <div class="d-sliders">
         ${re("V\u011Bk","age",18,99,e.min_age,e.max_age,"")}
@@ -48,6 +47,7 @@
       ${O("NSFW fotky",S("nsfw",M.nsfw,e.nsfw),!1)}
       ${O("Identita",(ie[s.me?.discover_gender]?'<p class="muted small">V\xFDb\u011Br vych\xE1z\xED z volby \u201EKoho chce\u0161 poznat?\u201C v profilu.</p>':"")+S("gender",Object.fromEntries(Object.entries(M.gender).filter(([t])=>!ie[s.me?.discover_gender]||ie[s.me.discover_gender].includes(t))),e.gender),!1)}
       <p class="muted small">V r\xE1mci jedn\xE9 kategorie sta\u010D\xED shoda v jedn\xE9 volb\u011B. Profily, kter\xE9 \xFAdaj nevyplnily, se p\u0159i aktivn\xEDm filtru nezobraz\xED.</p>
+      ${_t()}
       <div class="d-actions"><button type="button" class="btn btn-ghost" data-d="f-reset">Zru\u0161it v\u0161e</button><button class="btn btn-grad">Zobrazit</button></div>
     </form>`,"modal-filters")}function lt(){const e=s.me,t=Le(),a=s.meTab||"profile";a==="photos"&&s.album===null&&gt();const o=[["profile","M\u016Fj profil"],["photos","Fotky"],["settings","Nastaven\xED"]];let n="";return a==="profile"&&(n=ct()),a==="photos"&&(n=ut()),a==="settings"&&(n=vt(),s.blocked.rows===null&&!s.blocked.loading&&!s.blocked.error&&xe()),`<div class="d-pro">
       <header class="d-pro-head">

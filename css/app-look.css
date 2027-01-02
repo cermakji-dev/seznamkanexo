@@ -168,3 +168,17 @@ html[data-theme] body.dating-app :is(.d-profile-no-photo,.d-fly) .d-profile-init
 html[data-theme] body.dating-app .d-int.is-fresh .d-tile::after { box-shadow:none; }
 /* Hlavička profilu bez barevné karty */
 html[data-theme] body.dating-app .d-pro-head.d-pro-head { background:none; border:0; box-shadow:none; border-bottom:1px solid var(--w-border); border-radius:0; padding:0 0 18px; }
+
+/* Filtry jako přehledný seznam s přepínači */
+html[data-theme] body.dating-app .d-flist { display:grid; border-top:1px solid var(--w-border); margin-top:8px; }
+html[data-theme] body.dating-app .d-flist .d-frow { display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:0 2px; background:none; border:0; border-bottom:1px solid var(--w-border); border-radius:0; color:var(--w-text); font:500 14.5px var(--body); text-align:left; cursor:pointer; }
+html[data-theme] body.dating-app .d-frow > span { flex:1; }
+html[data-theme] body.dating-app .d-frow em { font-style:normal; color:var(--w-muted, var(--text-2)); }
+html[data-theme] body.dating-app .d-frow .ic { width:16px; height:16px; color:var(--w-muted, var(--text-2)); }
+html[data-theme] body.dating-app .d-switch { flex:none; width:40px; height:24px; border-radius:99px; background:var(--w-border); position:relative; transition:background .15s; }
+html[data-theme] body.dating-app .d-switch::after { content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgb(0 0 0 / .3); transition:transform .15s; }
+html[data-theme] body.dating-app [aria-pressed=true] > .d-switch { background:#b33f8c; }
+html[data-theme] body.dating-app [aria-pressed=true] > .d-switch::after { transform:translateX(16px); }
+html[data-theme] body.dating-app .d-inline-filter-panel.d-inline-filter-panel { background:none; border:0; box-shadow:none; border-radius:0; padding:4px 0 8px; }
+/* Na počítači jsou zprávy vlevo, druhý odkaz v pravém menu je navíc */
+@media (min-width:1050px) { html[data-theme] body.dating-app .d-right-side .d-tabs button[data-v=chats] { display:none; } }

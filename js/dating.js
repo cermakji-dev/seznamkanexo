@@ -1272,28 +1272,19 @@
   }
   function filterBar(side = false) {
     const f = st.filters, n = activeFilters(f);
-    const quick = [
-      ['online', '<i class="dot"></i> Online'], ['favorites', I('star') + ' Oblíbení'],
-      ['has_photo', 'S fotkou'], ['verified', I('check') + ' Ověření'],
-    ];
-    const controls = `
-      <button class="chip d-fbtn ${n ? 'on' : ''}" data-d="filters" data-filter-count>${I('filter')} Všechny filtry${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
-      <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
-      ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}`;
+    const row = (attrs, label, on) => `<button type="button" class="d-frow" ${attrs} aria-pressed="${!!on}"><span>${label}</span><i class="d-switch" aria-hidden="true"></i></button>`;
+    const quick = [['online', 'Online'], ['has_photo', 'S fotkou'], ['verified', 'Ověření'], ['favorites', 'Oblíbení']]
+      .map(([k, l]) => row(`data-d="f-toggle" data-k="${k}"`, l, f[k])).join('');
+    const place = `<button type="button" class="d-frow" data-d="explore"><span>Lokalita</span><em>${st.explore ? esc(st.explore.name) : 'Moje poloha'}</em>${I('arrowRight')}</button>`;
+    const all = `<button type="button" class="d-frow d-fbtn" data-d="filters" data-filter-count><span>Všechny filtry</span>${n ? `<b class="d-badge">${n}</b>` : ''}${I('arrowRight')}</button>`;
     const tribes = Object.entries(OPT.tribes).map(([k, l]) => `<button class="chip ${f.tribes.includes(k) ? 'on' : ''}" data-d="f-tribe" data-k="${k}" aria-pressed="${f.tribes.includes(k)}">${l}</button>`).join('');
     const reset=`<button class="link small" data-d="f-reset" data-filter-reset ${n?'':'hidden'}>Zrušit vše</button>`;
-    if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-side-quick">${controls}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
+    if (side) return `<div class="d-side-filter"><div class="d-side-filter-head"><h2>Filtry</h2>${reset}</div>${quickRangeFilters()}<div class="d-flist">${place}${quick}${all}</div><h2>Kategorie</h2><div class="d-side-tribes">${tribes}</div></div>`;
     // Mobil: všechno pod tlačítkem Filtry vedle řazení, ať jsou lidi vidět hned.
     const open = !!st.filterPanelOpen;
     return `<section class="d-inline-filter-panel ${open ? 'is-open' : ''}" id="dFilterMore" aria-label="Filtry" ${open ? '' : 'hidden'}>
-      <div class="d-filter-row">
-        <button class="chip ${st.explore ? 'on' : ''}" data-d="explore">${I('compass')} ${st.explore ? esc(st.explore.name) : 'Moje poloha'}</button>
-        ${quick.map(([k, l]) => `<button class="chip ${f[k] ? 'on' : ''}" data-d="f-toggle" data-k="${k}" aria-pressed="${!!f[k]}">${l}</button>`).join('')}
-        <button class="chip ${social.friends()?'on':''}" data-q="friends" aria-pressed="${social.friends()}">${social.friends()?'Vypnout režim přátel':'Hledat přátele'}</button>
-        <a href="../#komunita?sekce=skupiny" class="chip">Skupiny</a>
-      </div>
       <div class="d-side-filter-head"><h2>Věk a vzdálenost</h2>${reset}</div>${quickRangeFilters()}
-      <button class="btn btn-ghost btn-sm d-fbtn" data-d="filters" data-filter-count>${I('filter')} Všechny filtry a kategorie${n ? ` <b class="d-badge">${n}</b>` : ''}</button>
+      <div class="d-flist">${place}${quick}${row(`data-q="friends"`, 'Hledat přátele', social.friends())}${all}</div>
     </section>`;
   }
   function filterToggle() {

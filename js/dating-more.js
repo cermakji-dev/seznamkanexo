@@ -260,7 +260,6 @@ window.QueeroMore = (core) => {
   function filtersModal() {
     const f = st.filters;
     modal(`<form id="dFilters" class="d-form d-filters-form"><h2>${I('filter')} Filtry</h2>
-      ${presetMarkup()}
       ${isPlus()?'<label class="check"><input type="checkbox" name="qShared" '+(st.filters.qShared?'checked':'')+'> Queero+ · pouze společné zájmy</label>':''}
       <div class="d-sliders">
         ${slider2('Věk', 'age', 18, 99, f.min_age, f.max_age, '')}
@@ -278,6 +277,7 @@ window.QueeroMore = (core) => {
       ${sec('NSFW fotky', chips('nsfw', OPT.nsfw, f.nsfw), false)}
       ${sec('Identita', (preferredGenders[st.me?.discover_gender] ? '<p class="muted small">Výběr vychází z volby „Koho chceš poznat?“ v profilu.</p>' : '') + chips('gender', Object.fromEntries(Object.entries(OPT.gender).filter(([g]) => !preferredGenders[st.me?.discover_gender] || preferredGenders[st.me.discover_gender].includes(g))), f.gender), false)}
       <p class="muted small">V rámci jedné kategorie stačí shoda v jedné volbě. Profily, které údaj nevyplnily, se při aktivním filtru nezobrazí.</p>
+      ${presetMarkup()}
       <div class="d-actions"><button type="button" class="btn btn-ghost" data-d="f-reset">Zrušit vše</button><button class="btn btn-grad">Zobrazit</button></div>
     </form>`, 'modal-filters');
   }
